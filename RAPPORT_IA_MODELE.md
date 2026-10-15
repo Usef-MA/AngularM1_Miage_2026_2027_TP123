@@ -136,3 +136,35 @@ Après déconnexion, le localStorage est vide :
 
 **Différence entre Signal et localStorage** :
 Le localStorage est un espace de stockage du navigateur : ce qu'on y met reste même si on recharge la page ou qu'on ferme l'onglet, mais l'affichage ne se met pas à jour tout seul quand il change. Un Signal, c'est une variable Angular en mémoire : dès que sa valeur change, tout ce qui l'affiche se met à jour automatiquement, mais elle est remise à zéro quand on recharge la page. Dans le projet, j'utilise les deux : le token est dans le localStorage pour rester connecté après un rechargement, et l'utilisateur connecté est dans le Signal `currentUser` pour que le menu et la page Profil se mettent à jour. Comme le Signal est vidé au rechargement, l'app redemande le profil au backend au démarrage.
+
+---
+
+## Réponses aux questions du sujet
+
+**Quel modèle j'utilise dans mon assistant IA ?**
+J'utilise Claude Code (assistant d'Anthropic) dans le terminal, avec un modèle Claude. On voit et on change le modèle utilisé avec la commande `/model`, et `/status` affiche le modèle de la session en cours.
+
+**Comment savoir combien de tokens j'ai consommés ?**
+La commande `/cost` affiche les tokens et le coût de la session, et `/usage` montre la part de mon quota d'abonnement déjà utilisée. Avec une clé d'API, la consommation est aussi visible dans le tableau de bord du fournisseur. Une estimation donnée par le modèle lui-même n'est pas une mesure officielle.
+
+**Qui peut me conseiller le meilleur modèle pour une tâche ?**
+- L'assistant lui-même : on peut lui décrire la mission et lui demander de comparer les modèles disponibles (qualité / temps / coût) sans modifier de fichier, comme le propose `CONSEILS_POUR_UTIISER_ASSISTANT_AI.md` (section 10).
+- La documentation de l'éditeur de l'outil, et l'enseignant.
+
+La règle : un modèle rapide pour expliquer une notion ou reformuler une erreur, un modèle plus puissant pour une analyse sur plusieurs fichiers ou un bug difficile. Le plus puissant n'est pas toujours le meilleur choix (plus lent, consomme plus) et ne remplace jamais les tests.
+
+**Quelles routes du backend sont utilisées ?**
+
+| Route | Publique / protégée | Utilisée par |
+|---|---|---|
+| `GET /api/health` | publique | vérification que le backend tourne |
+| `POST /api/auth/register` | publique | page Inscription → `AuthService.register()` |
+| `POST /api/auth/login` | publique | page Connexion → `AuthService.login()` |
+| `GET /api/users/me` | protégée (JWT) | page Profil et rechargement de la page → `AuthService` |
+| `PUT /api/users/me` | protégée (JWT) | modification du nom → `AuthService.update()` |
+| `GET /api/tracks`, `POST /api/tracks`, `GET /api/tracks/:id/audio` | protégées (JWT) | page des pistes → `TrackService` (TP2) |
+
+**Où s'effectue la mise à jour du profil ?** Côté front : `profile-page.ts` (formulaire) → `AuthService.update()` qui envoie `PUT /api/users/me`, le JWT étant ajouté par `auth.interceptor.ts`. Côté back : la route `PUT /api/users/me` de `backend/src/app.js` (`app.put`), protégée par le middleware `auth`, qui modifie l'utilisateur dans MongoDB.
+
+**Où se trouvent les traces du backend et comment les voir ?**
+Dans le terminal où le backend est lancé (`npm start` dans `backend/`). Le code utilise `console.log` / `console.warn` / `console.error` avec des préfixes : `[startup]` (connexion à MongoDB Atlas, compte démo), `[auth]` (token créé, accepté, absent ou invalide) et `[multer]` (type de fichier accepté ou refusé). Ces traces n'apparaissent pas dans la console du navigateur : celle-ci affiche seulement les traces du frontend Angular (`console.debug` des composants).

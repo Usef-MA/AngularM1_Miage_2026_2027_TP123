@@ -10,7 +10,8 @@
 - [x] Réponses aux questions mémoire / buffering / streaming (ci-dessous).
 - [x] Captures : upload multipart (Payload `audio` + `title`) → `screenshots/tp2/upload-payload.png` ; lecture authentifiée (header `Authorization`) → `screenshots/tp2/audio-authorization.png`.
 - [x] Preuve du `400` backend via `curl` (fichier texte → 400, sans fichier → 400, sans token → 401) → `screenshots/tp2/curl-400.png`.
-- [ ] Facultatif : suppression, barre de progression, filtre, Angular Material Paginator.
+- [x] Facultatif fait au TP3 : suppression avec confirmation et barre de progression de l'upload (voir `REPONSES_TP3.md`).
+- [ ] Facultatif non fait : filtre par titre, Angular Material Paginator, pagination Mongoose, image de couverture.
 
 ## Flux Mission 2 — pagination
 
