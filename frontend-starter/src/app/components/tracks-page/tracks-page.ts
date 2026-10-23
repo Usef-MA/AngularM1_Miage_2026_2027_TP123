@@ -6,6 +6,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs';
 import { Track } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
+import { AudioEngineService } from '../../shared/services/audio-engine.service';
+import { AudioPlayerComponent } from '../audio-player/audio-player';
 
 /** Mêmes règles que le backend (app.js : `allowed` et `MAX_FILE_SIZE`). */
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -22,13 +24,14 @@ const FORMATS: Record<string, string> = {
 };
 
 @Component({
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent],
   templateUrl: './tracks-page.html',
   styleUrl: './tracks-page.css',
 })
 export class TracksPageComponent implements OnDestroy {
   private readonly service = inject(TrackService);
   private readonly snackBar = inject(MatSnackBar);
+  readonly engine = inject(AudioEngineService);
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
   // Bibliothèque paginée (Mission 2)
@@ -154,6 +157,12 @@ export class TracksPageComponent implements OnDestroy {
   }
 
   play(track: Track): void {
+    // Piste déjà chargée : on met en pause ou on reprend, sans la retélécharger.
+    if (this.currentTrack()?.id === track.id && this.audioUrl()) {
+      this.engine.toggle();
+      return;
+    }
+    this.currentTrack.set(track);
     this.audioLoading.set(true);
     this.audioError.set('');
     this.service.audio(track.id).subscribe({
@@ -161,11 +170,12 @@ export class TracksPageComponent implements OnDestroy {
         console.debug('[TracksPage] Audio chargé', track.id);
         this.revokeAudioUrl();
         this.audioUrl.set(URL.createObjectURL(blob));
-        this.currentTrack.set(track);
         this.audioLoading.set(false);
       },
       error: (error: HttpErrorResponse) => {
         console.error('[TracksPage] Lecture impossible', error);
+        // On coupe l'ancienne piste : le lecteur affiche le titre demandé et l'erreur.
+        this.revokeAudioUrl();
         // Avec responseType 'blob', le corps d'erreur est un Blob : on s'appuie sur le statut.
         this.audioError.set(
           error.status === 404
@@ -175,6 +185,11 @@ export class TracksPageComponent implements OnDestroy {
         this.audioLoading.set(false);
       },
     });
+  }
+
+  /** Vrai si cette piste est celle du lecteur et qu'elle joue. */
+  isPlaying(track: Track): boolean {
+    return this.currentTrack()?.id === track.id && this.engine.playing();
   }
 
   remove(track: Track): void {
@@ -206,12 +221,6 @@ export class TracksPageComponent implements OnDestroy {
           this.notify(error.error?.message ?? `Impossible de supprimer « ${track.title} ».`);
         },
       });
-  }
-
-  /** Erreur de décodage ou de lecture signalée par l'élément <audio>. */
-  onAudioError(): void {
-    console.error('[TracksPage] Le lecteur ne peut pas lire ce fichier');
-    this.audioError.set('Le navigateur ne parvient pas à lire ce fichier audio.');
   }
 
   format(mimeType: string): string {

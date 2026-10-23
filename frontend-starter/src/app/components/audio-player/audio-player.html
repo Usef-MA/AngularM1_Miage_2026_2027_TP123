@@ -1,0 +1,152 @@
+<div class="player" aria-label="Lecteur">
+  <!-- Panneau Studio, au-dessus de la barre de lecture. -->
+  @if (studioOpen()) {
+    <section id="studio" class="studio" aria-label="Réglages studio">
+      <header class="studio-head">
+        <h2>Studio</h2>
+        <button type="button" class="plain" (click)="engine.resetStudio()">Réinitialiser</button>
+      </header>
+
+      <div class="studio-body">
+        <div class="eq" role="group" aria-label="Égaliseur">
+          @for (band of bands; track band.id) {
+            <label class="band">
+              <span class="db num">{{ formatDb(engine.eq()[band.id]) }}</span>
+              <input
+                type="range"
+                class="vertical"
+                [min]="-eqLimit"
+                [max]="eqLimit"
+                step="1"
+                [value]="engine.eq()[band.id]"
+                (input)="engine.setBand(band.id, value($event))"
+                [attr.aria-label]="band.label"
+                [attr.aria-valuetext]="formatDb(engine.eq()[band.id])"
+              />
+              <span class="band-name">{{ band.label }}</span>
+              <span class="hint num">{{ band.hint }}</span>
+            </label>
+          }
+        </div>
+
+        <label class="balance">
+          <span class="balance-head">
+            Balance
+            <span class="muted num">{{ formatBalance(engine.balance()) }}</span>
+          </span>
+          <span class="balance-row">
+            <span class="side">G</span>
+            <input
+              type="range"
+              class="centered"
+              min="-1"
+              max="1"
+              step="0.05"
+              [value]="engine.balance()"
+              (input)="engine.setBalance(value($event))"
+              (dblclick)="engine.setBalance(0)"
+              [attr.aria-valuetext]="formatBalance(engine.balance())"
+            />
+            <span class="side">D</span>
+          </span>
+          <small class="muted">Double-clic pour recentrer.</small>
+        </label>
+
+        <div class="presets" role="group" aria-labelledby="presets-title">
+          <p id="presets-title" class="presets-title">Préréglages</p>
+          @for (preset of presets; track preset.label) {
+            <button
+              type="button"
+              class="secondary"
+              [class.active]="activePreset() === preset.label"
+              [attr.aria-pressed]="activePreset() === preset.label"
+              (click)="applyPreset(preset.eq)"
+            >
+              {{ preset.label }}
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- Barre de lecture -->
+  <div class="bar">
+    <span class="art" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M19 3v11.5a2.5 2.5 0 1 1-2-2.45V7.1l-7 1.4v8a2.5 2.5 0 1 1-2-2.45V5.5z" /></svg>
+    </span>
+
+    <div class="now">
+      <p class="now-title">{{ title() }}</p>
+      @if (loading()) {
+        <p class="muted" role="status">Chargement de l'audio…</p>
+      } @else if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      } @else if (engine.error()) {
+        <p class="error" role="alert">Le navigateur ne parvient pas à lire ce fichier audio.</p>
+      } @else {
+        <p class="muted">{{ engine.playing() ? 'En lecture' : 'En pause' }}</p>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="toggle"
+      (click)="engine.toggle()"
+      [disabled]="!src()"
+      [attr.aria-label]="engine.playing() ? 'Pause' : 'Lecture'"
+    >
+      @if (engine.playing()) {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+      }
+    </button>
+
+    <div class="timeline">
+      <span class="num">{{ formatTime(engine.currentTime()) }}</span>
+      <input
+        type="range"
+        class="filled"
+        min="0"
+        [max]="engine.duration() || 0"
+        step="0.1"
+        [value]="engine.currentTime()"
+        [style.--p]="progress() + '%'"
+        (input)="engine.seek(value($event))"
+        [disabled]="!engine.duration()"
+        aria-label="Position dans la piste"
+        [attr.aria-valuetext]="formatTime(engine.currentTime())"
+      />
+      <span class="num">{{ formatTime(engine.duration()) }}</span>
+    </div>
+
+    <label class="volume">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+      <input
+        type="range"
+        class="filled"
+        min="0"
+        max="1"
+        step="0.01"
+        [value]="engine.volume()"
+        [style.--p]="engine.volume() * 100 + '%'"
+        (input)="engine.setVolume(value($event))"
+        aria-label="Volume"
+      />
+    </label>
+
+    <button
+      type="button"
+      class="studio-toggle"
+      [class.on]="studioOpen()"
+      (click)="studioOpen.set(!studioOpen())"
+      [attr.aria-expanded]="studioOpen()"
+      aria-controls="studio"
+      aria-label="Réglages studio"
+      title="Studio : égaliseur et balance"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16" /><circle cx="6" cy="14" r="2.2" /><circle cx="12" cy="8" r="2.2" /><circle cx="18" cy="15" r="2.2" /></svg>
+    </button>
+  </div>
+</div>

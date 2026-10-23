@@ -73,7 +73,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | Mission | Contenu | État |
 |---|---|---|
 | M1 | Identité visuelle et refonte de toutes les pages | ✅ terminée |
-| M2 | Moteur audio + lecteur studio (lecture, balance, égaliseur) | à faire |
+| M2 | Moteur audio + lecteur studio (lecture, balance, égaliseur) | ✅ terminée |
 | M3 | Visualisations : forme d'onde cliquable, vu-mètres, spectre | à faire |
 | M4 | Backend : visibilité des pistes + recherche des pistes publiques | à faire |
 | M5 | Page « Découvrir » + interrupteur public / privé | à faire |
@@ -114,3 +114,60 @@ Chaque mission ajoute ses tests unitaires et complète ce rapport.
 | Une saisie en cours n'est pas écrasée | le champ garde « Nouveau nom » | ✅ conforme |
 
 **Résultats** : `ng test` → 9 tests sur 9 réussis (7 des TP précédents + 2 nouveaux). `ng build` → OK. Rendu vérifié par captures d'écran en thème clair et sombre.
+
+---
+
+## Mission 2 — Moteur audio et lecteur studio
+
+**Objectif** : remplacer le lecteur `<audio controls>` du navigateur par un lecteur à nous, qui passe par la WebAudio API pour régler le son (égaliseur 3 bandes, balance gauche / droite).
+
+**Architecture : deux pièces séparées**
+
+| Pièce | Rôle |
+|---|---|
+| `AudioEngineService` (`shared/services/audio-engine.service.ts`) | **Le son.** Un seul élément `<audio>` pour toute l'application, branché sur la WebAudio API. Expose l'état en signals : `playing`, `currentTime`, `duration`, `volume`, `balance`, `eq`, `error`. |
+| `AudioPlayerComponent` (`components/audio-player/`) | **L'affichage.** Il lit les signals du moteur et lui transmet les clics. Aucun calcul audio dedans, donc réutilisable tel quel sur la future page « Découvrir ». |
+
+**La chaîne WebAudio** (construite une seule fois, au premier chargement) :
+
+```
+<audio> → MediaElementSource → graves → médiums → aigus → StereoPanner → Gain → haut-parleurs
+                               lowshelf  peaking   highshelf  (balance)   (volume)
+                               200 Hz    1 kHz     4 kHz
+```
+
+- Chaque bande de l'égaliseur est un `BiquadFilterNode` réglable de −12 à +12 dB.
+- La chaîne n'est créée qu'une fois : un élément `<audio>` ne peut être relié qu'à **une seule** `MediaElementSource` ; la recréer à chaque piste provoquerait une erreur.
+- Les réglages faits avant la première lecture sont appliqués au moment de la création des nœuds.
+- `AudioContext.resume()` est appelé à chaque lecture : les navigateurs gardent le son coupé tant que l'utilisateur n'a pas interagi avec la page.
+- Le chargement authentifié du TP3 ne change pas : la page télécharge le Blob avec le JWT, crée une URL locale et la donne au lecteur.
+
+**Interface du lecteur** :
+- Barre en bas de l'écran : titre, bouton lecture / pause, barre de progression cliquable (avec temps écoulé et durée), volume, bouton « Studio ».
+- **Panneau Studio** (s'ouvre au-dessus de la barre) : 3 faders verticaux pour l'égaliseur, balance G / D (double-clic pour recentrer), bouton « Réinitialiser ».
+- **Préréglages pensés pour un guitariste** : « À plat », « Jouer par-dessus » (médiums −8 dB : la guitare de la piste recule pour laisser la place à la sienne), « Guitare en avant », « Plus de basse ». Le préréglage actif est surligné.
+- Sliders `input type="range"` natifs, stylés façon macOS : accessibles au clavier sans code en plus.
+- Dans la liste, recliquer sur la piste en cours la met en pause (sans la retélécharger) ; l'icône passe de ▶ à ❚❚ et le petit égaliseur animé se fige pendant la pause.
+- Quitter la page ou supprimer la piste en cours arrête la musique.
+
+**Fichiers** : nouveaux `audio-engine.service.ts`, `audio-player.ts` / `.html` / `.css` ; modifiés `tracks-page.ts` / `.html` / `.css`.
+
+**Tests ajoutés** : jsdom (le faux navigateur des tests) ne connaît pas la WebAudio API ; le test du moteur la remplace par un faux `AudioContext` qui note comment les nœuds sont branchés.
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `audio-engine.service.spec.ts` | Ordre de la chaîne | source → lowshelf → peaking → highshelf → panner → gain → sortie | ✅ conforme |
+| | Plusieurs pistes | un seul `AudioContext` créé | ✅ conforme |
+| | Réglage d'une bande | le bon filtre reçoit la valeur, limitée à ±12 dB | ✅ conforme |
+| | Réglages avant la 1ʳᵉ piste | appliqués à la création de la chaîne | ✅ conforme |
+| | `resetStudio()` | balance 0, égaliseur à plat | ✅ conforme |
+| `audio-player.spec.ts` | `formatTime()` | `187` → `3:07`, `NaN` → `0:00` | ✅ conforme |
+| | Nouvelle URL | `engine.load()` appelé avec chaque URL | ✅ conforme |
+| | Bouton lecture / pause | appelle `engine.toggle()` | ✅ conforme |
+| | Bouton Studio | ouvre (3 faders, `aria-expanded="true"`) puis ferme le panneau | ✅ conforme |
+| | Préréglage « Jouer par-dessus » | égaliseur à +2 / −8 / 0 et préréglage actif | ✅ conforme |
+| | Destruction du lecteur | `engine.stop()` appelé | ✅ conforme |
+| `tracks-page.spec.ts` | Reclic sur la piste en cours | pause via `toggle()`, aucune nouvelle requête HTTP | ✅ conforme |
+
+**Résultats** : `ng test` → 21 tests sur 21 réussis (9 précédents + 12 nouveaux). `ng build` → OK. Vérifié dans le navigateur : la piste se lit, les faders et les préréglages modifient le son en direct, en thème clair et sombre.
+
