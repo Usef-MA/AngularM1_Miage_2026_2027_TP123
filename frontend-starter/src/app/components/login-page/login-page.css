@@ -1,1 +1,9 @@
-:host { display: block; max-width: 520px; margin: 0 auto; }
+:host {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  padding: 2.4rem 2rem 2rem;
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}

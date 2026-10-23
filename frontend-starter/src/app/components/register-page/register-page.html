@@ -1,21 +1,30 @@
-<section class="card">
+<section class="auth">
+  <span class="app-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24">
+      <path class="pick" d="M12 21.8C7.8 18.6 3.4 12.6 3.4 7.4 3.4 4.4 6.6 2.8 12 2.8s8.6 1.6 8.6 4.6c0 5.2-4.4 11.2-8.6 14.4Z" />
+      <rect class="eq" x="8.5" y="7.2" width="1.8" height="4.6" rx="0.9" />
+      <rect class="eq" x="11.1" y="5.6" width="1.8" height="7.8" rx="0.9" />
+      <rect class="eq" x="13.7" y="8.2" width="1.8" height="2.6" rx="0.9" />
+    </svg>
+  </span>
   <h1>Créer un compte</h1>
+  <p class="subtitle">Stockez et écoutez vos pistes de travail.</p>
   <form [formGroup]="form" (ngSubmit)="submit()">
-    <label>Nom<input formControlName="name" /></label>
+    <label>Nom<input formControlName="name" autocomplete="name" /></label>
     @if (form.controls.name.touched && form.controls.name.invalid) {
       <p class="error">
         @if (form.controls.name.hasError('required')) { Le nom est obligatoire. }
         @else { Le nom doit contenir au moins 2 caractères. }
       </p>
     }
-    <label>Email<input type="email" formControlName="email" /></label>
+    <label>Email<input type="email" formControlName="email" autocomplete="email" /></label>
     @if (form.controls.email.touched && form.controls.email.invalid) {
       <p class="error">
         @if (form.controls.email.hasError('required')) { L'email est obligatoire. }
         @else { Format d'email invalide. }
       </p>
     }
-    <label>Mot de passe<input type="password" formControlName="password" /></label>
+    <label>Mot de passe<input type="password" formControlName="password" autocomplete="new-password" /></label>
     @if (form.controls.password.touched && form.controls.password.invalid) {
       <p class="error">
         @if (form.controls.password.hasError('required')) { Le mot de passe est obligatoire. }
@@ -25,7 +34,7 @@
     <button type="submit">Créer mon compte</button>
   </form>
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
-  <p><a routerLink="/login">Déjà inscrit ?</a></p>
+  <p class="switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
 </section>

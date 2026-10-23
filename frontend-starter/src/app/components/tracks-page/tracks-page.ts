@@ -36,6 +36,7 @@ export class TracksPageComponent implements OnDestroy {
   readonly tracks = signal<Track[]>([]);
   readonly page = signal(1);
   readonly pages = signal(1);
+  readonly total = signal(0);
   readonly loading = signal(false);
   readonly error = signal('');
 
@@ -87,6 +88,7 @@ export class TracksPageComponent implements OnDestroy {
         // Le serveur fait foi : il peut corriger une page hors bornes.
         this.page.set(response.page);
         this.pages.set(response.pages);
+        this.total.set(response.total);
         this.loading.set(false);
       },
       error: (error: { error?: { message?: string } }) => {

@@ -1,17 +1,29 @@
-<section class="card">
-  <h1>Mon profil</h1>
-  <button type="button" (click)="load()">Charger mon profil</button>
-  @if (auth.currentUser(); as user) {
-    <p>
-      <b>{{ user.name }}</b><br />{{ user.email }}<br />
-      Membre depuis {{ user.createdAt.slice(0, 10) }}
-    </p>
-    <form [formGroup]="form" (ngSubmit)="save()">
-      <label>Nouveau nom<input formControlName="name" /></label>
-      @if (form.controls.name.touched && form.controls.name.invalid) {
-        <p class="error">Le nom doit contenir au moins 2 caractères.</p>
-      }
-      <button type="submit">Enregistrer</button>
-    </form>
-  }
-</section>
+<header class="head">
+  <h1>Profil</h1>
+  <button type="button" class="plain" (click)="load()">Actualiser</button>
+</header>
+
+@if (auth.currentUser(); as user) {
+  <!-- En-tête façon « compte Apple » : initiale dans un grand cercle. -->
+  <div class="identity">
+    <span class="avatar" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+    <p class="name">{{ user.name }}</p>
+    <p class="muted">{{ user.email }}</p>
+  </div>
+
+  <!-- Liste groupée, comme dans les Réglages d'iOS / macOS. -->
+  <dl class="group">
+    <div><dt>Nom</dt><dd>{{ user.name }}</dd></div>
+    <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+    <div><dt>Membre depuis</dt><dd class="num">{{ user.createdAt | date: 'dd/MM/yyyy' }}</dd></div>
+  </dl>
+
+  <h2>Modifier le nom</h2>
+  <form class="group edit" [formGroup]="form" (ngSubmit)="save()">
+    <label>Nouveau nom<input formControlName="name" autocomplete="name" /></label>
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <p class="error">Le nom doit contenir au moins 2 caractères.</p>
+    }
+    <button type="submit">Enregistrer</button>
+  </form>
+}

@@ -1,9 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../shared/services/auth.service';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePipe],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
@@ -12,6 +13,15 @@ export class ProfilePageComponent {
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
   });
+
+  constructor() {
+    // Pré-remplit le champ avec le nom actuel dès que le profil est connu,
+    // sans écraser ce que l'utilisateur est en train de taper.
+    effect(() => {
+      const user = this.auth.currentUser();
+      if (user && this.form.pristine) this.form.setValue({ name: user.name });
+    });
+  }
 
   load(): void {
     this.auth.profile().subscribe({
