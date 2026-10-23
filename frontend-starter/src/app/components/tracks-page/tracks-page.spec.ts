@@ -26,6 +26,8 @@ describe('TracksPageComponent — lecture', () => {
     vi.spyOn(engine, 'load').mockImplementation(() => undefined);
     vi.spyOn(engine, 'stop').mockImplementation(() => undefined);
     vi.spyOn(engine, 'toggle').mockImplementation(() => undefined);
+    vi.spyOn(engine, 'waveform').mockResolvedValue([]);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   it('recliquer sur la piste en cours la met en pause sans la retélécharger', () => {

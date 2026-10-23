@@ -7,6 +7,13 @@
         <button type="button" class="plain" (click)="engine.resetStudio()">Réinitialiser</button>
       </header>
 
+      <!-- Spectre animé : graves à gauche, aigus à droite. Bouger un fader
+           de l'égaliseur fait monter ou descendre la zone correspondante. -->
+      <div class="spectrum">
+        <canvas #spectrum aria-hidden="true"></canvas>
+        <span class="scale num" aria-hidden="true"><span>40 Hz</span><span>200</span><span>1 k</span><span>4 k</span><span>16 kHz</span></span>
+      </div>
+
       <div class="studio-body">
         <div class="eq" role="group" aria-label="Égaliseur">
           @for (band of bands; track band.id) {
@@ -105,20 +112,30 @@
 
     <div class="timeline">
       <span class="num">{{ formatTime(engine.currentTime()) }}</span>
-      <input
-        type="range"
-        class="filled"
-        min="0"
-        [max]="engine.duration() || 0"
-        step="0.1"
-        [value]="engine.currentTime()"
-        [style.--p]="progress() + '%'"
-        (input)="engine.seek(value($event))"
-        [disabled]="!engine.duration()"
-        aria-label="Position dans la piste"
-        [attr.aria-valuetext]="formatTime(engine.currentTime())"
-      />
+      <!-- Forme d'onde dessinée dans un canvas. Un slider invisible est posé
+           par-dessus : il reçoit les clics et le clavier (flèches), ce qui
+           garde la barre accessible sans recoder un slider. -->
+      <div class="wave" [class.ready]="waveform()">
+        <canvas #wave aria-hidden="true"></canvas>
+        <input
+          type="range"
+          min="0"
+          [max]="engine.duration() || 0"
+          step="0.1"
+          [value]="engine.currentTime()"
+          (input)="engine.seek(value($event))"
+          [disabled]="!engine.duration()"
+          aria-label="Position dans la piste"
+          [attr.aria-valuetext]="formatTime(engine.currentTime())"
+        />
+      </div>
       <span class="num">{{ formatTime(engine.duration()) }}</span>
+    </div>
+
+    <!-- Vu-mètres stéréo : niveau du canal gauche et du canal droit. -->
+    <div class="meters" aria-hidden="true" title="Niveau gauche / droite">
+      <span class="meter-row"><span class="side">G</span><span #meterLeft class="meter"></span></span>
+      <span class="meter-row"><span class="side">D</span><span #meterRight class="meter"></span></span>
     </div>
 
     <label class="volume">

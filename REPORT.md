@@ -62,7 +62,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
   `<audio>` → `MediaElementSource` → 3 filtres `BiquadFilter` (égaliseur) → `StereoPanner` (balance) → sortie.
   En parallèle, un `ChannelSplitter` alimente deux `AnalyserNode` (vu-mètres gauche et droite) et un troisième analyseur donne le spectre.
 - **Pourquoi garder l'élément `<audio>`** : le chargement authentifié des TP2 / TP3 (Blob + ObjectURL, JWT ajouté par l'intercepteur) reste inchangé ; la WebAudio API se branche simplement dessus.
-- **Forme d'onde** : le Blob déjà téléchargé est décodé une fois (`decodeAudioData`), puis réduit à quelques centaines de valeurs de crête, dessinées dans un `<canvas>`.
+- **Forme d'onde** : le Blob déjà téléchargé est décodé une fois (`decodeAudioData`), puis résumé en une centaine de valeurs (puissance moyenne par tranche), dessinées dans un `<canvas>`.
 - **Animations** (vu-mètres, spectre) : une boucle `requestAnimationFrame` lit les analyseurs et dessine dans des `<canvas>` ; elle s'arrête quand la piste est en pause pour ne pas consommer de CPU.
 - **Public / privé** : un champ `visibility` (`private` | `public`) ajouté au modèle `Track` du backend, une route pour le modifier et une route de recherche des pistes publiques. Chaque changement de route est documenté dans `API_CONTRACT.md`.
 - **État** : Signals partout, comme dans les TP précédents.
@@ -74,7 +74,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 |---|---|---|
 | M1 | Identité visuelle et refonte de toutes les pages | ✅ terminée |
 | M2 | Moteur audio + lecteur studio (lecture, balance, égaliseur) | ✅ terminée |
-| M3 | Visualisations : forme d'onde cliquable, vu-mètres, spectre | à faire |
+| M3 | Visualisations : forme d'onde cliquable, vu-mètres, spectre | ✅ terminée |
 | M4 | Backend : visibilité des pistes + recherche des pistes publiques | à faire |
 | M5 | Page « Découvrir » + interrupteur public / privé | à faire |
 | M6 | *(bonus)* Effets audio | à faire |
@@ -170,4 +170,53 @@ Chaque mission ajoute ses tests unitaires et complète ce rapport.
 | `tracks-page.spec.ts` | Reclic sur la piste en cours | pause via `toggle()`, aucune nouvelle requête HTTP | ✅ conforme |
 
 **Résultats** : `ng test` → 21 tests sur 21 réussis (9 précédents + 12 nouveaux). `ng build` → OK. Vérifié dans le navigateur : la piste se lit, les faders et les préréglages modifient le son en direct, en thème clair et sombre.
+
+---
+
+## Mission 3 — Visualisations
+
+**Objectif** : voir le son. Une forme d'onde cliquable pour se déplacer dans la piste, des vu-mètres gauche / droite et un spectre de fréquences animé en temps réel.
+
+**Où les voir** :
+- **Forme d'onde** : elle remplace la barre de progression du lecteur. La partie déjà écoutée est en vert d'eau ; cliquer ou glisser dessus déplace la lecture.
+- **Vu-mètres G / D** : dans la barre du lecteur, à côté du volume. Vert d'eau, puis jaune et rouge près du maximum, comme sur une console.
+- **Spectre** : en haut du panneau Studio, des graves (gauche) aux aigus (droite). Bouger un fader de l'égaliseur fait monter ou descendre la zone correspondante : on **voit** l'effet du réglage.
+
+**Comment ça marche**
+
+1. **Analyseurs dans le moteur** : `AudioEngineService` branche, après le volume, un séparateur gauche / droite vers deux `AnalyserNode` (vu-mètres) et un troisième `AnalyserNode` (spectre). Ils mesurent le son *final* : la balance fait baisser un vu-mètre, l'égaliseur change le spectre.
+   ```
+   … → balance → volume → haut-parleurs
+                        ├→ séparateur G/D → analyseur G, analyseur D   (vu-mètres)
+                        └→ analyseur                                  (spectre)
+   ```
+2. **Calculs isolés dans des fonctions pures** (`shared/utils/audio-analysis.ts`), testables sans navigateur :
+   - `computeWaveform()` : découpe la piste en tranches et garde la **puissance moyenne** de chacune. Pas le pic : la musique actuelle est mixée si fort que les pics touchent tous le maximum, et la forme d'onde serait un rectangle plein.
+   - `levelFromSamples()` : niveau moyen (RMS) converti en **décibels**, de −60 dB (vide) à 0 dB (plein). On passe par les décibels parce que l'oreille perçoit le volume de façon logarithmique.
+   - `spectrumBars()` : regroupe les fréquences en barres sur une **échelle logarithmique** de 40 Hz à 16 kHz, comme l'oreille (sinon les graves tiendraient dans 2 barres).
+3. **Boucle d'animation** : `requestAnimationFrame` (environ 60 images par seconde, calée sur l'écran) lit les analyseurs et dessine. Elle **ne tourne que pendant la lecture** : en pause, elle s'arrête et les vu-mètres retombent à 0. L'application est *zoneless* : cette boucle ne relance pas la détection de changements d'Angular à chaque image.
+4. **Dessin** :
+   - Spectre et forme d'onde dans des `<canvas>`, dessinés à la résolution réelle de l'écran (×2 sur Retina) pour rester nets.
+   - Les couleurs sont lues dans les variables CSS : les dessins suivent le thème clair / sombre, y compris si on le change pendant l'écoute.
+   - La forme d'onde est redessinée par un `afterRenderEffect` quand la position, les données ou la taille de la fenêtre changent.
+   - Les vu-mètres sont de simples éléments HTML : on met à jour une variable CSS `--level` à chaque image, et le CSS fait le reste (dégradé découpé avec `clip-path`). Ils montent tout de suite et redescendent doucement, pour ne pas clignoter.
+5. **Accessibilité** : la forme d'onde est un dessin, mais un `input type="range"` transparent est posé par-dessus. Il reçoit les clics et les flèches du clavier, et les lecteurs d'écran l'annoncent comme « Position dans la piste ».
+
+**Fichiers** : nouveau `shared/utils/audio-analysis.ts` ; modifiés `audio-engine.service.ts`, `audio-player.ts` / `.html` / `.css`.
+
+**Tests ajoutés** (jsdom ne sait ni jouer de son ni dessiner dans un canvas : le son passe par le faux `AudioContext` de la Mission 2, et `getContext()` est remplacé pour renvoyer `null`) :
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `audio-analysis.spec.ts` | `computeWaveform()` | une valeur par tranche, la plus forte vaut 1 | ✅ conforme |
+| | Canaux G + D | mélangés ; aucun canal → liste vide | ✅ conforme |
+| | `levelFromSamples()` | silence → 0, plein → 1, −30 dB → 0,5 | ✅ conforme |
+| | `spectrumBars()` | un son grave (94 Hz) allume les premières barres seulement | ✅ conforme |
+| `audio-engine.service.spec.ts` | Branchement des analyseurs | volume → sortie + séparateur + analyseur ; séparateur → analyseurs G et D | ✅ conforme |
+| | `readLevels()` | [0, 0] avant la 1ʳᵉ piste, puis le niveau de chaque canal | ✅ conforme |
+| `audio-player.spec.ts` | Nouvelle piste | `engine.waveform()` appelé, résultat affiché | ✅ conforme |
+| | Clic sur la forme d'onde | `engine.seek(90)` | ✅ conforme |
+| | Animation | vu-mètres à 0,5 / 0,25 pendant la lecture, retour à 0 en pause | ✅ conforme |
+
+**Résultats** : `ng test` → 30 tests sur 30 réussis (21 précédents + 9 nouveaux). `ng build` → OK. Vérifié dans le navigateur, en thème clair et sombre : la forme d'onde montre le relief du morceau, les vu-mètres suivent la musique (le canal droit baisse quand la balance va à gauche) et le spectre se creuse dans les médiums avec le préréglage « Jouer par-dessus ».
 

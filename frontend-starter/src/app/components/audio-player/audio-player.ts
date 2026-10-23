@@ -1,4 +1,15 @@
-import { Component, computed, effect, inject, input, OnDestroy, signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { AudioEngineService, Band, EQ_LIMIT, EqSettings } from '../../shared/services/audio-engine.service';
 
 /** Affiche une durée en secondes sous la forme « 3:07 ». */
@@ -20,9 +31,39 @@ export const PRESETS: { label: string; eq: EqSettings }[] = [
   { label: 'Plus de basse', eq: { bass: 6, mid: 0, treble: -1 } },
 ];
 
+/** Nombre de barres de la forme d'onde et du spectre. */
+const WAVE_BARS = 110;
+const SPECTRUM_BARS = 56;
+/** Vitesse de retombée des vu-mètres à chaque image (sinon ils clignotent). */
+const METER_FALL = 0.025;
+
 /**
- * Lecteur studio (Mission 2) : barre de lecture fixée en bas de l'écran
- * et panneau « Studio » (égaliseur 3 bandes + balance).
+ * Prépare un <canvas> à la bonne taille. Un canvas a deux tailles : celle
+ * affichée (CSS) et celle de son dessin (width / height). Sur un écran
+ * Retina il y a 2 pixels réels par pixel CSS : on dessine donc 2 fois plus
+ * grand pour que ce soit net.
+ */
+function prepare(canvas: HTMLCanvasElement | undefined) {
+  const context = canvas?.getContext('2d');
+  if (!canvas || !context) return undefined;
+  const ratio = window.devicePixelRatio || 1;
+  const width = Math.round(canvas.clientWidth * ratio);
+  const height = Math.round(canvas.clientHeight * ratio);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.clearRect(0, 0, width, height);
+  // Les couleurs viennent des variables CSS : le dessin suit le thème clair / sombre.
+  const style = getComputedStyle(canvas);
+  const color = (name: string) => style.getPropertyValue(name).trim();
+  return { context, width, height, ratio, color };
+}
+
+/**
+ * Lecteur studio (Missions 2 et 3) : barre de lecture fixée en bas de
+ * l'écran (forme d'onde cliquable, vu-mètres G / D) et panneau « Studio »
+ * (spectre animé, égaliseur 3 bandes, balance).
  * Il ne fait qu'afficher l'état du moteur audio et lui transmettre les
  * actions de l'utilisateur : tout le traitement du son est dans
  * AudioEngineService. On peut donc le réutiliser sur d'autres pages.
@@ -31,6 +72,7 @@ export const PRESETS: { label: string; eq: EqSettings }[] = [
   selector: 'app-audio-player',
   templateUrl: './audio-player.html',
   styleUrl: './audio-player.css',
+  host: { '(window:resize)': 'redraw()' },
 })
 export class AudioPlayerComponent implements OnDestroy {
   readonly engine = inject(AudioEngineService);
@@ -67,13 +109,59 @@ export class AudioPlayerComponent implements OnDestroy {
 
   readonly formatTime = formatTime;
 
+  /** Valeurs de la forme d'onde ; null tant que la piste n'est pas analysée. */
+  readonly waveform = signal<number[] | null>(null);
+
+  private readonly waveCanvas = viewChild<ElementRef<HTMLCanvasElement>>('wave');
+  private readonly spectrumCanvas = viewChild<ElementRef<HTMLCanvasElement>>('spectrum');
+  private readonly meterLeft = viewChild<ElementRef<HTMLElement>>('meterLeft');
+  private readonly meterRight = viewChild<ElementRef<HTMLElement>>('meterRight');
+
+  /** Change quand la fenêtre est redimensionnée ou le thème modifié : redessine. */
+  private readonly layout = signal(0);
+  private readonly colorScheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+  private readonly onSchemeChange = () => this.redraw();
+
+  private frame = 0;
+  private levels: [number, number] = [0, 0];
+
   constructor() {
     // À chaque nouvelle URL, le moteur charge la piste ; URL vide = arrêt.
     effect(() => {
       const src = this.src();
-      if (src) this.engine.load(src);
-      else this.engine.stop();
+      this.waveform.set(null);
+      if (!src) {
+        this.engine.stop();
+        return;
+      }
+      this.engine.load(src);
+      this.engine
+        .waveform(src, WAVE_BARS)
+        // On ignore le résultat si une autre piste a été lancée entre-temps.
+        .then((waveform) => {
+          if (this.src() === src) this.waveform.set(waveform);
+        })
+        .catch((error: unknown) => console.warn('[AudioPlayer] Forme d\'onde indisponible', error));
     });
+
+    // Les animations ne tournent que pendant la lecture (économie de CPU).
+    effect(() => {
+      if (this.engine.playing()) this.startLoop();
+      else this.stopLoop();
+    });
+
+    // La forme d'onde est redessinée après l'affichage, quand la position,
+    // les valeurs ou la taille changent.
+    afterRenderEffect(() => {
+      this.layout();
+      this.drawWave(this.waveform(), this.progress() / 100);
+    });
+
+    this.colorScheme?.addEventListener('change', this.onSchemeChange);
+  }
+
+  redraw(): void {
+    this.layout.update((n) => n + 1);
   }
 
   /** Valeur numérique d'un <input type="range"> au moment d'un événement. */
@@ -96,6 +184,74 @@ export class AudioPlayerComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     // On quitte la page : la musique s'arrête avec le lecteur.
+    this.stopLoop();
+    this.colorScheme?.removeEventListener('change', this.onSchemeChange);
     this.engine.stop();
+  }
+
+  /** Boucle d'animation : environ 60 images par seconde, synchronisée avec l'écran. */
+  private startLoop(): void {
+    if (this.frame) return;
+    const tick = () => {
+      this.drawMeters(this.engine.readLevels());
+      if (this.studioOpen()) this.drawSpectrum(this.engine.readSpectrum(SPECTRUM_BARS));
+      this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  private stopLoop(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.levels = [0, 0];
+    this.drawMeters([0, 0]);
+    this.drawSpectrum(new Array<number>(SPECTRUM_BARS).fill(0));
+  }
+
+  /** Vu-mètres : monte tout de suite, redescend doucement. */
+  private drawMeters([left, right]: [number, number]): void {
+    this.levels = [Math.max(left, this.levels[0] - METER_FALL), Math.max(right, this.levels[1] - METER_FALL)];
+    this.meterLeft()?.nativeElement.style.setProperty('--level', String(this.levels[0]));
+    this.meterRight()?.nativeElement.style.setProperty('--level', String(this.levels[1]));
+  }
+
+  /** Forme d'onde : barres verticales symétriques, la partie écoutée en couleur. */
+  private drawWave(waveform: number[] | null, played: number): void {
+    const canvas = prepare(this.waveCanvas()?.nativeElement);
+    if (!canvas) return;
+    const { context, width, height, ratio, color } = canvas;
+    const values = waveform ?? new Array<number>(WAVE_BARS).fill(0);
+    const step = width / values.length;
+    const barWidth = Math.max(ratio, step - ratio);
+    const accent = color('--accent');
+    const rest = color('--fill-strong');
+
+    values.forEach((value, i) => {
+      const barHeight = Math.max(2 * ratio, value * height);
+      context.fillStyle = (i + 0.5) / values.length <= played ? accent : rest;
+      context.beginPath();
+      context.roundRect(i * step, (height - barHeight) / 2, barWidth, barHeight, barWidth / 2);
+      context.fill();
+    });
+  }
+
+  /** Spectre : une barre par groupe de fréquences, des graves (gauche) aux aigus (droite). */
+  private drawSpectrum(bars: number[]): void {
+    const canvas = prepare(this.spectrumCanvas()?.nativeElement);
+    if (!canvas) return;
+    const { context, width, height, ratio, color } = canvas;
+    const step = width / bars.length;
+    const barWidth = step - 2 * ratio;
+    context.fillStyle = color('--accent');
+
+    bars.forEach((value, i) => {
+      const barHeight = Math.max(2 * ratio, value * height);
+      // Les barres hautes sont plus opaques : l'œil suit mieux le relief.
+      context.globalAlpha = 0.35 + 0.65 * value;
+      context.beginPath();
+      context.roundRect(i * step + ratio, height - barHeight, barWidth, barHeight, [2 * ratio, 2 * ratio, 0, 0]);
+      context.fill();
+    });
+    context.globalAlpha = 1;
   }
 }

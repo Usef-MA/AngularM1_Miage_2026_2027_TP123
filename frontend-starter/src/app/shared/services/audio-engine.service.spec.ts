@@ -11,11 +11,18 @@ class FakeNode {
   readonly pan = { value: 0 };
   readonly frequency = { value: 0 };
   type = '';
-  next?: unknown;
+  fftSize = 2048;
+  /** Nœuds branchés à la sortie de celui-ci, dans l'ordre. */
+  readonly outputs: FakeNode[] = [];
+  /** Valeur renvoyée par l'analyseur (vu-mètre) dans les tests. */
+  level = 0;
   constructor(readonly kind: string) {}
-  connect<T>(node: T): T {
-    this.next = node;
+  connect(node: FakeNode): FakeNode {
+    this.outputs.push(node);
     return node;
+  }
+  getFloatTimeDomainData(data: Float32Array) {
+    data.fill(this.level);
   }
 }
 
@@ -24,7 +31,11 @@ class FakeAudioContext {
   readonly destination = new FakeNode('destination');
   source?: FakeNode;
   readonly filters: FakeNode[] = [];
+  readonly analysers: FakeNode[] = [];
+  readonly sampleRate = 48000;
   panner?: FakeNode;
+  gain?: FakeNode;
+  splitter?: FakeNode;
   constructor() {
     FakeAudioContext.instances.push(this);
   }
@@ -43,7 +54,15 @@ class FakeAudioContext {
     return (this.panner = new FakeNode('panner'));
   }
   createGain() {
-    return new FakeNode('gain');
+    return (this.gain = new FakeNode('gain'));
+  }
+  createChannelSplitter() {
+    return (this.splitter = new FakeNode('splitter'));
+  }
+  createAnalyser() {
+    const analyser = new FakeNode('analyser');
+    this.analysers.push(analyser);
+    return analyser;
   }
 }
 
@@ -70,11 +89,34 @@ describe('AudioEngineService', () => {
 
     const context = FakeAudioContext.instances[0];
     const chain: string[] = [];
-    for (let node: FakeNode | undefined = context.source; node; node = node.next as FakeNode | undefined) {
+    // On suit la première sortie de chaque nœud : c'est le chemin vers les haut-parleurs.
+    for (let node: FakeNode | undefined = context.source; node; node = node.outputs[0]) {
       chain.push(node.kind === 'filter' ? node.type : node.kind);
     }
     expect(chain).toEqual(['source', 'lowshelf', 'peaking', 'highshelf', 'panner', 'gain', 'destination']);
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+  });
+
+  it('branche les analyseurs sur le son final (après volume)', () => {
+    engine.load('blob:piste-1');
+
+    const context = FakeAudioContext.instances[0];
+    const [left, right, spectrum] = context.analysers;
+    // Le volume part vers les haut-parleurs, le séparateur G/D et l'analyseur du spectre.
+    expect(context.gain?.outputs.map((node) => node.kind)).toEqual(['destination', 'splitter', 'analyser']);
+    expect(context.gain?.outputs[2]).toBe(spectrum);
+    expect(context.splitter?.outputs).toEqual([left, right]);
+  });
+
+  it('readLevels() renvoie le niveau de chaque canal (0 avant la première piste)', () => {
+    expect(engine.readLevels()).toEqual([0, 0]);
+
+    engine.load('blob:piste-1');
+    const [left, right] = FakeAudioContext.instances[0].analysers;
+    left.level = 1; // 0 dB : plein
+    right.level = 0; // silence
+
+    expect(engine.readLevels()).toEqual([1, 0]);
   });
 
   it('ne crée la chaîne qu\'une seule fois, même après plusieurs pistes', () => {

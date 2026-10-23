@@ -17,7 +17,7 @@
 
 .bar {
   display: grid;
-  grid-template-columns: 48px minmax(0, 13rem) auto minmax(0, 1fr) 9rem auto;
+  grid-template-columns: 48px minmax(0, 11rem) auto minmax(0, 1fr) 4.5rem 7.5rem auto;
   align-items: center;
   gap: 1rem;
   padding: 0.6rem 0.8rem 0.6rem 0.6rem;
@@ -37,6 +37,35 @@
 .timeline .num { min-width: 2.6rem; }
 .timeline .num:first-child { text-align: right; }
 .timeline input { flex: 1; }
+
+/* Forme d'onde + slider transparent par-dessus. */
+.wave { position: relative; flex: 1; height: 36px; }
+.wave canvas { width: 100%; height: 100%; display: block; opacity: 0.5; transition: opacity 0.4s var(--ease); }
+.wave.ready canvas { opacity: 1; }
+.wave input { position: absolute; inset: 0; height: 100%; opacity: 0; }
+.wave:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+/* Vu-mètres : la barre est un dégradé vert d'eau → jaune → rouge, dont on
+   ne montre que la partie gauche selon --level (0 à 1, mis à jour à chaque image). */
+.meters { display: grid; gap: 5px; }
+.meter-row { display: flex; align-items: center; gap: 0.35rem; }
+.meter-row .side { font-size: 0.6rem; }
+.meter {
+  --level: 0;
+  flex: 1;
+  height: 4px;
+  background: var(--fill-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--accent) 70%, #ffcc00 85%, #ff453a);
+  clip-path: inset(0 calc((1 - var(--level)) * 100%) 0 0);
+}
 
 .volume { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin: 0; }
 .volume svg { width: 18px; height: 18px; flex-shrink: 0; fill: var(--muted); }
@@ -120,6 +149,10 @@ input.vertical::-moz-range-track { width: 4px; height: 100%; }
 .studio-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
 .studio-head h2 { font-size: 1rem; }
 
+.spectrum { margin-bottom: 1rem; }
+.spectrum canvas { display: block; width: 100%; height: 72px; }
+.scale { display: flex; justify-content: space-between; margin-top: 0.3rem; font-size: 0.65rem; color: var(--muted); }
+
 .studio-body { display: flex; align-items: center; gap: 2.4rem; }
 
 .eq { display: flex; gap: 1.6rem; padding: 0.4rem 1.4rem 0.2rem 0; border-right: 1px solid var(--separator); }
@@ -145,7 +178,7 @@ input.vertical::-moz-range-track { width: 4px; height: 100%; }
   .bar { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 0.7rem; }
   .art { width: 44px; height: 44px; }
   .timeline { grid-column: 1 / -1; grid-row: 2; }
-  .volume { display: none; }
+  .volume, .meters { display: none; }
   .studio-body { flex-direction: column; align-items: stretch; gap: 1.2rem; }
   .eq { justify-content: space-around; padding: 0 0 1rem; border-right: 0; border-bottom: 1px solid var(--separator); }
   .balance { max-width: none; }

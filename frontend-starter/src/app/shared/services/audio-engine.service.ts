@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { computeWaveform, levelFromSamples, spectrumBars } from '../utils/audio-analysis';
 
 export type Band = 'bass' | 'mid' | 'treble';
 export type EqSettings = Record<Band, number>;
@@ -26,6 +27,10 @@ interface Graph {
   filters: Record<Band, BiquadFilterNode>;
   panner: StereoPannerNode;
   gain: GainNode;
+  /** Un analyseur par canal (gauche, droite) pour les vu-mètres. */
+  meters: [AnalyserNode, AnalyserNode];
+  /** Analyseur des fréquences pour le spectre. */
+  spectrum: AnalyserNode;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -37,7 +42,11 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * sur la WebAudio API :
  *
  *   <audio> → graves → médiums → aigus → balance → volume → haut-parleurs
+ *                                                          ├→ séparateur G/D → 2 analyseurs (vu-mètres)
+ *                                                          └→ analyseur (spectre)
  *
+ * Les analyseurs « écoutent » le son final, après l'égaliseur et la
+ * balance : les visualisations montrent donc l'effet des réglages.
  * L'élément <audio> s'occupe de lire le fichier (Blob déjà téléchargé avec
  * le JWT, comme au TP3) ; la WebAudio API modifie le son au passage.
  * L'état (lecture, position, réglages) est exposé en signals pour que
@@ -57,6 +66,9 @@ export class AudioEngineService {
 
   private readonly audio = new Audio();
   private graph?: Graph;
+  // Tableaux réutilisés à chaque image pour ne pas en recréer 60 fois par seconde.
+  private samples?: Float32Array<ArrayBuffer>;
+  private frequencies?: Uint8Array<ArrayBuffer>;
 
   constructor() {
     // Les événements de l'élément <audio> mettent les signals à jour.
@@ -136,12 +148,44 @@ export class AudioEngineService {
     this.error.set(false);
   }
 
+  /** Niveaux actuels [gauche, droite], entre 0 et 1, pour les vu-mètres. */
+  readLevels(): [number, number] {
+    if (!this.graph) return [0, 0];
+    const samples = (this.samples ??= new Float32Array(this.graph.meters[0].fftSize));
+    return this.graph.meters.map((meter) => {
+      meter.getFloatTimeDomainData(samples);
+      return levelFromSamples(samples);
+    }) as [number, number];
+  }
+
+  /** Hauteur (entre 0 et 1) de `count` barres de spectre. */
+  readSpectrum(count: number): number[] {
+    if (!this.graph) return new Array<number>(count).fill(0);
+    const analyser = this.graph.spectrum;
+    const data = (this.frequencies ??= new Uint8Array(analyser.frequencyBinCount));
+    analyser.getByteFrequencyData(data);
+    return spectrumBars(data, this.graph.context.sampleRate, count);
+  }
+
+  /**
+   * Forme d'onde d'une piste : on relit le fichier (déjà en mémoire, l'URL
+   * pointe vers un Blob local), on le décode en échantillons, puis on
+   * le résume en `count` valeurs.
+   */
+  async waveform(url: string, count: number): Promise<number[]> {
+    const context = this.connect().context;
+    const data = await (await fetch(url)).arrayBuffer();
+    const buffer = await context.decodeAudioData(data);
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+    return computeWaveform(channels, count);
+  }
+
   /**
    * Construit la chaîne WebAudio au premier chargement seulement :
    * un élément <audio> ne peut être relié qu'à une seule source WebAudio.
    */
-  private connect(): void {
-    if (this.graph) return;
+  private connect(): Graph {
+    if (this.graph) return this.graph;
     const context = new AudioContext();
     const source = context.createMediaElementSource(this.audio);
 
@@ -167,6 +211,24 @@ export class AudioEngineService {
       .connect(gain)
       .connect(context.destination);
 
-    this.graph = { context, filters, panner, gain };
+    // Branches de mesure : elles ne vont pas vers les haut-parleurs.
+    const splitter = context.createChannelSplitter(2);
+    const left = context.createAnalyser();
+    const right = context.createAnalyser();
+    left.fftSize = right.fftSize = 1024;
+    gain.connect(splitter);
+    splitter.connect(left, 0);
+    splitter.connect(right, 1);
+
+    const spectrum = context.createAnalyser();
+    spectrum.fftSize = 4096;
+    spectrum.smoothingTimeConstant = 0.8;
+    // Plage de volume affichée par le spectre (par défaut -100 à -30 dB,
+    // trop étroite : avec une musique forte, toutes les barres saturent).
+    spectrum.minDecibels = -90;
+    spectrum.maxDecibels = -10;
+    gain.connect(spectrum);
+
+    return (this.graph = { context, filters, panner, gain, meters: [left, right], spectrum });
   }
 }

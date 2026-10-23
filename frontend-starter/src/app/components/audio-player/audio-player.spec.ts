@@ -12,6 +12,11 @@ describe('AudioPlayerComponent', () => {
     vi.spyOn(engine, 'load').mockImplementation(() => undefined);
     vi.spyOn(engine, 'stop').mockImplementation(() => undefined);
     vi.spyOn(engine, 'toggle').mockImplementation(() => undefined);
+    vi.spyOn(engine, 'seek').mockImplementation(() => undefined);
+    vi.spyOn(engine, 'waveform').mockResolvedValue([0.2, 1, 0.5]);
+    // jsdom ne sait pas dessiner dans un canvas : getContext() renvoie null
+    // et les fonctions de dessin s'arrêtent tout de suite.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   it('formatTime() affiche les durées en minutes:secondes', () => {
@@ -30,6 +35,48 @@ describe('AudioPlayerComponent', () => {
 
     expect(engine.load).toHaveBeenNthCalledWith(1, 'blob:piste-1');
     expect(engine.load).toHaveBeenNthCalledWith(2, 'blob:piste-2');
+  });
+
+  it('calcule la forme d\'onde de la nouvelle piste', async () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.componentRef.setInput('src', 'blob:piste-1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(engine.waveform).toHaveBeenCalledWith('blob:piste-1', expect.any(Number));
+    expect(fixture.componentInstance.waveform()).toEqual([0.2, 1, 0.5]);
+  });
+
+  it('cliquer sur la forme d\'onde déplace la lecture', () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    engine.duration.set(180);
+    fixture.detectChanges();
+    const slider = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.wave input')!;
+
+    slider.value = '90';
+    slider.dispatchEvent(new Event('input'));
+
+    expect(engine.seek).toHaveBeenCalledWith(90);
+  });
+
+  it('les vu-mètres bougent pendant la lecture et retombent à 0 en pause', () => {
+    // On garde les fonctions demandées à requestAnimationFrame pour les lancer nous-mêmes.
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    vi.spyOn(engine, 'readLevels').mockReturnValue([0.5, 0.25]);
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.detectChanges();
+    const [left, right] = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.meter');
+
+    engine.playing.set(true);
+    fixture.detectChanges();
+    frames.splice(0).forEach((frame) => frame(0));
+    expect(left.style.getPropertyValue('--level')).toBe('0.5');
+    expect(right.style.getPropertyValue('--level')).toBe('0.25');
+
+    engine.playing.set(false);
+    fixture.detectChanges();
+    expect(left.style.getPropertyValue('--level')).toBe('0');
   });
 
   it('le bouton lecture / pause appelle engine.toggle()', () => {
