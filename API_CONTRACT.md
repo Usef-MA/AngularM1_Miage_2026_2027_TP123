@@ -51,3 +51,25 @@ Le flux audio est envoyé si l'utilisateur est le propriétaire **ou** si la pis
 - **Réponse 201** : la `Track`, qui contient désormais `basedOn` (identifiant ou `null`). `GET /api/tracks` et `GET /api/tracks/public` renvoient aussi `basedOn`.
 - **Erreurs supplémentaires** : `400` « Piste d'origine inconnue » si `basedOn` est invalide, inexistant ou privé chez un autre utilisateur. Le fichier déjà reçu est alors supprimé du disque.
 
+## Mission 9 — amis, partage privé, commentaires, activité
+
+Toutes ces routes demandent un JWT (`401` sinon). Les identifiants invalides répondent `404` (ou `400` pour un corps invalide).
+
+**Règle d'accès à une piste** (audio, commentaires, `basedOn`) : son propriétaire, tout le monde si elle est publique, ou un ami avec qui elle est **partagée** (`sharedWith`).
+
+| Méthode | Route | Corps / paramètres | Réponse | Erreurs |
+|---|---|---|---|---|
+| GET | `/users/search?q=` | `q` : 2 à 50 caractères, recherché dans le nom | `200 [{ id, name, status, requestId }]` ; `status` = `none`, `friend`, `outgoing` ou `incoming`. **L'email n'est pas renvoyé.** | `400` |
+| GET | `/friends` | — | `200 { friends: [{ id, name, requestId, since }], incoming: [...], outgoing: [...] }` | — |
+| POST | `/friends/requests` | `{ userId }` | `201 { id, status: "pending" }`, ou `200 { status: "accepted" }` si l'autre m'avait déjà invité | `400` soi-même ou invalide, `404` inconnu, `409` déjà amis ou déjà invité |
+| POST | `/friends/requests/:id/accept` | — | `200 { id, status: "accepted" }` | `404` si ce n'est pas une demande reçue en attente |
+| DELETE | `/friends/:userId` | — | `204`. Retire l'ami, refuse ou annule une demande. Si c'était un ami, **les partages dans les deux sens sont arrêtés.** | `404` |
+| GET | `/tracks/shared?page=&limit=` | — | `200 Page<PublicTrack>` : pistes que mes amis partagent avec moi (sans la liste des autres destinataires) | — |
+| PUT | `/tracks/:id/shares` | `{ userIds: [...] }` (50 au maximum, **amis uniquement**) | `200 Track` avec `sharedWith`. La liste remplace l'ancienne : retirer un ami arrête le partage avec lui ; `[]` arrête tout. | `400` liste invalide ou non-ami, `404` pas ma piste |
+| GET | `/tracks/:id/comments` | — | `200 [{ id, trackId, time, text, authorId, authorName, createdAt }]`, triés par position dans la piste | `404` piste inaccessible |
+| POST | `/tracks/:id/comments` | `{ time, text }` : `time` en secondes (0 à 86 400), `text` de 1 à 500 caractères | `201 Comment` | `400`, `404` piste inaccessible |
+| DELETE | `/comments/:id` | — | `204` (auteur du commentaire ou propriétaire de la piste) | `404` |
+| GET | `/feed?limit=20` | `limit` : 1 à 50 | `200 [{ type, at, user, track, comment? }]`, du plus récent au plus ancien. `type` = `track` (piste publique d'un ami), `share` (piste partagée avec moi), `take` (prise enregistrée par-dessus une piste), `comment` (commentaire d'un ami sur une de mes pistes) | — |
+
+`Track` contient désormais `sharedWith` (identifiants des amis destinataires) dans les réponses destinées à son propriétaire.
+

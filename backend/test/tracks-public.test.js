@@ -253,13 +253,13 @@ describe("PATCH /api/tracks/:id/visibility", () => {
 });
 
 describe("GET /api/tracks/:id/audio", () => {
-  test("le filtre autorise le propriétaire OU une piste publique", async () => {
+  test("le filtre autorise le propriétaire, une piste publique OU un ami avec qui elle est partagée", async () => {
     const findOne = mock.method(Track, "findOne", () => ({ select: async () => null }));
     const r = await call(`/api/tracks/${TRACK_ID}/audio`);
     assert.equal(r.status, 404);
     assert.deepEqual(findOne.mock.calls[0].arguments[0], {
       _id: TRACK_ID,
-      $or: [{ ownerId: USER_ID }, { isPublic: true }],
+      $or: [{ ownerId: USER_ID }, { isPublic: true }, { sharedWith: USER_ID }],
     });
   });
 

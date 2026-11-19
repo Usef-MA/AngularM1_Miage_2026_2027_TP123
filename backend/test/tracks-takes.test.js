@@ -69,7 +69,7 @@ describe("POST /api/tracks — prises (Mission 7)", () => {
     assert.equal(r.status, 201);
     assert.deepEqual(exists.mock.calls[0].arguments[0], {
       _id: BASE_ID,
-      $or: [{ ownerId: USER_ID }, { isPublic: true }],
+      $or: [{ ownerId: USER_ID }, { isPublic: true }, { sharedWith: USER_ID }],
     });
     assert.equal(created[0].basedOn, BASE_ID);
     assert.equal((await r.json()).basedOn, BASE_ID);

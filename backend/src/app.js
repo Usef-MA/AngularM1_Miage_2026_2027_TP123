@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { User } from "./models/User.js";
 import { Track } from "./models/Track.js";
+import { accessFilter, registerSocialRoutes } from "./social.js";
 import {
   parsePagination,
   normalizeSearch,
@@ -328,6 +329,7 @@ export function createApp() {
         // Les pistes créées avant le mini-projet n'ont pas ce champ : privées.
         isPublic: track.isPublic === true,
         basedOn: track.basedOn ? String(track.basedOn) : null,
+        sharedWith: (track.sharedWith ?? []).map(String),
       }));
 
       console.log(`[tracks] ${publicItems.length} piste(s) envoyée(s) sur ${total}`);
@@ -384,6 +386,8 @@ export function createApp() {
         ownerName: track.ownerId?.name ?? "Utilisateur inconnu",
         isPublic: true,
         basedOn: track.basedOn ? String(track.basedOn) : null,
+        // Avec qui le propriétaire partage aussi sa piste ne regarde que lui.
+        sharedWith: undefined,
       }));
 
       console.log(`[discover] ${publicItems.length} piste(s) publique(s) sur ${total}`);
@@ -462,10 +466,7 @@ export function createApp() {
         if (basedOn) {
           const accessible =
             mongoose.isValidObjectId(basedOn) &&
-            (await Track.exists({
-              _id: basedOn,
-              $or: [{ ownerId: req.auth.sub }, { isPublic: true }],
-            }));
+            (await Track.exists({ _id: basedOn, ...accessFilter(req.auth.sub) }));
           if (!accessible) {
             console.warn(`[tracks] Piste d'origine refusée : ${basedOn}`);
             await removeUpload(req.file);
@@ -507,9 +508,10 @@ export function createApp() {
         return res.status(404).json({ message: "Piste inconnue" });
       }
 
+      // Mission 9 : aussi accessible aux amis avec qui la piste est partagée.
       const track = await Track.findOne({
         _id: req.params.id,
-        $or: [{ ownerId: req.auth.sub }, { isPublic: true }],
+        ...accessFilter(req.auth.sub),
       }).select("+storedName");
 
       if (!track) {
@@ -566,6 +568,9 @@ export function createApp() {
       next(error);
     }
   });
+
+  // Mission 9 : amis, partage privé, commentaires horodatés, fil d'activité.
+  registerSocialRoutes(app, auth);
 
   /** Gestionnaire central des erreurs connues de l'application. */
   app.use((error, _req, res, next) => {

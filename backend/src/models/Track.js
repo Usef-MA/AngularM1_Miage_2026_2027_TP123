@@ -24,12 +24,17 @@ const schema = new mongoose.Schema(
     // Mission 7 : une « prise » enregistrée par-dessus une autre piste garde
     // un lien vers cette piste d'origine (null pour une piste importée).
     basedOn: { type: mongoose.Schema.Types.ObjectId, ref: "Track", default: null },
+    // Mission 9 : amis avec qui une piste privée est partagée.
+    sharedWith: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }], default: [] },
   },
   { timestamps: true },
 );
 
 // Cet index accélère la liste des pistes d'un utilisateur triées par date.
 schema.index({ ownerId: 1, createdAt: -1 });
+
+// Mission 9 : « Partagées avec moi ».
+schema.index({ sharedWith: 1, createdAt: -1 });
 
 // Cet index sert la page « Découvrir » : pistes publiques, plus récentes d'abord.
 schema.index({ isPublic: 1, createdAt: -1 });
@@ -49,6 +54,7 @@ schema.methods.toPublic = function () {
     size: this.size,
     isPublic: this.isPublic === true,
     basedOn: this.basedOn ? String(this.basedOn) : null,
+    sharedWith: (this.sharedWith ?? []).map(String),
     createdAt: this.createdAt,
   };
 };
