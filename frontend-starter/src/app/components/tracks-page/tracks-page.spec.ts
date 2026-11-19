@@ -46,4 +46,52 @@ describe('TracksPageComponent — lecture', () => {
     expect(engine.toggle).toHaveBeenCalledTimes(1);
     http.verify();
   });
+
+  // Mini-projet Mission 5 : interrupteur public / privé.
+  it("l'interrupteur rend la piste publique puis met à jour la ligne", () => {
+    const fixture = TestBed.createComponent(TracksPageComponent);
+    const page = fixture.componentInstance;
+    http.expectOne((r) => r.url === '/api/tracks').flush({
+      items: [{ ...track, isPublic: false }],
+      page: 1,
+      limit: 5,
+      total: 1,
+      pages: 1,
+    });
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector('button.visibility') as HTMLButtonElement;
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    button.click();
+
+    const request = http.expectOne('/api/tracks/t1/visibility');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ isPublic: true });
+    // Pendant la requête, un second clic est ignoré.
+    page.toggleVisibility(page.tracks()[0]);
+    http.expectNone('/api/tracks/t1/visibility');
+
+    request.flush({ ...track, isPublic: true });
+    fixture.detectChanges();
+
+    expect(page.tracks()[0].isPublic).toBe(true);
+    expect(fixture.nativeElement.querySelector('.badge')?.textContent).toContain('Publique');
+    expect(fixture.nativeElement.querySelector('button.visibility').getAttribute('aria-pressed')).toBe('true');
+    http.verify();
+  });
+
+  it("en cas d'erreur serveur, la piste reste privée", () => {
+    const fixture = TestBed.createComponent(TracksPageComponent);
+    const page = fixture.componentInstance;
+    http.expectOne((r) => r.url === '/api/tracks').flush({ items: [track], page: 1, limit: 5, total: 1, pages: 1 });
+
+    page.toggleVisibility(page.tracks()[0]);
+    http
+      .expectOne('/api/tracks/t1/visibility')
+      .flush({ message: 'Erreur' }, { status: 500, statusText: 'Server Error' });
+
+    expect(page.tracks()[0].isPublic).toBeFalsy();
+    expect(page.togglingId()).toBeUndefined();
+    http.verify();
+  });
 });

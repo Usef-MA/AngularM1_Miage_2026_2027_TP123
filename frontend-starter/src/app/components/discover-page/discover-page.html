@@ -1,0 +1,86 @@
+<header class="page-head">
+  <h1>Découvrir</h1>
+  <p class="muted">Les pistes partagées par la communauté.</p>
+</header>
+
+<!-- Recherche : la liste se met à jour pendant la frappe. -->
+<div class="search" role="search">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+  <label class="visually-hidden" for="discover-search">Rechercher une piste publique</label>
+  <input id="discover-search" type="search" [formControl]="search" placeholder="Rechercher un titre" maxlength="100" autocomplete="off" />
+  @if (search.value) {
+    <button type="button" class="clear" (click)="clear()" aria-label="Effacer la recherche">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+    </button>
+  }
+</div>
+
+<section aria-labelledby="results-title">
+  <div class="section-head">
+    <h2 id="results-title">
+      @if (query()) { Résultats pour « {{ query() }} » } @else { Récemment ajoutées }
+    </h2>
+    <span class="muted num" aria-live="polite">{{ total() }} {{ total() > 1 ? 'pistes' : 'piste' }}</span>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <ul class="grid">
+    @for (track of tracks(); track track.id) {
+      <li class="tile" [class.playing]="currentTrack()?.id === track.id">
+        <button
+          type="button"
+          class="cover"
+          [style.background]="cover(track)"
+          (click)="play(track)"
+          [disabled]="audioLoading() && currentTrack()?.id !== track.id"
+          [attr.aria-label]="(isPlaying(track) ? 'Mettre en pause ' : 'Lire ') + track.title"
+        >
+          <span class="cover-title" aria-hidden="true">{{ track.title }}</span>
+          <span class="cover-play" aria-hidden="true">
+            @if (isPlaying(track)) {
+              <svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1" /><rect x="13.5" y="5" width="4" height="14" rx="1" /></svg>
+            } @else {
+              <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+            }
+          </span>
+        </button>
+        <h3 class="tile-title">{{ track.title }}</h3>
+        <p class="tile-meta muted">
+          {{ owner(track) }} · <time [attr.datetime]="track.createdAt">{{ track.createdAt | date: 'd MMM' }}</time>
+        </p>
+      </li>
+    }
+  </ul>
+
+  @if (loading()) {
+    <p class="status" aria-live="polite">Chargement…</p>
+  } @else if (tracks().length === 0 && !error()) {
+    <div class="empty">
+      @if (query()) {
+        <p class="empty-title">Aucun résultat</p>
+        <p class="muted">Aucune piste publique ne contient « {{ query() }} ».</p>
+      } @else {
+        <p class="empty-title">Rien à découvrir pour l'instant</p>
+        <p class="muted">Rendez une de vos pistes publique depuis « Mes pistes » pour la partager.</p>
+      }
+    </div>
+  }
+
+  @if (hasMore() && !loading()) {
+    <div class="more">
+      <button type="button" class="secondary" (click)="more()">Afficher plus</button>
+    </div>
+  }
+</section>
+
+@if (currentTrack()) {
+  <app-audio-player
+    [src]="audioUrl()"
+    [title]="currentTrack()?.title ?? ''"
+    [loading]="audioLoading()"
+    [error]="audioError()"
+  />
+}

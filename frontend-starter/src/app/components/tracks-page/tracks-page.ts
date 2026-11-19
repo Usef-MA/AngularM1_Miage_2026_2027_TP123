@@ -7,6 +7,7 @@ import { finalize } from 'rxjs';
 import { Track } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
+import { coverFor } from '../../shared/utils/cover-art';
 import { AudioPlayerComponent } from '../audio-player/audio-player';
 
 /** Mêmes règles que le backend (app.js : `allowed` et `MAX_FILE_SIZE`). */
@@ -60,6 +61,9 @@ export class TracksPageComponent implements OnDestroy {
 
   // Suppression (Mission 5) : id de la piste en cours de suppression.
   readonly deletingId = signal<string | undefined>(undefined);
+
+  // Mini-projet Mission 5 : id de la piste dont la visibilité est en cours de changement.
+  readonly togglingId = signal<string | undefined>(undefined);
 
   constructor() {
     this.load();
@@ -221,6 +225,46 @@ export class TracksPageComponent implements OnDestroy {
           this.notify(error.error?.message ?? `Impossible de supprimer « ${track.title} ».`);
         },
       });
+  }
+
+  /**
+   * Mini-projet Mission 5 : rend la piste publique (visible dans « Découvrir »)
+   * ou la repasse en privé. La ligne n'est modifiée qu'après la réponse du
+   * serveur : l'icône affichée correspond toujours à l'état réel.
+   */
+  toggleVisibility(track: Track): void {
+    if (this.togglingId()) return;
+    const isPublic = !track.isPublic;
+    this.togglingId.set(track.id);
+    this.service
+      .setVisibility(track.id, isPublic)
+      .pipe(finalize(() => this.togglingId.set(undefined)))
+      .subscribe({
+        next: (updated) => {
+          console.debug('[TracksPage] Visibilité modifiée', track.id, updated.isPublic);
+          this.tracks.update((list) =>
+            list.map((item) => (item.id === track.id ? { ...item, isPublic: updated.isPublic } : item)),
+          );
+          this.notify(
+            updated.isPublic
+              ? `« ${track.title} » est publique : tout le monde peut la trouver dans Découvrir.`
+              : `« ${track.title} » est de nouveau privée.`,
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          console.error('[TracksPage] Changement de visibilité impossible', error);
+          if (error.status === 404) {
+            this.notify(`« ${track.title} » n'existe plus.`);
+            this.load();
+            return;
+          }
+          this.notify(error.error?.message ?? `Impossible de modifier « ${track.title} ».`);
+        },
+      });
+  }
+
+  cover(track: Track): string {
+    return coverFor(track.id).background;
   }
 
   format(mimeType: string): string {

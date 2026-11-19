@@ -6,4 +6,15 @@ export interface Track {
   mimeType: string;
   size: number;
   createdAt: string;
+  /** Mini-projet : propriétaire de la piste. */
+  ownerId?: string;
+  /** Mini-projet : une piste est privée (false) par défaut. */
+  isPublic?: boolean;
+}
+
+/** Piste publique renvoyée par GET /api/tracks/public : avec le nom du propriétaire. */
+export interface PublicTrack extends Track {
+  ownerId: string;
+  ownerName: string;
+  isPublic: true;
 }

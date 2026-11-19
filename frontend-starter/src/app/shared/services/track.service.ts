@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Page } from '../models/page.model';
-import { Track } from '../models/track.model';
+import { PublicTrack, Track } from '../models/track.model';
 
 /** Encapsulates all HTTP operations for backing tracks. */
 @Injectable({ providedIn: 'root' })
@@ -12,6 +12,21 @@ export class TrackService {
     return this.http.get<Page<Track>>('/api/tracks', {
       params: { page, limit },
     });
+  }
+
+  /**
+   * Mini-projet : pistes publiques de tous les utilisateurs, les plus récentes
+   * d'abord. `q` (facultatif) filtre sur le titre ; il n'est envoyé que s'il est rempli.
+   */
+  discover(q = '', page = 1, limit = 12) {
+    const params: Record<string, string | number> = { page, limit };
+    if (q.trim()) params['q'] = q.trim();
+    return this.http.get<Page<PublicTrack>>('/api/tracks/public', { params });
+  }
+
+  /** Mini-projet : rend une de mes pistes publique ou privée. */
+  setVisibility(id: string, isPublic: boolean) {
+    return this.http.patch<Track>(`/api/tracks/${id}/visibility`, { isPublic });
   }
 
   upload(file: File, title: string) {

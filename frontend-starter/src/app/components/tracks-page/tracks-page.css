@@ -40,7 +40,7 @@
 /* Liste des pistes : mêmes colonnes pour l'en-tête et les lignes. */
 .list-head, .track {
   display: grid;
-  grid-template-columns: 2rem 40px minmax(0, 1fr) 4.5rem 5.5rem 5.5rem 5.5rem;
+  grid-template-columns: 2rem 40px minmax(0, 1fr) 4.5rem 5.5rem 5.5rem 7.5rem;
   align-items: center;
   gap: 0.9rem;
   padding: 0 0.6rem;
@@ -71,6 +71,21 @@
 .bars.paused i { animation-play-state: paused; }
 
 .track .art { width: 40px; height: 40px; }
+/* Pochette générée : la note blanche reste discrète sur le dégradé. */
+.art.generated svg { fill: #ffffffd9; filter: drop-shadow(0 1px 2px #00000033); }
+
+/* Petite étiquette « Publique » à côté du titre. */
+.badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  vertical-align: 0.1em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+}
 
 .track-info { min-width: 0; }
 .track-info h3, .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -85,6 +100,8 @@ button.icon:hover:not(:disabled) { background: var(--fill); }
 button.play { color: var(--accent); }
 button.play svg { fill: currentColor; stroke: none; }
 button.delete:hover:not(:disabled) { color: var(--danger); }
+button.visibility.is-public { color: var(--accent); }
+button.visibility:hover:not(:disabled) { color: var(--accent); }
 /* Le bouton supprimer reste discret tant qu'on ne survole pas la ligne. */
 .track:not(:hover) button.delete:not(:focus-visible) { opacity: 0; }
 

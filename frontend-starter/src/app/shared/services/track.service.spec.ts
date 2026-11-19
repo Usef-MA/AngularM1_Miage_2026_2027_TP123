@@ -49,4 +49,30 @@ describe('TrackService', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
     expect(done).toBe(true);
   });
+
+  // Mini-projet Mission 5
+  it('discover() appelle GET /api/tracks/public sans q quand la recherche est vide', () => {
+    service.discover('   ', 1, 12).subscribe();
+    const request = http.expectOne((r) => r.url === '/api/tracks/public');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.has('q')).toBe(false);
+    expect(request.request.params.get('limit')).toBe('12');
+    request.flush({ items: [], page: 1, limit: 12, total: 0, pages: 1 });
+  });
+
+  it('discover() transmet le texte recherché, sans espaces autour', () => {
+    service.discover('  blues ', 2).subscribe();
+    const request = http.expectOne((r) => r.url === '/api/tracks/public');
+    expect(request.request.params.get('q')).toBe('blues');
+    expect(request.request.params.get('page')).toBe('2');
+    request.flush({ items: [], page: 2, limit: 12, total: 0, pages: 1 });
+  });
+
+  it('setVisibility() envoie PATCH /api/tracks/:id/visibility avec isPublic', () => {
+    service.setVisibility('t1', true).subscribe();
+    const request = http.expectOne('/api/tracks/t1/visibility');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ isPublic: true });
+    request.flush({ id: 't1', isPublic: true });
+  });
 });

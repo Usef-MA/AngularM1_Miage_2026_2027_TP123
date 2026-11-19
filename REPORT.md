@@ -30,7 +30,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | B3 | Recherche par titre dans les pistes publiques |
 | B4 | Écoute d'une piste publique d'un autre utilisateur (sans pouvoir la supprimer) |
 
-**Écarté volontairement** : la partie réseau social (amis, invitations, activité). Elle demande beaucoup de backend (relations entre utilisateurs, invitations, droits de partage) ; seul sur le projet, j'ai préféré des fonctionnalités terminées et testées plutôt qu'un grand périmètre à moitié fait.
+**D'abord écarté, puis réintégré** : la partie réseau social (amis, invitations, activité). Elle demande beaucoup de backend ; elle avait été écartée au départ pour privilégier des fonctionnalités terminées et testées. Après la Mission 5, le projet a pris une direction plus ambitieuse et elle est prévue en Mission 9 (voir le découpage).
 
 ## 2. Interfaces
 
@@ -76,8 +76,14 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M2 | Moteur audio + lecteur studio (lecture, balance, égaliseur) | ✅ terminée |
 | M3 | Visualisations : forme d'onde cliquable, vu-mètres, spectre | ✅ terminée |
 | M4 | Backend : visibilité des pistes + recherche des pistes publiques | ✅ terminée |
-| M5 | Page « Découvrir » + interrupteur public / privé | à faire |
-| M6 | *(bonus)* Effets audio | à faire |
+| M5 | Page « Découvrir » + interrupteur public / privé + pochettes générées | ✅ terminée |
+| M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité | à faire |
+| M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (effets) | à faire |
+| M8 | Écran « En lecture » plein écran avec visualisation WebGL | à faire |
+| M9 | Social : amis, partage privé, fil d'activité, commentaires horodatés | à faire |
+| M10 | *(bonus)* Accordeur au micro, métronome | à faire |
+
+**Nouvelle direction après la Mission 5.** Le style « à la Apple Music » est gardé, mais l'application devient **le studio de répétition du guitariste** : on n'y écoute plus seulement des pistes, on y **travaille** (boucle, vitesse), on **joue par-dessus** (enregistrement, ampli) et on **partage ses prises** (Découvrir, amis). La partie réseau social, d'abord écartée, est réintégrée (M9).
 
 Chaque mission ajoute ses tests unitaires et complète ce rapport.
 
@@ -273,4 +279,54 @@ Chaque mission ajoute ses tests unitaires et complète ce rapport.
 | | Identifiant invalide | `404` sans requête MongoDB | ✅ conforme |
 
 **Résultats** : `npm test` → 20 tests sur 20 réussis (2 précédents + 18 nouveaux).
+
+---
+
+## Mission 5 — Page « Découvrir » et partage public
+
+**Objectif** : utiliser l'API de la Mission 4 dans Angular : partager une piste en un clic et parcourir / rechercher les pistes de la communauté.
+
+**Ce qui a été fait**
+
+- **Interrupteur public / privé** dans « Mes pistes » : une icône par ligne, **cadenas** (privée) ou **globe** vert (publique), et une étiquette « Publique » à côté du titre. La ligne n'est mise à jour **qu'après la réponse du serveur** : l'icône montre toujours l'état réel. Un SnackBar confirme (« … est publique : tout le monde peut la trouver dans Découvrir »). Un second clic pendant la requête est ignoré.
+- **Page « Découvrir »** (`/discover`, nouveau lien dans la barre latérale) :
+  - sans recherche : **« Récemment ajoutées »**, les pistes publiques de tous, les plus récentes d'abord ;
+  - **recherche pendant la frappe** : barre arrondie avec loupe et bouton « effacer » ; titre « Résultats pour « … » » et nombre de pistes ;
+  - **grille de pochettes** façon Apple Music : titre écrit en grand sur la pochette, propriétaire (« Vous » pour mes pistes) et date dessous ; bouton lecture qui apparaît au survol ; petite animation d'apparition ;
+  - **« Afficher plus »** ajoute la page suivante à la suite (plus naturel qu'une pagination pour parcourir) ;
+  - même lecteur studio que « Mes pistes » (forme d'onde, vu-mètres, égaliseur).
+- **Pochettes générées** (`shared/utils/cover-art.ts`) : chaque piste reçoit un **dégradé unique calculé à partir de son identifiant** (hachage FNV-1a → deux teintes voisines et un angle). La même piste a toujours la même pochette, sur toutes les pages et pour tous les utilisateurs, sans stocker la moindre image. Elles remplacent aussi les carrés gris de « Mes pistes ».
+
+**Choix techniques**
+
+- **Recherche** : `valueChanges` du champ → `debounceTime(300 ms)` (une requête quand l'utilisateur fait une pause, pas une par touche) → `distinctUntilChanged` (pas de requête si le texte n'a pas changé) ; `takeUntilDestroyed` arrête l'écoute en quittant la page.
+- **Réponses dans le désordre** : une nouvelle recherche **annule la requête précédente** encore en cours. Une réponse lente à « b » ne peut donc pas écraser les résultats de « blues ».
+- `q` n'est envoyé que s'il est rempli ; le champ est limité à 100 caractères comme côté serveur.
+- **404 en lecture** : si une piste a été supprimée ou repassée en privé entre-temps, le lecteur affiche « … n'est plus disponible ».
+- La logique de lecture est pour l'instant dupliquée entre les deux pages ; elle sera regroupée dans un service unique en Mission 8 (lecteur global « En lecture » qui continue de jouer quand on change de page).
+
+**Fichiers** : nouveaux `components/discover-page/*`, `shared/utils/cover-art.ts` ; modifiés `track.model.ts` (`isPublic`, `ownerId`, `PublicTrack`), `track.service.ts` (`discover()`, `setVisibility()`), `tracks-page.*`, `routes.ts`, `app.html`.
+
+**Tests ajoutés**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `cover-art.spec.ts` | `hashString` | stable, deux textes proches → valeurs différentes | ✅ conforme |
+| | `coverFor` même identifiant | même pochette | ✅ conforme |
+| | `coverFor` | dégradé CSS, teinte entre 0 et 359 | ✅ conforme |
+| | 50 pistes | plus de 30 teintes différentes | ✅ conforme |
+| `track.service.spec.ts` | `discover('   ')` | GET `/api/tracks/public` sans `q` | ✅ conforme |
+| | `discover('  blues ')` | `q=blues`, `page=2` | ✅ conforme |
+| | `setVisibility('t1', true)` | PATCH `/api/tracks/t1/visibility`, corps `{ isPublic: true }` | ✅ conforme |
+| `discover-page.spec.ts` | Ouverture | « Récemment ajoutées », 2 pochettes avec dégradé, nom du propriétaire | ✅ conforme |
+| | Ma propre piste | « Vous » | ✅ conforme |
+| | Frappe « b », « bl », « blues » | aucune requête avant 300 ms, puis **une seule** avec `q=blues` ; « Aucun résultat » | ✅ conforme |
+| | « Afficher plus » | requête `page=2`, pistes ajoutées à la suite, bouton masqué à la fin | ✅ conforme |
+| | Nouvelle recherche pendant une requête | requête précédente annulée | ✅ conforme |
+| | Clic sur une pochette | audio chargé, tuile marquée « en lecture » | ✅ conforme |
+| | Audio en 404 | « … n'est plus disponible. » | ✅ conforme |
+| `tracks-page.spec.ts` | Interrupteur | PATCH `isPublic: true`, double clic ignoré, badge « Publique », `aria-pressed="true"` | ✅ conforme |
+| | Erreur 500 | la piste reste privée, interrupteur réactivé | ✅ conforme |
+
+**Résultats** : `ng test` → 46 tests sur 46 réussis (30 précédents + 16 nouveaux). `ng build` → OK. Backend : `npm test` → 20 sur 20.
 
