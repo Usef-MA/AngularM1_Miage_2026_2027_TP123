@@ -1,0 +1,75 @@
+:host { display: block; max-width: 1100px; }
+.page-head .muted { margin-top: 0.3rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Couleurs par famille d'instruments, tirées de la palette marocaine. */
+[data-family='percussion'] { --c: var(--terracotta); }
+[data-family='metal'] { --c: var(--safran); }
+[data-family='guembri'] { --c: var(--fes); }
+[data-family='melodie'] { --c: var(--majorelle); }
+
+.deck { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.2rem; margin-top: 1.8rem; }
+.card { padding: 1.2rem; background: var(--sidebar) var(--plaster); border-radius: 18px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 1rem; }
+.card h2 { font-size: 1.05rem; }
+.hint { font-size: 0.75rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chips button { padding: 0.35rem 0.8rem; font-size: 0.8rem; border-radius: 999px; }
+.chips button.active { color: var(--on-accent); background: var(--accent); }
+
+/* ---- Transport ---- */
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.play { width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+.play svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.play.on { background: var(--terracotta); }
+.bpm { display: grid; gap: 0.25rem; width: 11rem; margin: 0; color: var(--text); font-size: 0.8rem; }
+.bpm strong { font-size: 1.1rem; }
+
+/* ---- Séquenceur ---- */
+.grid { display: grid; gap: 4px; overflow-x: auto; }
+.lane { display: grid; grid-template-columns: 4.6rem repeat(var(--steps), minmax(18px, 1fr)); gap: 3px; align-items: center; }
+.lane-name { font-size: 0.75rem; font-weight: 600; color: var(--c); }
+.step { aspect-ratio: 1; min-width: 18px; padding: 0; background: var(--fill); border-radius: 4px; transition: background-color 0.08s, transform 0.08s; }
+.step.beat { box-shadow: inset 2px 0 0 var(--fill-strong); }
+.step:hover:not(:disabled) { background: var(--fill-strong); }
+.step.on { background: var(--c); }
+.step.on:hover:not(:disabled) { background: var(--c); filter: brightness(1.1); }
+.step.now { outline: 2px solid var(--text); outline-offset: -2px; }
+.step.on.now { transform: scale(1.12); }
+
+/* ---- Pads ---- */
+.pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; }
+.pad {
+  position: relative;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  aspect-ratio: 1;
+  max-width: 100%;
+  padding: 0.55rem;
+  color: #ffffff;
+  text-align: left;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 80%, #ffffff), var(--c) 60%, color-mix(in srgb, var(--c) 70%, #000000));
+  border-radius: 12px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 60%, #000000), var(--shadow);
+  touch-action: manipulation;
+  transition: transform 0.06s ease-out, filter 0.06s;
+  user-select: none;
+}
+.pad:hover:not(:disabled) { background: linear-gradient(150deg, color-mix(in srgb, var(--c) 80%, #ffffff), var(--c) 60%, color-mix(in srgb, var(--c) 70%, #000000)); filter: brightness(1.06); }
+.pad.lit, .pad:active:not(:disabled) { transform: translateY(2px) scale(0.97); filter: brightness(1.35); box-shadow: 0 0 0 color-mix(in srgb, var(--c) 60%, #000000), 0 0 24px color-mix(in srgb, var(--c) 70%, transparent); }
+.pad-key { position: absolute; top: 0.45rem; right: 0.55rem; font-size: 0.68rem; font-weight: 700; opacity: 0.75; }
+.pad-label { font-family: var(--font-display); font-size: 0.95rem; font-weight: 800; line-height: 1.1; }
+.pad-hint { font-size: 0.65rem; font-weight: 500; opacity: 0.85; }
+
+/* ---- Effets et crossfader ---- */
+.mixer { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 2rem; margin-top: 1.2rem; }
+.knob { display: grid; gap: 0.3rem; width: 10rem; margin: 0; font-size: 0.8rem; color: var(--text); }
+.fader { display: flex; align-items: center; gap: 0.8rem; flex: 1; min-width: 260px; }
+.fader .side { max-width: 9rem; overflow: hidden; font-size: 0.78rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.fader .dim { color: var(--muted); font-weight: 500; }
+.crossfader { flex: 1; }
+
+@media (max-width: 900px) {
+  .deck { grid-template-columns: 1fr; }
+}

@@ -809,15 +809,55 @@ L'image modèle de l'étoile n'est redessinée que lorsque le morceau change (`c
 
 `ng test` → **171 sur 171**. `ng build` → OK.
 
+### Table de DJ marocaine (page « Table »)
+
+**Idée** : une table de mixage pour jouer des rythmes et des sons d'instruments marocains, seule ou **par-dessus le morceau en cours**.
+
+**Les sons sont synthétisés**, pas téléchargés (`shared/utils/moroccan-synth.ts`) : aucun fichier, aucun problème de droits. Chaque instrument est une petite recette WebAudio :
+- **darbouka** : « doum » (une sinusoïde dont la hauteur chute très vite), « tek » (aigu et un claquement), « ka » (bruit filtré étouffé) ;
+- **bendir** : une peau grave, plus un grésillement pour le timbre, la corde tendue sous la peau ;
+- **qraqeb** : castagnettes en métal des Gnaoua, en bruit très aigu, avec un pad « roulement » de trois chocs (« ta-ka-tak ») ;
+- **tbel** (frappé de mains) et **taarija** (petit tambour) ;
+- **guembri** (Ré, Fa, Sol, La : la basse pentatonique gnaoua) et **oud** : cordes pincées avec l'**algorithme de Karplus-Strong**. Une mémoire de bruit relue en boucle avec une moyenne glissante : les aigus s'éteignent avant les graves, comme sur une vraie corde ;
+- **ghaïta** : dent de scie passée dans un filtre « nasal », avec un vibrato ;
+- **youyou** (zaghrouta) : voix aiguë dont la hauteur oscille 11 fois par seconde.
+
+**Ce qu'on peut faire**
+- **16 pads** (4 × 4) colorés par famille : terracotta pour les peaux, safran pour le métal et les mains, vert de Fès pour le guembri, Majorelle pour les mélodies. On les joue à la souris, au doigt (`pointerdown`, sans délai) ou au **clavier** (1-4, A-R, Q-F, W-V). Les touches sont lues par **position physique** (`event.code`) : ça marche en AZERTY comme en QWERTY.
+- **Séquenceur** avec 4 rythmes traditionnels prêts :
+  - **Gnaoua** en 12 pas, ternaire comme les qraqeb ;
+  - **Chaâbi**, **Maqsum** et **Malfuf** en 16 pas.
+
+  On coche et décoche les cases, on règle le tempo (60 à 180 BPM), la colonne jouée s'allume, et **Espace** lance ou arrête. La programmation est aussi précise que le métronome : les pas sont programmés à l'avance sur l'horloge WebAudio.
+- **Effets** :
+  - **filtre DJ** sur un seul bouton : à gauche passe-bas, au centre neutre, à droite passe-haut ;
+  - **écho** calé sur le tempo (croche pointée) ;
+  - **réverbe « Riad »**, une convolution avec une réponse impulsionnelle générée : du bruit qui s'éteint, comme l'écho d'une cour carrelée.
+- **Crossfader** entre le morceau du lecteur et la table, en courbe de puissance constante (71 % / 71 % au centre, pas de creux de volume). En quittant la page, le lecteur retrouve son volume.
+
+**Bug trouvé par les tests** : une touche envoyée directement au document avait pour cible un objet sans `closest()`, ce qui provoquait une erreur. La vérification « l'utilisateur écrit-il dans un champ ? » est maintenant robuste. Les curseurs (volume, filtre…) ne bloquent plus les touches des pads.
+
+**Tests ajoutés** (`moroccan-synth.spec.ts`, `rhythms.spec.ts`, `dj-page.spec.ts`) :
+- Karplus-Strong : bonne durée, reproductible, la corde s'éteint, période ≈ note ;
+- réverbe : s'éteint et est stéréo ;
+- filtre DJ : passe-bas, neutre ou passe-haut selon la position ;
+- crossfader : puissance constante ;
+- **chacun des 16 instruments se joue à l'heure demandée**, et le roulement de qraqeb fait 3 chocs (1 s ; 1,07 s ; 1,12 s) ;
+- chaque rythme a des lignes valides ; le Gnaoua est en 12 pas ;
+- programmation des pas qui boucle sur la mesure ; 16 touches distinctes ;
+- page : pads et couleurs, frappe immédiate et éclair, clavier (et rien dans un champ texte), chargement d'un rythme, cases, lecture programmée et arrêt avec Espace, crossfader et volume rendu, filtre.
+
+`ng test` → **233 sur 233**. `ng build` → OK.
+
 ---
 
 ## Bilan
 
 | | Début du TP4 (fin du TP3) | Fin du mini-projet |
 |---|---|---|
-| Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, écran « En lecture » |
+| Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, Table, écran « En lecture » |
 | Routes API | 8 | 21 |
-| Tests Angular | 21 | **171** |
+| Tests Angular | 21 | **233** |
 | Tests backend | 2 | **48** |
 
 **Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine : pochettes zellige uniques, tons sable tadelakt, lanterne, salutation en darija.

@@ -1,0 +1,104 @@
+<header class="page-head">
+  <h1>Table</h1>
+  <p class="muted">Darbouka, qraqeb, guembri, ghaïta… Frappe les pads, lance un rythme et mixe-le avec ta musique.</p>
+</header>
+
+<div class="deck">
+  <!-- Séquenceur -->
+  <section class="card sequencer" aria-labelledby="seq-title">
+    <header class="card-head">
+      <h2 id="seq-title">Rythme</h2>
+      <div class="chips" role="group" aria-label="Rythmes traditionnels">
+        @for (r of rhythms; track r.id) {
+          <button type="button" class="secondary" [class.active]="rhythm().id === r.id" [attr.aria-pressed]="rhythm().id === r.id" (click)="loadRhythm(r)">{{ r.label }}</button>
+        }
+      </div>
+    </header>
+
+    <div class="transport">
+      <button type="button" class="play" [class.on]="running()" (click)="toggle()" [attr.aria-label]="running() ? 'Arrêter le rythme' : 'Lancer le rythme'">
+        @if (running()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+        }
+      </button>
+      <label class="bpm">
+        <span><strong class="num">{{ bpm() }}</strong> BPM</span>
+        <input type="range" class="filled" min="60" max="180" step="1" [value]="bpm()" [style.--p]="((bpm() - 60) / 120) * 100 + '%'" (input)="setBpm(value($event))" aria-label="Tempo" />
+      </label>
+      <button type="button" class="plain" (click)="clear()">Effacer</button>
+      <span class="muted hint">Espace : lecture / arrêt</span>
+    </div>
+
+    <div class="grid" role="grid" [style.--steps]="steps()" aria-label="Séquenceur">
+      @for (lane of lanes; track lane.id) {
+        <div class="lane" role="row">
+          <span class="lane-name" role="rowheader" [attr.data-family]="lane.family">{{ lane.label }}</span>
+          @for (i of stepIndexes(); track i) {
+            <button
+              type="button"
+              role="gridcell"
+              class="step"
+              [attr.data-family]="lane.family"
+              [class.on]="grid()[lane.id][i]"
+              [class.now]="currentStep() === i"
+              [class.beat]="i % beatSize() === 0"
+              [attr.aria-pressed]="grid()[lane.id][i]"
+              [attr.aria-label]="lane.label + ', pas ' + (i + 1)"
+              (click)="toggleStep(lane.id, i)"
+            ></button>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Pads -->
+  <section class="card pads-card" aria-labelledby="pads-title">
+    <header class="card-head"><h2 id="pads-title">Pads</h2><span class="muted hint">clavier : 1-4, A-R, Q-F, W-V</span></header>
+    <div class="pads">
+      @for (pad of pads; track pad.id) {
+        <button
+          type="button"
+          class="pad"
+          [attr.data-family]="pad.family"
+          [class.lit]="lit().has(pad.id)"
+          (pointerdown)="hit(pad.id)"
+          (keydown.enter)="hit(pad.id)"
+          [attr.aria-label]="pad.label + ' (' + pad.hint + '), touche ' + pad.key.label"
+        >
+          <span class="pad-key num" aria-hidden="true">{{ pad.key.label }}</span>
+          <span class="pad-label">{{ pad.label }}</span>
+          <span class="pad-hint">{{ pad.hint }}</span>
+        </button>
+      }
+    </div>
+  </section>
+</div>
+
+<!-- Effets et mixage -->
+<section class="card mixer" aria-labelledby="mix-title">
+  <h2 id="mix-title" class="visually-hidden">Effets et mixage</h2>
+  <label class="knob">
+    <span>Filtre <small class="muted">{{ filterX() < -0.05 ? 'graves' : filterX() > 0.05 ? 'aigus' : 'neutre' }}</small></span>
+    <input type="range" class="centered" min="-1" max="1" step="0.01" [value]="filterX()" (input)="setFilter(value($event))" (dblclick)="setFilter(0)" aria-label="Filtre DJ : à gauche les graves, à droite les aigus" />
+  </label>
+  <label class="knob">
+    <span>Écho <small class="muted num">{{ echo() * 100 | number: '1.0-0' }} %</small></span>
+    <input type="range" class="filled" min="0" max="1" step="0.01" [value]="echo()" [style.--p]="echo() * 100 + '%'" (input)="setEcho(value($event))" />
+  </label>
+  <label class="knob">
+    <span>Réverbe « Riad » <small class="muted num">{{ reverb() * 100 | number: '1.0-0' }} %</small></span>
+    <input type="range" class="filled" min="0" max="1" step="0.01" [value]="reverb()" [style.--p]="reverb() * 100 + '%'" (input)="setReverb(value($event))" />
+  </label>
+  <label class="knob">
+    <span>Volume table</span>
+    <input type="range" class="filled" min="0" max="1" step="0.01" [value]="volume()" [style.--p]="volume() * 100 + '%'" (input)="setVolume(value($event))" />
+  </label>
+  <div class="fader">
+    <span class="side" [class.dim]="!playback.current()">{{ playback.current()?.title ?? 'Aucun morceau' }}</span>
+    <input type="range" class="crossfader" min="0" max="1" step="0.01" [value]="fader()" (input)="setFader(value($event))" aria-label="Crossfader : à gauche le morceau, à droite la table" />
+    <span class="side">Table</span>
+  </div>
+</section>
