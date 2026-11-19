@@ -789,6 +789,26 @@ L'image modèle de l'étoile n'est redessinée que lorsque le morceau change (`c
 
 `ng test` → **164 sur 164**. `ng build` → OK.
 
+### La musique ne se coupe plus en changeant de page
+
+**Problème constaté** : en lançant un morceau dans « Mes pistes » puis en allant dans « Découvrir », la musique s'arrêtait.
+
+**Cause** : chaque page (Mes pistes, Découvrir, Amis) avait **son propre lecteur** dans son gabarit. Changer de page détruisait la page, lecteur compris, et le lecteur arrêtait le moteur audio en disparaissant (`ngOnDestroy`). La logique de lecture était aussi recopiée trois fois (limite notée en Mission 9).
+
+**Correction** :
+- un **`PlaybackService`** partagé : piste en cours, URL locale du fichier, chargement, erreur, `play()` (la même piste une seconde fois = pause / reprise), `isPlaying()`, `stopIf()` et `stop()` ;
+- **un seul lecteur**, placé dans le cadre de l'application (`app.html`, à côté de la barre latérale), qui ne disparaît pas quand on change de page ;
+- les pages ne font plus que demander « joue cette piste » ; les trois copies de la logique de lecture ont été supprimées ;
+- une réponse de téléchargement arrivée trop tard (si l'on a cliqué sur une autre piste entre-temps) est ignorée ;
+- la déconnexion ferme le lecteur ; une prise envoyée depuis le lecteur recharge « Mes pistes » via `playback.trackAdded`.
+
+**Tests** :
+- `playback.service.spec.ts` : téléchargement avec le JWT, pause / reprise sans retéléchargement, réponse tardive ignorée, message 404, `stopIf` ;
+- `app.spec.ts` : **après un changement de page, le lecteur est le même élément du DOM et le moteur n'a jamais été arrêté** ; la déconnexion ferme le lecteur ;
+- les tests des pages ont été adaptés : elles délèguent la lecture au service.
+
+`ng test` → **171 sur 171**. `ng build` → OK.
+
 ---
 
 ## Bilan
@@ -797,7 +817,7 @@ L'image modèle de l'étoile n'est redessinée que lorsque le morceau change (`c
 |---|---|---|
 | Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, écran « En lecture » |
 | Routes API | 8 | 21 |
-| Tests Angular | 21 | **164** |
+| Tests Angular | 21 | **171** |
 | Tests backend | 2 | **48** |
 
 **Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine : pochettes zellige uniques, tons sable tadelakt, lanterne, salutation en darija.
@@ -808,7 +828,6 @@ L'image modèle de l'étoile n'est redessinée que lorsque le morceau change (`c
 - Garder les calculs dans des **fonctions pures** (pochettes, boucle, ampli, lanterne, accordeur, métronome) les rend faciles à tester sans navigateur.
 
 **Pistes d'amélioration** :
-- regrouper la logique de lecture des trois pages dans un **service de lecture global**, pour que la musique continue d'une page à l'autre ;
 - compenser la latence du micro dans les prises ;
 - notifier les nouvelles demandes d'amis en temps réel (WebSocket).
 

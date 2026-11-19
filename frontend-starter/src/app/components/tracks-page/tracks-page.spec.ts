@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { TracksPageComponent } from './tracks-page';
+import { PlaybackService } from '../../shared/services/playback.service';
 
 describe('TracksPageComponent — lecture', () => {
   const track = {
@@ -38,7 +39,7 @@ describe('TracksPageComponent — lecture', () => {
     page.play(track);
     http.expectOne('/api/tracks/t1/audio').flush(new Blob(['son']));
     fixture.detectChanges();
-    expect(engine.load).toHaveBeenCalledWith('blob:piste-t1');
+    expect(TestBed.inject(PlaybackService).audioUrl()).toBe('blob:piste-t1');
 
     page.play(track);
 

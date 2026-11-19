@@ -51,6 +51,19 @@
       <app-khatam class="watermark" />
       <router-outlet />
     </main>
+
+    <!-- UN seul lecteur pour toute l'application : il ne disparaît pas quand
+         on change de page, donc la musique continue. -->
+    @if (playback.current(); as track) {
+      <app-audio-player
+        [src]="playback.audioUrl()"
+        [title]="track.title"
+        [seed]="track.id"
+        [loading]="playback.loading()"
+        [error]="playback.error()"
+        (trackAdded)="playback.trackAdded.next($event)"
+      />
+    }
   </div>
 } @else {
   <main class="guest">

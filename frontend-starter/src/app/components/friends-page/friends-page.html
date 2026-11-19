@@ -130,13 +130,3 @@
     <p class="muted">Quand un ami partage une piste privée avec toi, elle apparaît ici.</p>
   }
 </section>
-
-@if (currentTrack()) {
-  <app-audio-player
-    [src]="audioUrl()"
-    [title]="currentTrack()?.title ?? ''"
-    [seed]="currentTrack()?.id ?? ''"
-    [loading]="audioLoading()"
-    [error]="audioError()"
-  />
-}

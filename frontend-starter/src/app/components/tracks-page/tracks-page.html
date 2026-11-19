@@ -181,17 +181,6 @@
   </nav>
 }
 
-<!-- Lecteur studio (composant réutilisable), fixé en bas de l'écran. -->
-@if (currentTrack()) {
-  <app-audio-player
-    [src]="audioUrl()"
-    [title]="currentTrack()?.title ?? ''"
-    [seed]="currentTrack()?.id ?? ''"
-    (trackAdded)="page.set(1); load()"
-    [loading]="audioLoading()"
-    [error]="audioError()"
-  />
-}
 
 <!-- Mission 9 : fenêtre de partage avec des amis. -->
 @if (shareFor(); as track) {

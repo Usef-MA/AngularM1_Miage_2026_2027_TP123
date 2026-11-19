@@ -5,6 +5,7 @@ import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { PublicTrack } from '../../shared/models/track.model';
 import { DiscoverPageComponent, SEARCH_DEBOUNCE_MS } from './discover-page';
+import { PlaybackService } from '../../shared/services/playback.service';
 
 /** Fabrique une piste publique de test. */
 function publicTrack(id: string, title: string, ownerId = 'u2', ownerName = 'Jimi'): PublicTrack {
@@ -162,7 +163,8 @@ describe('DiscoverPageComponent', () => {
     http.expectOne('/api/tracks/a/audio').flush(new Blob(['son']));
     fixture.detectChanges();
 
-    expect(engine.load).toHaveBeenCalledWith('blob:piste');
+    // La page demande la lecture au service partagé (le lecteur est dans le cadre de l'appli).
+    expect(TestBed.inject(PlaybackService).audioUrl()).toBe('blob:piste');
     expect(fixture.nativeElement.querySelector('.tile.playing')).not.toBeNull();
   });
 
@@ -176,7 +178,7 @@ describe('DiscoverPageComponent', () => {
       .expectOne('/api/tracks/a/audio')
       .flush(new Blob(), { status: 404, statusText: 'Not Found' });
 
-    expect(component.audioError()).toBe("« Blues en La » n'est plus disponible.");
+    expect(TestBed.inject(PlaybackService).error()).toBe("« Blues en La » n'est plus disponible.");
   });
 
   it('affiche les crédits des musiques libres (auteur, licence, source)', () => {

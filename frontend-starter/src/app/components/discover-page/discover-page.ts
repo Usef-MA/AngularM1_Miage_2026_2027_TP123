@@ -7,8 +7,7 @@ import { debounceTime, distinctUntilChanged, map, Subscription } from 'rxjs';
 import { PublicTrack } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
 import { AuthService } from '../../shared/services/auth.service';
-import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { PlaybackService } from '../../shared/services/playback.service';
 import { CoverComponent } from '../cover/cover';
 import { KhatamComponent } from '../khatam/khatam';
 import { LoaderComponent } from '../loader/loader';
@@ -27,14 +26,13 @@ export const SEARCH_DEBOUNCE_MS = 300;
  * la page suivante à la suite.
  */
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent, CoverComponent, KhatamComponent, LoaderComponent, ShineDirective],
+  imports: [ReactiveFormsModule, DatePipe, CoverComponent, KhatamComponent, LoaderComponent, ShineDirective],
   templateUrl: './discover-page.html',
   styleUrl: './discover-page.css',
 })
 export class DiscoverPageComponent implements OnDestroy {
   private readonly service = inject(TrackService);
   private readonly auth = inject(AuthService);
-  readonly engine = inject(AudioEngineService);
 
   readonly limit = 12;
   readonly search = new FormControl('', { nonNullable: true });
@@ -55,11 +53,10 @@ export class DiscoverPageComponent implements OnDestroy {
   readonly greeting = greetingFor(new Date().getHours());
   readonly name = computed(() => firstName(this.auth.currentUser()?.name));
 
-  // Lecture : même fonctionnement que « Mes pistes ».
-  readonly audioUrl = signal('');
-  readonly currentTrack = signal<PublicTrack | undefined>(undefined);
-  readonly audioLoading = signal(false);
-  readonly audioError = signal('');
+  // Lecture : déléguée au service partagé (le lecteur est dans le cadre de l'application).
+  readonly playback = inject(PlaybackService);
+  readonly currentTrack = this.playback.current;
+  readonly audioLoading = this.playback.loading;
 
   private request?: Subscription;
 
@@ -118,45 +115,15 @@ export class DiscoverPageComponent implements OnDestroy {
   }
 
   play(track: PublicTrack): void {
-    if (this.currentTrack()?.id === track.id && this.audioUrl()) {
-      this.engine.toggle();
-      return;
-    }
-    this.currentTrack.set(track);
-    this.audioLoading.set(true);
-    this.audioError.set('');
-    this.service.audio(track.id).subscribe({
-      next: (blob) => {
-        this.revokeAudioUrl();
-        this.audioUrl.set(URL.createObjectURL(blob));
-        this.audioLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('[DiscoverPage] Lecture impossible', error);
-        this.revokeAudioUrl();
-        // 404 : la piste a été supprimée ou repassée en privé entre-temps.
-        this.audioError.set(
-          error.status === 404
-            ? `« ${track.title} » n'est plus disponible.`
-            : `Impossible de charger « ${track.title} ».`,
-        );
-        this.audioLoading.set(false);
-      },
-    });
+    this.playback.play(track);
   }
 
   isPlaying(track: PublicTrack): boolean {
-    return this.currentTrack()?.id === track.id && this.engine.playing();
+    return this.playback.isPlaying(track.id);
   }
 
   ngOnDestroy(): void {
     this.request?.unsubscribe();
-    this.revokeAudioUrl();
   }
 
-  private revokeAudioUrl(): void {
-    const url = this.audioUrl();
-    if (url) URL.revokeObjectURL(url);
-    this.audioUrl.set('');
-  }
 }

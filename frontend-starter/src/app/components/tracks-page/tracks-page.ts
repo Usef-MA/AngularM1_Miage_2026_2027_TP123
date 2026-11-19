@@ -1,4 +1,5 @@
-import { Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -7,7 +8,7 @@ import { finalize } from 'rxjs';
 import { Track } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { PlaybackService } from '../../shared/services/playback.service';
 import { CoverComponent } from '../cover/cover';
 import { KhatamComponent } from '../khatam/khatam';
 import { LoaderComponent } from '../loader/loader';
@@ -31,11 +32,11 @@ const FORMATS: Record<string, string> = {
 };
 
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent, CoverComponent, KhatamComponent, LoaderComponent],
+  imports: [ReactiveFormsModule, DatePipe, CoverComponent, KhatamComponent, LoaderComponent],
   templateUrl: './tracks-page.html',
   styleUrl: './tracks-page.css',
 })
-export class TracksPageComponent implements OnDestroy {
+export class TracksPageComponent {
   private readonly service = inject(TrackService);
   private readonly snackBar = inject(MatSnackBar);
   readonly engine = inject(AudioEngineService);
@@ -59,11 +60,10 @@ export class TracksPageComponent implements OnDestroy {
   readonly uploadError = signal('');
   readonly uploadSuccess = signal('');
 
-  // Lecture (Mission 3)
-  readonly audioUrl = signal('');
-  readonly currentTrack = signal<Track | undefined>(undefined);
-  readonly audioLoading = signal(false);
-  readonly audioError = signal('');
+  // Lecture : déléguée au service partagé (le lecteur est dans le cadre de l'application).
+  readonly playback = inject(PlaybackService);
+  readonly currentTrack = this.playback.current;
+  readonly audioLoading = this.playback.loading;
 
   // Suppression (Mission 5) : id de la piste en cours de suppression.
   readonly deletingId = signal<string | undefined>(undefined);
@@ -81,6 +81,11 @@ export class TracksPageComponent implements OnDestroy {
 
   constructor() {
     this.load();
+    // Une prise envoyée depuis le lecteur : la liste se recharge (page 1).
+    this.playback.trackAdded.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.page.set(1);
+      this.load();
+    });
   }
 
   choose(event: Event): void {
@@ -174,42 +179,6 @@ export class TracksPageComponent implements OnDestroy {
       });
   }
 
-  play(track: Track): void {
-    // Piste déjà chargée : on met en pause ou on reprend, sans la retélécharger.
-    if (this.currentTrack()?.id === track.id && this.audioUrl()) {
-      this.engine.toggle();
-      return;
-    }
-    this.currentTrack.set(track);
-    this.audioLoading.set(true);
-    this.audioError.set('');
-    this.service.audio(track.id).subscribe({
-      next: (blob) => {
-        console.debug('[TracksPage] Audio chargé', track.id);
-        this.revokeAudioUrl();
-        this.audioUrl.set(URL.createObjectURL(blob));
-        this.audioLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('[TracksPage] Lecture impossible', error);
-        // On coupe l'ancienne piste : le lecteur affiche le titre demandé et l'erreur.
-        this.revokeAudioUrl();
-        // Avec responseType 'blob', le corps d'erreur est un Blob : on s'appuie sur le statut.
-        this.audioError.set(
-          error.status === 404
-            ? `« ${track.title} » est introuvable ou ne vous appartient pas.`
-            : `Impossible de charger « ${track.title} ».`,
-        );
-        this.audioLoading.set(false);
-      },
-    });
-  }
-
-  /** Vrai si cette piste est celle du lecteur et qu'elle joue. */
-  isPlaying(track: Track): boolean {
-    return this.currentTrack()?.id === track.id && this.engine.playing();
-  }
-
   remove(track: Track): void {
     // Une seule suppression à la fois : empêche les doubles clics.
     if (this.deletingId()) return;
@@ -222,7 +191,7 @@ export class TracksPageComponent implements OnDestroy {
       .subscribe({
         next: () => {
           console.debug('[TracksPage] Piste supprimée', track.id);
-          this.stopIfPlaying(track);
+          this.playback.stopIf(track.id);
           this.notify(`« ${track.title} » a été supprimée.`);
           this.load();
         },
@@ -230,7 +199,7 @@ export class TracksPageComponent implements OnDestroy {
           if (error.status === 404) {
             // Déjà supprimée (autre onglet) ou pas à nous : cas prévu, la liste affichée est périmée.
             console.warn('[TracksPage] Piste déjà supprimée ou inaccessible', track.id);
-            this.stopIfPlaying(track);
+            this.playback.stopIf(track.id);
             this.notify(`« ${track.title} » n'existe plus ou ne vous appartient pas.`);
             this.load();
             return;
@@ -327,6 +296,15 @@ export class TracksPageComponent implements OnDestroy {
       });
   }
 
+  play(track: Track): void {
+    this.playback.play(track);
+  }
+
+  /** Vrai si cette piste est celle du lecteur et qu'elle joue. */
+  isPlaying(track: Track): boolean {
+    return this.playback.isPlaying(track.id);
+  }
+
   format(mimeType: string): string {
     return FORMATS[mimeType] ?? mimeType;
   }
@@ -336,11 +314,6 @@ export class TracksPageComponent implements OnDestroy {
     if (bytes < 1024) return `${bytes} o`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
-  }
-
-  ngOnDestroy(): void {
-    // Libère le dernier fichier audio gardé en mémoire en quittant la page.
-    this.revokeAudioUrl();
   }
 
   private validate(file: File): string {
@@ -361,16 +334,4 @@ export class TracksPageComponent implements OnDestroy {
     this.snackBar.open(message, 'OK', { duration: 4000 });
   }
 
-  /** Coupe le lecteur si la piste supprimée était en cours d'écoute. */
-  private stopIfPlaying(track: Track): void {
-    if (this.currentTrack()?.id !== track.id) return;
-    this.revokeAudioUrl();
-    this.currentTrack.set(undefined);
-  }
-
-  private revokeAudioUrl(): void {
-    const url = this.audioUrl();
-    if (url) URL.revokeObjectURL(url);
-    this.audioUrl.set('');
-  }
 }

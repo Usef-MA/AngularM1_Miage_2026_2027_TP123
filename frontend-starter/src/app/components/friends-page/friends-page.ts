@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnDestroy, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,10 +8,8 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { FeedItem, FriendsList, UserResult } from '../../shared/models/social.model';
 import { PublicTrack } from '../../shared/models/track.model';
 import { SocialService } from '../../shared/services/social.service';
-import { TrackService } from '../../shared/services/track.service';
-import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { formatTime } from '../audio-player/format-time';
-import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { PlaybackService } from '../../shared/services/playback.service';
 import { CoverComponent } from '../cover/cover';
 import { KhatamComponent } from '../khatam/khatam';
 import { ShineDirective } from '../../shared/directives/shine.directive';
@@ -29,15 +27,13 @@ interface Playable {
  * et retirer un ami (ce qui arrête les partages).
  */
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent, CoverComponent, KhatamComponent, ShineDirective],
+  imports: [ReactiveFormsModule, DatePipe, CoverComponent, KhatamComponent, ShineDirective],
   templateUrl: './friends-page.html',
   styleUrl: './friends-page.css',
 })
-export class FriendsPageComponent implements OnDestroy {
+export class FriendsPageComponent {
   private readonly social = inject(SocialService);
-  private readonly tracks = inject(TrackService);
   private readonly snackBar = inject(MatSnackBar);
-  readonly engine = inject(AudioEngineService);
 
   readonly search = new FormControl('', { nonNullable: true });
   readonly results = signal<UserResult[]>([]);
@@ -51,10 +47,10 @@ export class FriendsPageComponent implements OnDestroy {
   readonly busyId = signal<string | undefined>(undefined);
   readonly error = signal('');
 
-  readonly audioUrl = signal('');
-  readonly currentTrack = signal<Playable | undefined>(undefined);
-  readonly audioLoading = signal(false);
-  readonly audioError = signal('');
+  // Lecture : déléguée au service partagé (le lecteur est dans le cadre de l'application).
+  readonly playback = inject(PlaybackService);
+  readonly currentTrack = this.playback.current;
+  readonly audioLoading = this.playback.loading;
   readonly formatTime = formatTime;
 
   constructor() {
@@ -136,38 +132,15 @@ export class FriendsPageComponent implements OnDestroy {
   }
 
   play(track: Playable): void {
-    if (this.currentTrack()?.id === track.id && this.audioUrl()) {
-      this.engine.toggle();
-      return;
-    }
-    this.currentTrack.set({ id: track.id, title: track.title });
-    this.audioLoading.set(true);
-    this.audioError.set('');
-    this.tracks.audio(track.id).subscribe({
-      next: (blob) => {
-        this.revoke();
-        this.audioUrl.set(URL.createObjectURL(blob));
-        this.audioLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('[FriendsPage] Lecture impossible', error);
-        this.revoke();
-        this.audioError.set(error.status === 404 ? `« ${track.title} » n'est plus partagée avec toi.` : `Impossible de charger « ${track.title} ».`);
-        this.audioLoading.set(false);
-      },
-    });
+    this.playback.play(track);
   }
 
   isPlaying(id: string): boolean {
-    return this.currentTrack()?.id === id && this.engine.playing();
+    return this.playback.isPlaying(id);
   }
 
   initial(name: string): string {
     return (name || '?').charAt(0).toUpperCase();
-  }
-
-  ngOnDestroy(): void {
-    this.revoke();
   }
 
   private act<T>(id: string, request: import('rxjs').Observable<T>, message: (result: T) => string): void {
@@ -194,9 +167,4 @@ export class FriendsPageComponent implements OnDestroy {
     this.error.set(error.error?.message ?? message);
   }
 
-  private revoke(): void {
-    const url = this.audioUrl();
-    if (url) URL.revokeObjectURL(url);
-    this.audioUrl.set('');
-  }
 }

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { FriendsPageComponent } from './friends-page';
+import { PlaybackService } from '../../shared/services/playback.service';
 
 describe('FriendsPageComponent', () => {
   let http: HttpTestingController;
@@ -93,7 +94,6 @@ describe('FriendsPageComponent', () => {
     (fixture.nativeElement.querySelector('.grid .cover') as HTMLButtonElement).click();
     http.expectOne('/api/tracks/t5/audio').flush(new Blob(['son']));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-audio-player')).not.toBeNull();
-    http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([]));
+    expect(TestBed.inject(PlaybackService).current()).toEqual({ id: 't5', title: 'Blues de Karim' });
   });
 });
