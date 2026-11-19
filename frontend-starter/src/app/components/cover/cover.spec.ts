@@ -88,4 +88,29 @@ describe('CoverComponent', () => {
     expect(loop()).toBe(0); // pause : arrêt
     expect(cancel).toHaveBeenCalledWith(42);
   });
+
+  it("écran plein écran ouvert : les pochettes cachées dessous s'arrêtent, pas la sienne", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(7);
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    const engine = TestBed.inject(AudioEngineService);
+    engine.playing.set(true);
+    const hidden = render('piste-1');
+    hidden.componentRef.setInput('live', true);
+    const big = render('piste-1');
+    big.componentRef.setInput('live', true);
+    big.componentRef.setInput('immersive', true);
+    TestBed.tick();
+    const loop = (f: typeof hidden) => (f.componentInstance as unknown as { frame: number }).frame;
+    expect(loop(hidden)).toBe(7);
+
+    engine.immersive.set(true);
+    TestBed.tick();
+    expect(loop(hidden)).toBe(0);
+    expect(loop(big)).toBe(7);
+
+    engine.immersive.set(false);
+    TestBed.tick();
+    expect(loop(hidden)).toBe(7);
+  });
 });

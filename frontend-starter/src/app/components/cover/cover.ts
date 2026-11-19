@@ -33,6 +33,8 @@ export class CoverComponent implements OnDestroy {
   readonly scrim = input(true);
   /** Pochette de la piste en cours : elle s'anime pendant la lecture. */
   readonly live = input(false);
+  /** Pochette de l'écran plein écran : la seule qui reste animée quand il est ouvert. */
+  readonly immersive = input(false);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private observer?: ResizeObserver;
@@ -45,7 +47,8 @@ export class CoverComponent implements OnDestroy {
     afterRenderEffect(() => this.draw(this.seed(), this.scrim()));
     // Animation seulement si la pochette est « vivante » ET que la musique joue.
     effect(() => {
-      if (this.live() && this.engine.playing()) this.start();
+      const hidden = this.engine.immersive() && !this.immersive();
+      if (this.live() && this.engine.playing() && !hidden) this.start();
       else this.stop();
     });
   }

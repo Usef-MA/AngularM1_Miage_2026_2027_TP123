@@ -486,6 +486,13 @@ La direction **zellige** a été retenue. Les trois nouveaux logos proposés ont
 
 **Résultats** : `ng test` → 87 tests sur 87 réussis (75 précédents + 12 nouveaux). `ng build` → OK.
 
+**Correction après essai : l'écran n'était pas fluide.** La démo de l'aperçu tournait dans un petit cadre de 260 px ; en plein écran Retina, la même lanterne fait environ 5 millions de pixels. À chaque image, le **flou lumineux (`shadowBlur`) était recalculé pour les 154 étoiles**, et c'est l'opération la plus coûteuse d'un canvas. En plus, les pochettes vivantes cachées sous l'écran continuaient de se redessiner. Trois corrections :
+1. **Une image modèle** (`makeStarSprite`) : l'étoile et son halo sont dessinés une seule fois dans un petit canvas, puis recopiés 154 fois avec `drawImage`, presque gratuit. Il n'y a plus aucun flou recalculé pendant l'animation.
+2. **Résolution réduite** (`lanternResolution`) : 1 pixel par point au lieu de 2 sur Retina, et 1 600 px au maximum. C'est de la lumière floue : l'agrandissement par le navigateur ne se voit pas, et il y a 4 à 8 fois moins de pixels à calculer.
+3. **Signal `immersive`** dans le moteur audio : pendant que l'écran est ouvert, seules sa grande pochette et la lanterne s'animent ; les pochettes cachées dessous s'arrêtent.
+
+Tests ajoutés : `lanternResolution` (1 600 px maximum) ; avec l'image modèle, 154 `drawImage` centrés sur les trous, zéro `fill` et zéro `shadowBlur` ; les pochettes cachées s'arrêtent et reprennent, la grande continue ; l'écran signale son ouverture et sa fermeture. `ng test` → 158 sur 158.
+
 ---
 
 ## Mission 6 — Outils de pratique

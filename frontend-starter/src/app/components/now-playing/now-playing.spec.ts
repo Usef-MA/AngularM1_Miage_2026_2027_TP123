@@ -64,4 +64,11 @@ describe('NowPlayingComponent (écran En lecture)', () => {
     fixture.componentInstance.tick(1000);
     expect(levels).toHaveBeenCalled();
   });
+
+  it('signale au moteur qu’il est ouvert, puis fermé', () => {
+    const fixture = open();
+    expect(engine.immersive()).toBe(true);
+    fixture.destroy();
+    expect(engine.immersive()).toBe(false);
+  });
 });

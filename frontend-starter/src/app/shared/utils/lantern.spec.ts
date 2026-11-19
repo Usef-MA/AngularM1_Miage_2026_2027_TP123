@@ -1,4 +1,4 @@
-import { drawLantern, LANTERN_RINGS, lanternHoles, lanternIntensity } from './lantern';
+import { drawLantern, LANTERN_MAX_SIZE, LANTERN_RINGS, lanternHoles, lanternIntensity, lanternResolution } from './lantern';
 
 describe('lantern (lumière de lanterne)', () => {
   it('7 anneaux de 6 + 4n étoiles : 154 trous de lumière', () => {
@@ -50,5 +50,40 @@ describe('lantern (lumière de lanterne)', () => {
     drawLantern(ctx as unknown as CanvasRenderingContext2D, 800, 600, 0.5, 0);
     expect(first).toEqual(['#120d0a', 0, 0, 800, 600]);
     expect(fills).toBe(154);
+  });
+
+  // Correction de fluidité
+  it('lanternResolution : 1 pixel par point, 1 600 pixels au maximum', () => {
+    expect(lanternResolution(1280, 800)).toEqual({ width: 1280, height: 800 });
+    expect(lanternResolution(3200, 2000)).toEqual({ width: LANTERN_MAX_SIZE, height: 1000 });
+    expect(lanternResolution(0, 0)).toEqual({ width: 0, height: 0 });
+  });
+
+  it('avec l’image modèle : 154 copies (drawImage), aucun flou recalculé', () => {
+    let fills = 0;
+    let shadows = 0;
+    const images: number[][] = [];
+    const gradient = { addColorStop: () => undefined };
+    const ctx = {
+      fillStyle: '',
+      globalAlpha: 1,
+      globalCompositeOperation: '',
+      set shadowBlur(_v: number) { shadows++; },
+      fillRect: () => undefined,
+      createRadialGradient: () => gradient,
+      save: () => undefined,
+      restore: () => undefined,
+      fill: () => fills++,
+      drawImage: (_img: unknown, ...box: number[]) => images.push(box),
+    };
+    drawLantern(ctx as unknown as CanvasRenderingContext2D, 800, 600, 0.5, 0, {} as CanvasImageSource);
+    expect(images).toHaveLength(154);
+    expect(fills).toBe(0);
+    expect(shadows).toBe(0);
+    // L'image est centrée sur le trou de lumière.
+    const hole = lanternHoles(800, 600, 0)[0];
+    const [x, y, w] = images[0];
+    expect(x + w / 2).toBeCloseTo(hole.x);
+    expect(y + w / 2).toBeCloseTo(hole.y);
   });
 });

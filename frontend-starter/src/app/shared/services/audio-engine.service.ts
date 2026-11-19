@@ -64,6 +64,11 @@ export class AudioEngineService {
   readonly eq = signal<EqSettings>({ ...FLAT });
   /** Vrai si le navigateur n'arrive pas à lire le fichier. */
   readonly error = signal(false);
+  /**
+   * Vrai pendant que l'écran « En lecture » (plein écran) est ouvert : les
+   * animations cachées dessous s'arrêtent pour lui laisser toute la puissance.
+   */
+  readonly immersive = signal(false);
 
   // ---- Mission 6 : outils de pratique ----
   /** Vitesse de lecture (0,5 à 1,25), sans changer la tonalité. */

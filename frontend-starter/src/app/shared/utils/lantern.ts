@@ -54,8 +54,58 @@ export function lanternIntensity(level: number): number {
   return 0.5 + 0.5 * Math.min(1, Math.max(0, level));
 }
 
-/** Dessine la pièce sombre, le halo chaud de la lanterne et les étoiles de lumière. */
-export function drawLantern(ctx: CanvasRenderingContext2D, width: number, height: number, level: number, rotation: number): void {
+/** Taille maximale (en pixels) du canvas de la lanterne : c'est de la lumière floue, une haute résolution ne se voit pas. */
+export const LANTERN_MAX_SIZE = 1600;
+
+/**
+ * Taille de dessin du canvas pour un écran de `width` × `height` pixels CSS.
+ * On dessine en 1 pixel par point (pas en Retina ×2) et au plus 1 600 pixels :
+ * 4 à 8 fois moins de pixels à calculer, sans différence visible.
+ */
+export function lanternResolution(width: number, height: number): { width: number; height: number } {
+  const scale = Math.min(1, LANTERN_MAX_SIZE / Math.max(width, height, 1));
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
+/** Taille de l'image modèle d'une étoile de lumière (avec son halo). */
+const SPRITE_SIZE = 96;
+
+/**
+ * Une étoile de lumière, dessinée UNE fois avec son flou (shadowBlur) dans un
+ * petit canvas. Le flou est l'opération la plus coûteuse d'un canvas : le
+ * recalculer pour 154 étoiles à chaque image saccadait l'écran. On recopie
+ * ensuite cette image avec drawImage, qui est presque gratuit.
+ */
+export function makeStarSprite(doc: Document = document): HTMLCanvasElement | null {
+  const sprite = doc.createElement('canvas');
+  sprite.width = sprite.height = SPRITE_SIZE;
+  const ctx = sprite.getContext('2d');
+  if (!ctx) return null;
+  const c = SPRITE_SIZE / 2;
+  const r = SPRITE_SIZE * 0.22; // l'étoile au centre, la marge autour reçoit le halo
+  ctx.shadowColor = 'rgba(255, 200, 120, 0.9)';
+  ctx.shadowBlur = r * 1.5;
+  ctx.fillStyle = 'rgb(255, 205, 140)';
+  ctx.beginPath();
+  starPoints(c, c, r, r * 0.765).forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+  ctx.closePath();
+  ctx.fill();
+  return sprite;
+}
+
+/**
+ * Dessine la pièce sombre, le halo chaud de la lanterne et les étoiles de lumière.
+ * Avec `sprite` (cas normal), chaque étoile est une copie de l'image modèle ;
+ * sans, elles sont dessinées une à une (plus lent, gardé en secours).
+ */
+export function drawLantern(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  level: number,
+  rotation: number,
+  sprite: CanvasImageSource | null = null,
+): void {
   const intensity = lanternIntensity(level);
   const cx = width / 2;
   const cy = height / 2;
@@ -73,6 +123,13 @@ export function drawLantern(ctx: CanvasRenderingContext2D, width: number, height
   // « lighter » additionne les lumières : là où deux étoiles se croisent, c'est plus clair.
   ctx.globalCompositeOperation = 'lighter';
   for (const hole of lanternHoles(width, height, rotation)) {
+    if (sprite) {
+      // L'étoile occupe 44 % de l'image modèle : on agrandit l'image en conséquence.
+      const drawn = hole.size / 0.22;
+      ctx.globalAlpha = hole.alpha * intensity;
+      ctx.drawImage(sprite, hole.x - drawn / 2, hole.y - drawn / 2, drawn, drawn);
+      continue;
+    }
     ctx.shadowColor = 'rgba(255, 200, 120, 0.9)';
     ctx.shadowBlur = hole.size * 1.5;
     ctx.fillStyle = `rgba(255, 205, 140, ${hole.alpha * intensity})`;

@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { drawLantern } from '../../shared/utils/lantern';
+import { drawLantern, lanternResolution, makeStarSprite } from '../../shared/utils/lantern';
 import { CoverComponent } from '../cover/cover';
 import { formatTime } from '../audio-player/format-time';
 
@@ -55,11 +55,15 @@ export class NowPlayingComponent implements OnDestroy {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('lantern');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
   private frame = 0;
+  /** L'étoile de lumière, dessinée une seule fois (voir makeStarSprite). */
+  private readonly sprite = makeStarSprite();
   private light = 0;
   private rotation = 0;
   private last = 0;
 
   constructor() {
+    // Les pochettes cachées sous l'écran arrêtent de s'animer pendant qu'il est ouvert.
+    this.engine.immersive.set(true);
     afterNextRender(() => {
       this.closeButton().nativeElement.focus();
       this.paint();
@@ -88,18 +92,18 @@ export class NowPlayingComponent implements OnDestroy {
     const canvas = this.canvas().nativeElement;
     const context = canvas.getContext('2d');
     if (!context) return;
-    const ratio = window.devicePixelRatio || 1;
-    const width = Math.round(canvas.clientWidth * ratio);
-    const height = Math.round(canvas.clientHeight * ratio);
+    // Basse résolution volontaire : de la lumière floue, agrandie par le navigateur.
+    const { width, height } = lanternResolution(canvas.clientWidth, canvas.clientHeight);
     if (!width || !height) return;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
     }
-    drawLantern(context, width, height, this.light, this.rotation);
+    drawLantern(context, width, height, this.light, this.rotation, this.sprite);
   }
 
   ngOnDestroy(): void {
+    this.engine.immersive.set(false);
     cancelAnimationFrame(this.frame);
     this.frame = 0;
   }
