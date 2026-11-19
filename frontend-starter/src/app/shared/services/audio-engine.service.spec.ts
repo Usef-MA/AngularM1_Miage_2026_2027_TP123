@@ -160,4 +160,86 @@ describe('AudioEngineService', () => {
     expect(engine.eq()).toEqual({ bass: 0, mid: 0, treble: 0 });
     expect(FakeAudioContext.instances[0].panner?.pan.value).toBe(0);
   });
+
+  // ---- Mission 6 : outils de pratique ----
+  describe('pratique', () => {
+    let audio: HTMLAudioElement & { preservesPitch?: boolean };
+    let time = 0;
+
+    beforeEach(() => {
+      audio = (engine as unknown as { audio: HTMLAudioElement }).audio;
+      // jsdom ne fait pas avancer la lecture : on contrôle currentTime nous-mêmes.
+      time = 0;
+      Object.defineProperty(audio, 'currentTime', { configurable: true, get: () => time, set: (v: number) => (time = v) });
+      engine.duration.set(180);
+    });
+
+    it('setRate() change la vitesse sans changer la tonalité', () => {
+      engine.setRate(0.72);
+      expect(engine.rate()).toBe(0.7);
+      expect(audio.playbackRate).toBe(0.7);
+      expect(audio.defaultPlaybackRate).toBe(0.7);
+      expect(audio.preservesPitch).toBe(true);
+    });
+
+    it('A puis B crée la boucle et revient à A', () => {
+      time = 42;
+      engine.setMarkA();
+      expect(engine.markA()).toBe(42);
+      time = 70;
+      expect(engine.setMarkB()).toBe(true);
+      expect(engine.loop()).toEqual({ start: 42, end: 70 });
+      expect(engine.markA()).toBeNull();
+      expect(time).toBe(42);
+    });
+
+    it('B refusé si la boucle fait moins d’une seconde, ou sans A', () => {
+      expect(engine.setMarkB()).toBe(false);
+      time = 10;
+      engine.setMarkA();
+      time = 10.4;
+      expect(engine.setMarkB()).toBe(false);
+      expect(engine.loop()).toBeNull();
+    });
+
+    it('arrivé à B, la lecture revient à A et compte les tours', () => {
+      time = 42;
+      engine.setMarkA();
+      time = 70;
+      engine.setMarkB();
+      time = 55;
+      engine.checkLoop();
+      expect(time).toBe(55);
+      time = 70.02;
+      engine.checkLoop();
+      expect(time).toBe(42);
+      expect(engine.laps()).toBe(1);
+    });
+
+    it('entraîneur : +5 % à chaque tour, jusqu’à 100 %', () => {
+      engine.setRate(0.9);
+      engine.setTrainer(true);
+      time = 0;
+      engine.setMarkA();
+      time = 10;
+      engine.setMarkB();
+      for (const expected of [0.95, 1, 1]) {
+        time = 10;
+        engine.checkLoop();
+        expect(engine.rate()).toBe(expected);
+      }
+    });
+
+    it('une nouvelle piste efface la boucle mais garde la vitesse', () => {
+      engine.setRate(0.75);
+      time = 0;
+      engine.setMarkA();
+      time = 5;
+      engine.setMarkB();
+      engine.load('blob:autre');
+      expect(engine.loop()).toBeNull();
+      expect(engine.rate()).toBe(0.75);
+      expect(audio.playbackRate).toBe(0.75);
+    });
+  });
 });

@@ -180,4 +180,73 @@ describe('AudioPlayerComponent', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement.querySelector('button.fullscreen') as HTMLButtonElement).disabled).toBe(true);
   });
+
+  // Mission 6
+  describe('panneau Pratique', () => {
+    function openPractice() {
+      const fixture = TestBed.createComponent(AudioPlayerComponent);
+      fixture.componentRef.setInput('src', 'blob:piste-1');
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.practice-toggle') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('s’ouvre et ferme le panneau Studio (un seul panneau à la fois)', () => {
+      const fixture = openPractice();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('#practice')).not.toBeNull();
+      (el.querySelector('.studio-toggle') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelector('#practice')).toBeNull();
+      expect(el.querySelector('#studio')).not.toBeNull();
+    });
+
+    it('A puis B passent par le moteur ; la phrase d’aide suit les étapes', () => {
+      const fixture = openPractice();
+      const el: HTMLElement = fixture.nativeElement;
+      const setA = vi.spyOn(engine, 'setMarkA').mockImplementation(() => engine.markA.set(42));
+      const setB = vi.spyOn(engine, 'setMarkB').mockImplementation(() => {
+        engine.markA.set(null);
+        engine.loop.set({ start: 42, end: 70 });
+        return true;
+      });
+      const [a, b] = Array.from(el.querySelectorAll('.ab .mark')) as HTMLButtonElement[];
+      expect(b.disabled).toBe(true);
+
+      a.click();
+      fixture.detectChanges();
+      expect(setA).toHaveBeenCalled();
+      expect(el.querySelector('.loop-status')?.textContent).toContain('A posé à 0:42');
+
+      b.click();
+      fixture.detectChanges();
+      expect(setB).toHaveBeenCalled();
+      expect(el.querySelector('.loop-status')?.textContent).toContain('Boucle 0:42 → 1:10');
+    });
+
+    it('B refusé : message d’erreur', () => {
+      const fixture = openPractice();
+      engine.markA.set(10);
+      vi.spyOn(engine, 'setMarkB').mockReturnValue(false);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelectorAll('.ab .mark')[1] as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.loop-box .error')?.textContent).toContain('trop courte');
+    });
+
+    it('les boutons de vitesse et l’entraîneur pilotent le moteur', () => {
+      const fixture = openPractice();
+      const el: HTMLElement = fixture.nativeElement;
+      const setRate = vi.spyOn(engine, 'setRate');
+      (Array.from(el.querySelectorAll('.chips button')) as HTMLButtonElement[]).find((b) => b.textContent?.includes('75 %'))!.click();
+      expect(setRate).toHaveBeenCalledWith(0.75);
+      fixture.detectChanges();
+      expect(el.querySelector('.speed .rate')?.textContent).toContain('75 %');
+
+      const sw = el.querySelector('.trainer input') as HTMLInputElement;
+      sw.click();
+      expect(engine.trainer()).toBe(true);
+    });
+  });
 });

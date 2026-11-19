@@ -15,6 +15,7 @@ import { zelligeFor } from '../../shared/utils/cover-art';
 import { CoverComponent } from '../cover/cover';
 import { NowPlayingComponent } from '../now-playing/now-playing';
 import { formatTime } from './format-time';
+import { formatRate, Loop, MAX_RATE, MIN_RATE, RATE_STEP } from '../../shared/utils/practice';
 
 export { formatTime } from './format-time';
 
@@ -93,6 +94,57 @@ export class AudioPlayerComponent implements OnDestroy {
   readonly studioOpen = signal(false);
   /** Mission 8 : écran « En lecture » en plein écran. */
   readonly nowPlaying = signal(false);
+
+  // ---- Mission 6 : panneau « Pratique » ----
+  readonly practiceOpen = signal(false);
+  readonly minRate = MIN_RATE;
+  readonly maxRate = MAX_RATE;
+  readonly rateStep = RATE_STEP;
+  readonly ratePresets = [0.5, 0.75, 0.9, 1];
+  readonly formatRate = formatRate;
+  /** Message si le repère B est refusé (boucle trop courte). */
+  readonly loopError = signal('');
+
+  /** Phrase d'aide qui suit les étapes de la boucle. */
+  readonly loopStatus = computed(() => {
+    const loop = this.engine.loop();
+    if (loop) {
+      const laps = this.engine.laps();
+      return `Boucle ${formatTime(loop.start)} → ${formatTime(loop.end)}` + (laps ? ` · ${laps} ${laps > 1 ? 'tours' : 'tour'}` : '');
+    }
+    const a = this.engine.markA();
+    if (a !== null) return `A posé à ${formatTime(a)}. Laisse jouer jusqu'à la fin du passage, puis B.`;
+    return 'Pose A au début du passage, puis B à la fin : il tournera en boucle.';
+  });
+
+  /** Ouvre un panneau (Studio ou Pratique) et ferme l'autre. */
+  togglePanel(panel: 'studio' | 'practice'): void {
+    const studio = panel === 'studio' && !this.studioOpen();
+    const practice = panel === 'practice' && !this.practiceOpen();
+    this.studioOpen.set(studio);
+    this.practiceOpen.set(practice);
+  }
+
+  markB(): void {
+    this.loopError.set(this.engine.setMarkB() ? '' : 'Boucle trop courte : au moins 1 seconde entre A et B.');
+  }
+
+  markA(): void {
+    this.loopError.set('');
+    this.engine.setMarkA();
+  }
+
+  /** Vitesse à 100 %, boucle effacée, entraîneur coupé. */
+  resetPractice(): void {
+    this.engine.setRate(1);
+    this.engine.clearLoop();
+    this.engine.setTrainer(false);
+    this.loopError.set('');
+  }
+
+  checked(event: Event): boolean {
+    return (event.target as HTMLInputElement).checked;
+  }
   readonly eqLimit = EQ_LIMIT;
   readonly bands: { id: Band; label: string; hint: string }[] = [
     { id: 'bass', label: 'Graves', hint: '200 Hz' },
@@ -176,7 +228,7 @@ export class AudioPlayerComponent implements OnDestroy {
     // les valeurs ou la taille changent.
     afterRenderEffect(() => {
       this.layout();
-      this.drawWave(this.waveform(), this.progress() / 100);
+      this.drawWave(this.waveform(), this.progress() / 100, this.engine.loop(), this.engine.markA(), this.engine.duration());
     });
 
     this.colorScheme?.addEventListener('change', this.onSchemeChange);
@@ -237,8 +289,11 @@ export class AudioPlayerComponent implements OnDestroy {
     this.meterRight()?.nativeElement.style.setProperty('--level', String(this.levels[1]));
   }
 
-  /** Forme d'onde : barres verticales symétriques, la partie écoutée en couleur. */
-  private drawWave(waveform: number[] | null, played: number): void {
+  /**
+   * Forme d'onde : barres verticales symétriques, la partie écoutée en couleur.
+   * Mission 6 : la boucle A-B est surlignée, avec un trait à A et à B.
+   */
+  private drawWave(waveform: number[] | null, played: number, loop: Loop | null, markA: number | null, duration: number): void {
     const canvas = prepare(this.waveCanvas()?.nativeElement);
     if (!canvas) return;
     const { context, width, height, ratio, color } = canvas;
@@ -247,6 +302,21 @@ export class AudioPlayerComponent implements OnDestroy {
     const barWidth = Math.max(ratio, step - ratio);
     const accent = color('--accent');
     const rest = color('--fill-strong');
+
+    if (duration > 0) {
+      const x = (time: number) => (time / duration) * width;
+      context.fillStyle = accent;
+      if (loop) {
+        context.globalAlpha = 0.14;
+        context.beginPath();
+        context.roundRect(x(loop.start), 0, x(loop.end) - x(loop.start), height, 3 * ratio);
+        context.fill();
+        context.globalAlpha = 1;
+      }
+      for (const mark of loop ? [loop.start, loop.end] : markA !== null ? [markA] : []) {
+        context.fillRect(x(mark) - ratio, 0, 2 * ratio, height);
+      }
+    }
 
     values.forEach((value, i) => {
       const barHeight = Math.max(2 * ratio, value * height);

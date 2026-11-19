@@ -79,7 +79,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M5 | Page « Découvrir » + interrupteur public / privé + pochettes générées | ✅ terminée |
 | M5 bis | Identité marocaine « Zellige » : pochettes en carreaux, filigrane, chargement, arc, préréglages Gnaoua / Chaâbi | ✅ terminée |
 | M5 ter | Tadelakt (tons sable), lecteur aux couleurs de la piste, salutation en darija, reflet d'émail, pochette vivante | ✅ terminée |
-| M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité | à faire |
+| M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité, entraîneur de vitesse | ✅ terminée |
 | M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (effets) | à faire |
 | M8 | Écran « En lecture » plein écran à la lumière de lanterne (fait avant M6 à ma demande) | ✅ terminée |
 | M9 | Social : amis, partage privé, fil d'activité, commentaires horodatés | à faire |
@@ -485,4 +485,58 @@ La direction **zellige** a été retenue. Les trois nouveaux logos proposés ont
 | | Sans piste | bouton désactivé | ✅ conforme |
 
 **Résultats** : `ng test` → 87 tests sur 87 réussis (75 précédents + 12 nouveaux). `ng build` → OK.
+
+---
+
+## Mission 6 — Outils de pratique
+
+**Objectif** : que l'application serve à **travailler** un morceau, pas seulement à l'écouter. Pour un guitariste, il y a trois outils de base : répéter un passage en boucle, le ralentir sans fausser la tonalité, puis remonter progressivement à la vraie vitesse.
+
+**Utilisation** : bouton « Pratique » (deux flèches en boucle) dans la barre du lecteur. Il ouvre un panneau, comme « Studio » ; un seul des deux panneaux est ouvert à la fois. Le bouton reste vert tant qu'une boucle ou une vitesse différente de 100 % est active.
+
+**Ce qui a été fait**
+
+- **Boucle A-B** :
+  - « A » pose un repère au début du passage ; on laisse jouer, puis « B » à la fin ;
+  - le passage tourne en boucle et un compteur de tours s'affiche ;
+  - la boucle est **surlignée sur la forme d'onde**, avec un trait à A et à B. Le repère A seul est déjà visible pendant qu'on attend B ;
+  - une phrase d'aide guide chaque étape (« Pose A… », « A posé à 0:42… », « Boucle 0:42 → 1:10 · 3 tours ») ;
+  - une boucle de moins d'une seconde est refusée, avec un message clair. On peut poser A et B dans n'importe quel ordre.
+- **Vitesse de 50 % à 125 %** (par pas de 5 %), avec un curseur et des raccourcis 50 / 75 / 90 / 100 %. **La tonalité ne change pas** (`preservesPitch`) : on peut jouer par-dessus sans se réaccorder.
+- **Entraîneur de vitesse** (interrupteur « Accélérer à chaque tour ») : +5 % à chaque passage de la boucle, jusqu'à 100 %. C'est la méthode classique pour apprendre un solo : on part de 70 % et on finit à la vraie vitesse sans y penser.
+- Une nouvelle piste efface la boucle mais **garde la vitesse** choisie.
+
+**Choix techniques**
+
+- **Fonctions pures** dans `shared/utils/practice.ts` :
+  - `clampRate` : bornes et pas de 5 % ;
+  - `makeLoop` : ordre des repères, durée minimale ;
+  - `loopTarget` : faut-il revenir à A ?
+  - `nextTrainerRate` : +5 %, plafonné à 100 % ;
+  - `formatRate`.
+- **Précision de la boucle** : l'événement `timeupdate` n'arrive qu'environ 4 fois par seconde, donc la boucle déborderait d'un quart de seconde. Le moteur vérifie plutôt la position à chaque image (`requestAnimationFrame`, environ 60 fois par seconde), seulement quand une boucle existe et que la musique joue. Si B est à la toute fin de la piste, l'événement `ended` relance aussi à A.
+- **Vitesse** : `playbackRate` + `defaultPlaybackRate` (le navigateur remet `playbackRate` à la valeur par défaut à chaque changement de source), et `preservesPitch = true`.
+- **Interrupteur** : une vraie case à cocher avec `role="switch"`, stylée comme sur iOS (accessible au clavier et aux lecteurs d'écran).
+
+**Tests ajoutés**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `practice.spec.ts` | `clampRate` | 0,8333 → 0,85 ; 0,2 → 0,5 ; 3 → 1,25 ; NaN → 1 | ✅ conforme |
+| | `makeLoop` | ordre indifférent ; < 1 s → null ; début ≥ 0 | ✅ conforme |
+| | `loopTarget` | à B ou après → A ; avant A → A ; dans la boucle → rien | ✅ conforme |
+| | `nextTrainerRate` | 0,7 → 0,75 ; 0,95 → 1 ; plafonné à 1 | ✅ conforme |
+| | `formatRate` | « 75 % » | ✅ conforme |
+| `audio-engine.service.spec.ts` | `setRate(0.72)` | 0,7 ; `playbackRate`, `defaultPlaybackRate`, `preservesPitch` appliqués | ✅ conforme |
+| | A à 0:42, B à 1:10 | boucle {42, 70}, retour à 42 | ✅ conforme |
+| | B sans A, ou trop proche | refusé | ✅ conforme |
+| | `checkLoop` | dans la boucle : rien ; à B : retour à A, 1 tour | ✅ conforme |
+| | Entraîneur | 90 % → 95 % → 100 % → 100 % | ✅ conforme |
+| | Nouvelle piste | boucle effacée, vitesse gardée | ✅ conforme |
+| `audio-player.spec.ts` | Panneaux | Pratique ouvert, puis Studio : Pratique se ferme | ✅ conforme |
+| | A puis B | moteur appelé ; aide « A posé à 0:42 » puis « Boucle 0:42 → 1:10 » | ✅ conforme |
+| | B refusé | message « trop courte » | ✅ conforme |
+| | Vitesse et entraîneur | bouton 75 % → `setRate(0.75)`, affichage « 75 % » ; interrupteur → entraîneur activé | ✅ conforme |
+
+**Résultats** : `ng test` → 102 tests sur 102 réussis (87 précédents + 15 nouveaux). `ng build` → OK.
 

@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { computeWaveform, levelFromSamples, spectrumBars } from '../utils/audio-analysis';
+import { clampRate, Loop, loopTarget, makeLoop, nextTrainerRate } from '../utils/practice';
 
 export type Band = 'bass' | 'mid' | 'treble';
 export type EqSettings = Record<Band, number>;
@@ -64,6 +65,19 @@ export class AudioEngineService {
   /** Vrai si le navigateur n'arrive pas à lire le fichier. */
   readonly error = signal(false);
 
+  // ---- Mission 6 : outils de pratique ----
+  /** Vitesse de lecture (0,5 à 1,25), sans changer la tonalité. */
+  readonly rate = signal(1);
+  /** Repère A posé, en attente du repère B. */
+  readonly markA = signal<number | null>(null);
+  /** Boucle A-B active. */
+  readonly loop = signal<Loop | null>(null);
+  /** Entraîneur : +5 % de vitesse à chaque tour de boucle, jusqu'à 100 %. */
+  readonly trainer = signal(false);
+  /** Nombre de tours de boucle depuis qu'elle a été posée. */
+  readonly laps = signal(0);
+  private watch = 0;
+
   private readonly audio = new Audio();
   private graph?: Graph;
   // Tableaux réutilisés à chaque image pour ne pas en recréer 60 fois par seconde.
@@ -73,9 +87,20 @@ export class AudioEngineService {
   constructor() {
     // Les événements de l'élément <audio> mettent les signals à jour.
     const audio = this.audio;
-    audio.addEventListener('play', () => this.playing.set(true));
+    audio.addEventListener('play', () => {
+      this.playing.set(true);
+      this.watchLoop();
+    });
     audio.addEventListener('pause', () => this.playing.set(false));
-    audio.addEventListener('ended', () => this.playing.set(false));
+    audio.addEventListener('ended', () => {
+      // Une boucle qui finit à la toute fin de la piste : on repart de A.
+      if (this.loop()) {
+        this.wrap();
+        this.play();
+        return;
+      }
+      this.playing.set(false);
+    });
     audio.addEventListener('timeupdate', () => this.currentTime.set(audio.currentTime));
     audio.addEventListener('loadedmetadata', () => this.duration.set(audio.duration));
     // stop() vide la source, ce qui déclenche aussi « error » : on l'ignore.
@@ -88,8 +113,88 @@ export class AudioEngineService {
     this.error.set(false);
     this.currentTime.set(0);
     this.duration.set(0);
+    this.clearLoop();
     this.audio.src = url;
+    // La vitesse choisie est gardée d'une piste à l'autre (src remet playbackRate à la valeur par défaut).
+    this.applyRate();
     this.play();
+  }
+
+  /** Vitesse de lecture, sans changer la tonalité (le navigateur étire le son). */
+  setRate(rate: number): void {
+    this.rate.set(clampRate(rate));
+    this.applyRate();
+  }
+
+  /** Pose le repère A à la position actuelle (et annule la boucle en cours). */
+  setMarkA(): void {
+    this.loop.set(null);
+    this.markA.set(this.audio.currentTime);
+  }
+
+  /**
+   * Pose le repère B : la boucle A-B démarre et la lecture revient à A.
+   * Retourne false si la boucle serait trop courte (moins d'une seconde).
+   */
+  setMarkB(): boolean {
+    const a = this.markA();
+    if (a === null) return false;
+    const loop = makeLoop(a, this.audio.currentTime);
+    if (!loop) return false;
+    this.markA.set(null);
+    this.loop.set(loop);
+    this.laps.set(0);
+    this.seek(loop.start);
+    this.watchLoop();
+    return true;
+  }
+
+  clearLoop(): void {
+    this.markA.set(null);
+    this.loop.set(null);
+    this.laps.set(0);
+  }
+
+  setTrainer(on: boolean): void {
+    this.trainer.set(on);
+  }
+
+  /**
+   * Vérifie la boucle à chaque image pendant la lecture. L'événement
+   * « timeupdate » n'arrive que 4 fois par seconde : la boucle déborderait
+   * de 250 ms. requestAnimationFrame (≈ 60 fois par seconde) est précis.
+   */
+  checkLoop(): void {
+    const target = loopTarget(this.audio.currentTime, this.loop());
+    if (target !== null) this.wrap();
+  }
+
+  private wrap(): void {
+    const loop = this.loop();
+    if (!loop) return;
+    this.seek(loop.start);
+    this.laps.update((n) => n + 1);
+    if (this.trainer()) this.setRate(nextTrainerRate(this.rate()));
+  }
+
+  private watchLoop(): void {
+    if (this.watch || !this.loop() || typeof requestAnimationFrame === 'undefined') return;
+    const tick = () => {
+      if (!this.loop() || this.audio.paused) {
+        this.watch = 0;
+        return;
+      }
+      this.checkLoop();
+      this.watch = requestAnimationFrame(tick);
+    };
+    this.watch = requestAnimationFrame(tick);
+  }
+
+  private applyRate(): void {
+    const audio = this.audio as HTMLAudioElement & { preservesPitch?: boolean };
+    audio.preservesPitch = true;
+    audio.defaultPlaybackRate = this.rate();
+    audio.playbackRate = this.rate();
   }
 
   play(): void {
@@ -141,6 +246,7 @@ export class AudioEngineService {
   /** Arrête la lecture et oublie la piste (page quittée, piste supprimée). */
   stop(): void {
     this.audio.pause();
+    this.clearLoop();
     this.audio.removeAttribute('src');
     this.audio.load();
     this.currentTime.set(0);

@@ -81,6 +81,63 @@
     </section>
   }
 
+  <!-- Mission 6 : panneau Pratique (boucle A-B, vitesse, entraîneur). -->
+  @if (practiceOpen()) {
+    <section id="practice" class="studio practice" aria-label="Outils de pratique">
+      <header class="studio-head">
+        <h2>Pratique</h2>
+        <button type="button" class="plain" (click)="resetPractice()">Réinitialiser</button>
+      </header>
+
+      <div class="practice-body">
+        <div class="loop-box" role="group" aria-labelledby="loop-title">
+          <p id="loop-title" class="presets-title">Boucle A-B</p>
+          <div class="ab">
+            <button type="button" class="secondary mark" [class.active]="engine.markA() !== null || engine.loop()" (click)="markA()" [disabled]="!src()" aria-label="Poser le repère A ici">A</button>
+            <button type="button" class="secondary mark" [class.active]="engine.loop()" (click)="markB()" [disabled]="engine.markA() === null" aria-label="Poser le repère B ici et boucler">B</button>
+            <button type="button" class="plain" (click)="engine.clearLoop()" [disabled]="!engine.loop() && engine.markA() === null">Effacer</button>
+          </div>
+          <p class="loop-status" aria-live="polite">{{ loopStatus() }}</p>
+          @if (loopError()) {
+            <p class="error" role="alert">{{ loopError() }}</p>
+          }
+        </div>
+
+        <div class="speed" role="group" aria-labelledby="speed-title">
+          <p id="speed-title" class="presets-title">Vitesse <span class="num rate">{{ formatRate(engine.rate()) }}</span></p>
+          <input
+            type="range"
+            class="filled"
+            [min]="minRate"
+            [max]="maxRate"
+            [step]="rateStep"
+            [value]="engine.rate()"
+            [style.--p]="((engine.rate() - minRate) / (maxRate - minRate)) * 100 + '%'"
+            (input)="engine.setRate(value($event))"
+            aria-label="Vitesse de lecture"
+            [attr.aria-valuetext]="formatRate(engine.rate())"
+          />
+          <div class="chips">
+            @for (rate of ratePresets; track rate) {
+              <button type="button" class="secondary" [class.active]="engine.rate() === rate" [attr.aria-pressed]="engine.rate() === rate" (click)="engine.setRate(rate)">
+                {{ formatRate(rate) }}
+              </button>
+            }
+          </div>
+          <small class="muted">La tonalité ne change pas : tu restes accordé.</small>
+        </div>
+
+        <label class="trainer">
+          <input type="checkbox" role="switch" [checked]="engine.trainer()" (change)="engine.setTrainer(checked($event))" />
+          <span>
+            <strong>Accélérer à chaque tour</strong>
+            <small class="muted">+5 % à chaque passage de la boucle, jusqu'à 100 %. Commence lent, finis à la vraie vitesse.</small>
+          </span>
+        </label>
+      </div>
+    </section>
+  }
+
   <!-- Barre de lecture -->
   <div class="bar">
     @if (seed()) {
@@ -162,6 +219,19 @@
     </label>
 
     <div class="tools">
+    <!-- Mission 6 : outils de pratique. -->
+    <button
+      type="button"
+      class="tool practice-toggle"
+      [class.on]="practiceOpen() || engine.loop() || engine.rate() !== 1"
+      (click)="togglePanel('practice')"
+      [attr.aria-expanded]="practiceOpen()"
+      aria-controls="practice"
+      aria-label="Outils de pratique"
+      title="Pratique : boucle A-B et vitesse"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3" /><path d="M4 11V9a4 4 0 0 1 4-4h12" /><path d="M7 22l-3-3 3-3" /><path d="M20 13v2a4 4 0 0 1-4 4H4" /></svg>
+    </button>
     <!-- Mission 8 : ouvre l'écran « En lecture » à la lanterne. -->
     <button
       type="button"
@@ -177,7 +247,7 @@
       type="button"
       class="studio-toggle"
       [class.on]="studioOpen()"
-      (click)="studioOpen.set(!studioOpen())"
+      (click)="togglePanel('studio')"
       [attr.aria-expanded]="studioOpen()"
       aria-controls="studio"
       aria-label="Réglages studio"
