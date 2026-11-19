@@ -83,6 +83,21 @@
   }
 </section>
 
+<!-- Crédits des musiques libres : les licences Creative Commons demandent de citer auteur, source et licence. -->
+<details class="credits">
+  <summary>Crédits musicaux · bibliothèque « Musique libre »</summary>
+  <ul>
+    @for (credit of credits; track credit.title) {
+      <li>
+        <strong>{{ credit.title }}</strong> — {{ credit.artist }} <span class="muted">({{ credit.style }})</span> ·
+        <a [href]="credit.licenseUrl" target="_blank" rel="noopener">{{ credit.license }}</a> ·
+        <a [href]="credit.source" target="_blank" rel="noopener">source</a>
+      </li>
+    }
+  </ul>
+  <p class="muted">Musiques de Kevin MacLeod (incompetech.com) sous licence Creative Commons Attribution 4.0.</p>
+</details>
+
 @if (currentTrack()) {
   <app-audio-player
     [src]="audioUrl()"

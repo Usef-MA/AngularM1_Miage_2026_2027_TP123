@@ -1,3 +1,5 @@
+import { hexToRgb, lanternThemeFor, mix, WARM_LANTERN } from './lantern';
+import { MOROCCO, zelligeFor } from './cover-art';
 import { drawLantern, LANTERN_MAX_SIZE, LANTERN_RINGS, lanternHoles, lanternIntensity, lanternResolution } from './lantern';
 
 describe('lantern (lumière de lanterne)', () => {
@@ -85,5 +87,45 @@ describe('lantern (lumière de lanterne)', () => {
     const [x, y, w] = images[0];
     expect(x + w / 2).toBeCloseTo(hole.x);
     expect(y + w / 2).toBeCloseTo(hole.y);
+  });
+
+  // Fond adapté à la pochette du morceau
+  it('hexToRgb et mix', () => {
+    expect(hexToRgb('#c4572e')).toEqual([196, 87, 46]);
+    expect(mix('#000000', '#ffffff', 0.5)).toEqual([128, 128, 128]);
+    expect(mix('#2446c8', '#000000', 0)).toEqual([36, 70, 200]);
+  });
+
+  it('lanternThemeFor : pièce très sombre de la couleur du carreau, lumière chaude teintée, lueurs des deux autres couleurs', () => {
+    const palette = { bg: MOROCCO.majorelle, a: MOROCCO.craie, b: MOROCCO.safran, c: MOROCCO.fes };
+    const theme = lanternThemeFor(palette);
+    expect(theme.room).toBe('rgb(4, 8, 24)'); // bleu Majorelle à 12 %
+    expect(theme.light).toEqual(mix(MOROCCO.craie, '#ffd9a0', 0.5));
+    expect(theme.accents).toEqual([hexToRgb(MOROCCO.safran), hexToRgb(MOROCCO.fes)]);
+  });
+
+  it('deux morceaux différents → deux ambiances différentes', () => {
+    const rooms = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => lanternThemeFor(zelligeFor(seed + '-piste').palette).room));
+    expect(rooms.size).toBeGreaterThan(1);
+  });
+
+  it('drawLantern peint la pièce à la couleur du thème, puis les deux lueurs', () => {
+    const fills: unknown[] = [];
+    const gradient = { addColorStop: () => undefined };
+    const ctx = {
+      fillStyle: '' as unknown,
+      globalAlpha: 1,
+      globalCompositeOperation: '',
+      fillRect() { fills.push(this.fillStyle); },
+      createRadialGradient: () => ({ ...gradient }),
+      save: () => undefined,
+      restore: () => undefined,
+      drawImage: () => undefined,
+    };
+    const theme = lanternThemeFor(zelligeFor('piste-1').palette);
+    drawLantern(ctx as unknown as CanvasRenderingContext2D, 400, 300, 0, 0, {} as CanvasImageSource, theme);
+    expect(fills[0]).toBe(theme.room);
+    expect(fills).toHaveLength(4); // pièce + 2 lueurs + halo
+    expect(WARM_LANTERN.room).toBe('#120d0a'); // sans morceau : la lanterne d'origine
   });
 });

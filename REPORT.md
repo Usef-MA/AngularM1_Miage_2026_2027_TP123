@@ -745,13 +745,59 @@ Deux tests existants ont été mis à jour : le filtre d'accès de l'audio et du
 
 ---
 
+## Ajouts après les missions : musiques libres et fond adapté au morceau
+
+### Bibliothèque « Musique libre »
+
+**Objectif** : que « Découvrir » ne soit pas vide en démo, avec des morceaux marocains, maghrébins et afro sur lesquels jouer.
+
+**Règle** : uniquement des morceaux **sous licence libre**, avec leur crédit. Télécharger des morceaux protégés pour les republier serait illégal.
+
+**Sources**
+- **Wikimedia Commons**, choisi parce que chaque fichier y a une licence vérifiable par l'API :
+  - **aïta « Baidaouiya »**, enregistrée à Casablanca en 1929 et chantée par Chikha Aïcha El Hertitia (domaine public) ;
+  - « Matensah » du groupe marocain Estrellas (CC BY-SA 4.0). Le WAV d'origine fait 49 Mo : il a été converti en AAC avec `afconvert` (macOS) pour passer sous la limite de 25 Mo.
+- **Kevin MacLeod (incompetech.com), CC BY 4.0** : 10 instrus. Elles ont été choisies en filtrant le catalogue officiel (`pieces.json`) sur les genres « World » et « African » :
+  - orientales : Desert City, Ibn Al-Noor, Return of the Mummy (qanun, tar), Tabuk, Old Road, Lord of the Land ;
+  - afro : Kumasi Groove, Tafi Maradi (instru), Allada, Accralate.
+
+**Import** : `backend/scripts/seed-free-music.mjs` lit `backend/scripts/free-music.json` (fichier, titre, auteur, style, licence, source). Il passe **par l'API normale**, avec les mêmes validations qu'un utilisateur :
+1. il se connecte au compte « Musique libre », ou le crée la première fois ;
+2. il envoie chaque fichier ;
+3. il rend la piste publique.
+
+Le script est rejouable sans créer de doublons. Le mot de passe vient de la variable d'environnement `SEED_PASSWORD`, jamais du code. Les 12 pistes ont été publiées.
+
+**Crédits** : les licences CC BY et BY-SA demandent de citer l'auteur, la source et la licence de façon visible. Une section repliable « Crédits musicaux » a donc été ajoutée en bas de « Découvrir », avec des liens vers la licence et la source, ainsi qu'un fichier `CREDITS.md` à la racine du dépôt.
+
+### Écran « En lecture » aux couleurs du morceau
+
+La lanterne était toujours ambrée sur fond brun. Elle prend maintenant **les couleurs de la pochette zellige** du morceau (`lanternThemeFor(palette)`) :
+- **la pièce** a la couleur de fond du carreau, assombrie à 12 % ; elle teinte aussi l'arrière-plan de l'écran ;
+- **deux lueurs**, en haut à gauche et en bas à droite, reprennent les deux autres couleurs du carreau, comme Apple Music avec les pochettes d'album ;
+- **les étoiles de lumière** mélangent la couleur principale du carreau avec une lumière chaude : une lanterne reste une flamme, jamais une lumière froide.
+
+L'image modèle de l'étoile n'est redessinée que lorsque le morceau change (`computed`) : la fluidité est conservée. Sans morceau, la lanterne ambrée d'origine reste utilisée.
+
+**Tests ajoutés** :
+- `hexToRgb` et `mix` ;
+- `lanternThemeFor` sur une palette Majorelle : pièce `rgb(4, 8, 24)`, lumière teintée, lueurs safran et vert de Fès ;
+- six morceaux donnent des ambiances différentes ;
+- `drawLantern` peint la pièce à la couleur du thème, puis les 2 lueurs et le halo ;
+- l'écran prend la couleur du morceau et en change quand le morceau change ;
+- les crédits s'affichent dans Découvrir (Kevin MacLeod, CC BY 4.0, aïta, lien vers la licence).
+
+`ng test` → **164 sur 164**. `ng build` → OK.
+
+---
+
 ## Bilan
 
 | | Début du TP4 (fin du TP3) | Fin du mini-projet |
 |---|---|---|
 | Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, écran « En lecture » |
 | Routes API | 8 | 21 |
-| Tests Angular | 21 | **154** |
+| Tests Angular | 21 | **164** |
 | Tests backend | 2 | **48** |
 
 **Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine : pochettes zellige uniques, tons sable tadelakt, lanterne, salutation en darija.

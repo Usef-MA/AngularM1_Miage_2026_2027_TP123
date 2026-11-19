@@ -1,4 +1,4 @@
-import { starPoints } from './cover-art';
+import { starPoints, ZelligePalette } from './cover-art';
 
 /*
  * Lumière de lanterne marocaine : une lanterne ajourée posée au centre de
@@ -54,6 +54,59 @@ export function lanternIntensity(level: number): number {
   return 0.5 + 0.5 * Math.min(1, Math.max(0, level));
 }
 
+// ---------------------------------------------------------------- Couleurs
+
+/** « #c4572e » → [196, 87, 46] */
+export function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Mélange deux couleurs : t = 0 → a, t = 1 → b. */
+export function mix(a: string, b: string, t: number): [number, number, number] {
+  const [r1, g1, b1] = hexToRgb(a);
+  const [r2, g2, b2] = hexToRgb(b);
+  return [Math.round(r1 + (r2 - r1) * t), Math.round(g1 + (g2 - g1) * t), Math.round(b1 + (b2 - b1) * t)];
+}
+
+const rgb = ([r, g, b]: [number, number, number], alpha = 1) => `rgba(${r}, ${g}, ${b}, ${alpha})`;
+
+/** Les couleurs de la pièce éclairée par la lanterne. */
+export interface LanternTheme {
+  /** Fond de la pièce (très sombre). */
+  room: string;
+  /** Couleur des étoiles de lumière et du halo central. */
+  light: [number, number, number];
+  /** Deux lueurs dans les coins, aux couleurs de la pochette. */
+  accents: [[number, number, number], [number, number, number]];
+}
+
+/** La lanterne d'origine : lumière ambrée dans une pièce brune. */
+export const WARM_LANTERN: LanternTheme = {
+  room: '#120d0a',
+  light: [255, 205, 140],
+  accents: [
+    [255, 190, 110],
+    [255, 190, 110],
+  ],
+};
+
+/**
+ * Thème de la lanterne tiré de la pochette zellige du morceau :
+ * - la pièce = la couleur de fond du carreau, assombrie à 88 % (vers le noir) ;
+ * - la lumière = la couleur principale du carreau mélangée à moitié avec une
+ *   lumière chaude (une lanterne reste une flamme, jamais une lumière froide) ;
+ * - les deux lueurs des coins = les deux autres couleurs du carreau.
+ */
+export function lanternThemeFor(palette: ZelligePalette): LanternTheme {
+  const [r, g, b] = mix(palette.bg, '#000000', 0.88);
+  return {
+    room: `rgb(${r}, ${g}, ${b})`,
+    light: mix(palette.a, '#ffd9a0', 0.5),
+    accents: [hexToRgb(palette.b), hexToRgb(palette.c)],
+  };
+}
+
 /** Taille maximale (en pixels) du canvas de la lanterne : c'est de la lumière floue, une haute résolution ne se voit pas. */
 export const LANTERN_MAX_SIZE = 1600;
 
@@ -76,16 +129,16 @@ const SPRITE_SIZE = 96;
  * recalculer pour 154 étoiles à chaque image saccadait l'écran. On recopie
  * ensuite cette image avec drawImage, qui est presque gratuit.
  */
-export function makeStarSprite(doc: Document = document): HTMLCanvasElement | null {
+export function makeStarSprite(doc: Document = document, light: [number, number, number] = WARM_LANTERN.light): HTMLCanvasElement | null {
   const sprite = doc.createElement('canvas');
   sprite.width = sprite.height = SPRITE_SIZE;
   const ctx = sprite.getContext('2d');
   if (!ctx) return null;
   const c = SPRITE_SIZE / 2;
   const r = SPRITE_SIZE * 0.22; // l'étoile au centre, la marge autour reçoit le halo
-  ctx.shadowColor = 'rgba(255, 200, 120, 0.9)';
+  ctx.shadowColor = rgb(light, 0.9);
   ctx.shadowBlur = r * 1.5;
-  ctx.fillStyle = 'rgb(255, 205, 140)';
+  ctx.fillStyle = rgb(light);
   ctx.beginPath();
   starPoints(c, c, r, r * 0.765).forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
   ctx.closePath();
@@ -105,17 +158,32 @@ export function drawLantern(
   level: number,
   rotation: number,
   sprite: CanvasImageSource | null = null,
+  theme: LanternTheme = WARM_LANTERN,
 ): void {
   const intensity = lanternIntensity(level);
   const cx = width / 2;
   const cy = height / 2;
+  const far = Math.max(width, height);
 
-  ctx.fillStyle = '#120d0a';
+  ctx.fillStyle = theme.room;
   ctx.fillRect(0, 0, width, height);
 
-  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(width, height) * 0.7);
-  halo.addColorStop(0, `rgba(255, 190, 110, ${0.35 * intensity})`);
-  halo.addColorStop(1, 'rgba(255, 190, 110, 0)');
+  // Deux lueurs aux couleurs de la pochette, en haut à gauche et en bas à droite.
+  const corners: [number, number][] = [
+    [width * 0.12, height * 0.15],
+    [width * 0.88, height * 0.85],
+  ];
+  corners.forEach(([x, y], i) => {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, far * 0.6);
+    glow.addColorStop(0, rgb(theme.accents[i], 0.28 + 0.12 * intensity));
+    glow.addColorStop(1, rgb(theme.accents[i], 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+  });
+
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, far * 0.7);
+  halo.addColorStop(0, rgb(theme.light, 0.35 * intensity));
+  halo.addColorStop(1, rgb(theme.light, 0));
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, width, height);
 
@@ -130,9 +198,9 @@ export function drawLantern(
       ctx.drawImage(sprite, hole.x - drawn / 2, hole.y - drawn / 2, drawn, drawn);
       continue;
     }
-    ctx.shadowColor = 'rgba(255, 200, 120, 0.9)';
+    ctx.shadowColor = rgb(theme.light, 0.9);
     ctx.shadowBlur = hole.size * 1.5;
-    ctx.fillStyle = `rgba(255, 205, 140, ${hole.alpha * intensity})`;
+    ctx.fillStyle = rgb(theme.light, hole.alpha * intensity);
     ctx.beginPath();
     starPoints(hole.x, hole.y, hole.size, hole.size * 0.765, hole.angle).forEach(([px, py], i) =>
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py),

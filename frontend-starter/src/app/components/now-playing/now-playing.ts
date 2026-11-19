@@ -11,7 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { drawLantern, lanternResolution, makeStarSprite } from '../../shared/utils/lantern';
+import { drawLantern, LanternTheme, lanternThemeFor, lanternResolution, makeStarSprite, WARM_LANTERN } from '../../shared/utils/lantern';
+import { zelligeFor } from '../../shared/utils/cover-art';
 import { CoverComponent } from '../cover/cover';
 import { formatTime } from '../audio-player/format-time';
 
@@ -32,6 +33,7 @@ const LIGHT_FALL = 0.03;
   templateUrl: './now-playing.html',
   styleUrl: './now-playing.css',
   host: {
+    '[style.background]': 'theme().room',
     role: 'dialog',
     'aria-modal': 'true',
     'aria-label': 'En lecture',
@@ -52,11 +54,14 @@ export class NowPlayingComponent implements OnDestroy {
     return duration ? (100 * this.engine.currentTime()) / duration : 0;
   });
 
-  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('lantern');
+  // Pas « required » : l'effet de couleur peut s'exécuter avant que la vue existe.
+  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('lantern');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
   private frame = 0;
-  /** L'étoile de lumière, dessinée une seule fois (voir makeStarSprite). */
-  private readonly sprite = makeStarSprite();
+  /** Couleurs de la pièce, tirées de la pochette zellige du morceau. */
+  readonly theme = computed<LanternTheme>(() => (this.seed() ? lanternThemeFor(zelligeFor(this.seed()).palette) : WARM_LANTERN));
+  /** L'étoile de lumière, redessinée seulement quand le morceau (donc la couleur) change. */
+  private readonly sprite = computed(() => makeStarSprite(document, this.theme().light));
   private light = 0;
   private rotation = 0;
   private last = 0;
@@ -66,6 +71,11 @@ export class NowPlayingComponent implements OnDestroy {
     this.engine.immersive.set(true);
     afterNextRender(() => {
       this.closeButton().nativeElement.focus();
+      this.paint();
+    });
+    // Nouveau morceau : on repeint tout de suite avec ses couleurs.
+    effect(() => {
+      this.theme();
       this.paint();
     });
     // La lanterne ne s'anime que pendant la lecture ; en pause, elle reste allumée, immobile.
@@ -89,8 +99,9 @@ export class NowPlayingComponent implements OnDestroy {
   }
 
   paint(): void {
-    const canvas = this.canvas().nativeElement;
-    const context = canvas.getContext('2d');
+    const canvas = this.canvas()?.nativeElement;
+    const context = canvas?.getContext('2d');
+    if (!canvas) return;
     if (!context) return;
     // Basse résolution volontaire : de la lumière floue, agrandie par le navigateur.
     const { width, height } = lanternResolution(canvas.clientWidth, canvas.clientHeight);
@@ -99,7 +110,7 @@ export class NowPlayingComponent implements OnDestroy {
       canvas.width = width;
       canvas.height = height;
     }
-    drawLantern(context, width, height, this.light, this.rotation, this.sprite);
+    drawLantern(context, width, height, this.light, this.rotation, this.sprite(), this.theme());
   }
 
   ngOnDestroy(): void {

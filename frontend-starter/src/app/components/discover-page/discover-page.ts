@@ -14,6 +14,7 @@ import { KhatamComponent } from '../khatam/khatam';
 import { LoaderComponent } from '../loader/loader';
 import { ShineDirective } from '../../shared/directives/shine.directive';
 import { firstName, greetingFor } from '../../shared/utils/greeting';
+import { MUSIC_CREDITS } from '../../shared/models/music-credits';
 
 /** Délai entre la dernière touche tapée et la requête de recherche. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -46,6 +47,9 @@ export class DiscoverPageComponent implements OnDestroy {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly hasMore = computed(() => this.page() < this.pages());
+
+  /** Crédits des musiques libres (licences CC BY / BY-SA : citation obligatoire). */
+  readonly credits = MUSIC_CREDITS;
 
   /** Salutation en darija selon l'heure d'ouverture de la page, avec le prénom. */
   readonly greeting = greetingFor(new Date().getHours());

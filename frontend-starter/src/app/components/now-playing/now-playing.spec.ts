@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { NowPlayingComponent } from './now-playing';
+import { lanternThemeFor } from '../../shared/utils/lantern';
+import { zelligeFor } from '../../shared/utils/cover-art';
 
 describe('NowPlayingComponent (écran En lecture)', () => {
   let engine: AudioEngineService;
@@ -70,5 +72,17 @@ describe('NowPlayingComponent (écran En lecture)', () => {
     expect(engine.immersive()).toBe(true);
     fixture.destroy();
     expect(engine.immersive()).toBe(false);
+  });
+
+  it('le fond prend la couleur de la pochette du morceau, et change avec lui', () => {
+    const fixture = open();
+    const host: HTMLElement = fixture.nativeElement;
+    const expected = lanternThemeFor(zelligeFor('t1').palette).room;
+    expect(fixture.componentInstance.theme().room).toBe(expected);
+    expect(host.style.background).toContain(expected.replace(/, /g, ', '));
+
+    fixture.componentRef.setInput('seed', 'autre-piste');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.theme().room).toBe(lanternThemeFor(zelligeFor('autre-piste').palette).room);
   });
 });

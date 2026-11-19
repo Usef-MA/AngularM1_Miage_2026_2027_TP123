@@ -178,4 +178,15 @@ describe('DiscoverPageComponent', () => {
 
     expect(component.audioError()).toBe("« Blues en La » n'est plus disponible.");
   });
+
+  it('affiche les crédits des musiques libres (auteur, licence, source)', () => {
+    const fixture = TestBed.createComponent(DiscoverPageComponent);
+    pending().flush(page([]));
+    fixture.detectChanges();
+    const credits: HTMLElement = fixture.nativeElement.querySelector('.credits');
+    expect(credits.textContent).toContain('Kevin MacLeod');
+    expect(credits.textContent).toContain('CC BY 4.0');
+    expect(credits.textContent).toContain('Aïta');
+    expect(credits.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]')).not.toBeNull();
+  });
 });
