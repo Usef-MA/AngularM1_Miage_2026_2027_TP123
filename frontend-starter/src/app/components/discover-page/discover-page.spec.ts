@@ -51,6 +51,7 @@ describe('DiscoverPageComponent', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([])); // commentaires (Mission 9)
     http.verify();
   });
 

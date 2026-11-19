@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { RecorderService } from '../../shared/services/recorder.service';
+import { AuthService } from '../../shared/services/auth.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { zelligeFor } from '../../shared/utils/cover-art';
 import { AudioPlayerComponent, formatTime, PRESETS } from './audio-player';
@@ -309,7 +310,7 @@ describe('AudioPlayerComponent', () => {
       fixture.componentInstance.trackAdded.subscribe(added);
 
       (fixture.nativeElement.querySelector('.take-actions button') as HTMLButtonElement).click();
-      const request = http.expectOne('/api/tracks');
+      const request = http.expectOne((r) => r.url === '/api/tracks' && r.method === 'POST');
       const body = request.request.body as FormData;
       expect(body.get('basedOn')).toBe('base1');
       expect(String(body.get('title'))).toContain('Prise — Blues en La');
@@ -319,7 +320,67 @@ describe('AudioPlayerComponent', () => {
       expect(added).toHaveBeenCalledWith(expect.objectContaining({ id: 't2' }));
       expect(discard).toHaveBeenCalled();
       expect(fixture.nativeElement.querySelector('.record .success')?.textContent).toContain('est dans Mes pistes');
+      http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([])); // commentaires (Mission 9)
       http.verify();
+    });
+  });
+
+  // Mission 9
+  describe('commentaires horodatés', () => {
+    const comment = (id: string, time: number, authorId = 'u2') => ({ id, trackId: 't1', time, text: 'Bend faux', authorId, authorName: 'Karim', createdAt: '' });
+
+    function open() {
+      const http = TestBed.inject(HttpTestingController);
+      TestBed.inject(AuthService).currentUser.set({ id: 'me', name: 'Youssef', email: '', createdAt: '' });
+      const fixture = TestBed.createComponent(AudioPlayerComponent);
+      fixture.componentRef.setInput('src', 'blob:piste-1');
+      fixture.componentRef.setInput('seed', 't1');
+      fixture.detectChanges();
+      TestBed.tick();
+      http.expectOne('/api/tracks/t1/comments').flush([comment('c1', 92), comment('c2', 12, 'me')]);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.comments-toggle') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      return { fixture, http };
+    }
+
+    it('charge les commentaires de la piste et affiche leur nombre', () => {
+      const { fixture } = open();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.comments-toggle .bubble')?.textContent).toContain('2');
+      expect(el.querySelectorAll('.comment').length).toBe(2);
+    });
+
+    it('cliquer sur l’heure d’un commentaire déplace la lecture', () => {
+      const { fixture } = open();
+      (fixture.nativeElement.querySelector('.comment .at') as HTMLButtonElement).click();
+      expect(engine.seek).toHaveBeenCalledWith(92);
+    });
+
+    it('un commentaire garde la position notée quand on a commencé à écrire', () => {
+      const { fixture, http } = open();
+      engine.currentTime.set(30.04);
+      const input = fixture.nativeElement.querySelector('#comment-text') as HTMLInputElement;
+      input.dispatchEvent(new Event('focus'));
+      engine.currentTime.set(45); // la musique continue pendant qu'on écrit
+      input.value = 'Joli vibrato';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.comment-form button') as HTMLButtonElement).click();
+      const post = http.expectOne((r) => r.url === '/api/tracks/t1/comments' && r.method === 'POST');
+      expect(post.request.body).toEqual({ time: 30, text: 'Joli vibrato' });
+      post.flush(comment('c3', 30, 'me'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.comments().map((c) => c.id)).toEqual(['c2', 'c3', 'c1']);
+    });
+
+    it('seul l’auteur voit « Supprimer » sur son commentaire', () => {
+      const { fixture, http } = open();
+      const removes = fixture.nativeElement.querySelectorAll('.comment .remove');
+      expect(removes.length).toBe(1);
+      (removes[0] as HTMLButtonElement).click();
+      http.expectOne('/api/comments/c2').flush(null);
+      expect(fixture.componentInstance.comments().map((c) => c.id)).toEqual(['c1']);
     });
   });
 });

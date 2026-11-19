@@ -85,6 +85,12 @@
             @if (track.isPublic) {
               <span class="badge">Publique</span>
             }
+            @if (track.sharedWith?.length) {
+              <span class="badge shared">Partagée · {{ track.sharedWith.length }}</span>
+            }
+            @if (track.basedOn) {
+              <span class="badge take">Prise</span>
+            }
           </h3>
           <p class="file-name">{{ track.originalName }}</p>
         </div>
@@ -94,6 +100,17 @@
         <time class="col muted num" [attr.datetime]="track.createdAt">{{ track.createdAt | date: 'dd/MM/yy' }}</time>
 
         <div class="actions">
+          <!-- Mission 9 : partager avec des amis. -->
+          <button
+            type="button"
+            class="icon share"
+            [class.is-shared]="track.sharedWith?.length"
+            (click)="openShare(track)"
+            [attr.aria-label]="'Partager ' + track.title + ' avec des amis'"
+            title="Partager avec des amis"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M19 8v6M16 11h6" /></svg>
+          </button>
           <!-- Interrupteur public / privé : globe = publique, cadenas = privée. -->
           <button
             type="button"
@@ -174,4 +191,33 @@
     [loading]="audioLoading()"
     [error]="audioError()"
   />
+}
+
+<!-- Mission 9 : fenêtre de partage avec des amis. -->
+@if (shareFor(); as track) {
+  <div class="sheet-backdrop" (click)="shareFor.set(undefined)"></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="share-title" (keydown.escape)="shareFor.set(undefined)">
+    <h2 id="share-title">Partager « {{ track.title }} »</h2>
+    <p class="muted">Seuls les amis cochés pourront l'écouter. Décoche un ami pour arrêter le partage.</p>
+    @if (shareLoading()) {
+      <app-loader label="Chargement de tes amis…" />
+    } @else {
+      <ul class="share-list">
+        @for (friend of friends(); track friend.id) {
+          <li>
+            <label class="share-row">
+              <input type="checkbox" [checked]="shareSelection().has(friend.id)" (change)="toggleShare(friend.id)" />
+              <span>{{ friend.name }}</span>
+            </label>
+          </li>
+        } @empty {
+          <li class="muted">Tu n'as pas encore d'amis. Invite-en depuis la page Amis.</li>
+        }
+      </ul>
+    }
+    <div class="sheet-actions">
+      <button type="button" class="secondary" (click)="shareFor.set(undefined)">Annuler</button>
+      <button type="button" (click)="saveShare()" [disabled]="shareSaving() || shareLoading()">{{ shareSaving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+    </div>
+  </section>
 }

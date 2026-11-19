@@ -11,6 +11,8 @@ import { AudioPlayerComponent } from '../audio-player/audio-player';
 import { CoverComponent } from '../cover/cover';
 import { KhatamComponent } from '../khatam/khatam';
 import { LoaderComponent } from '../loader/loader';
+import { SocialService } from '../../shared/services/social.service';
+import { Person } from '../../shared/models/social.model';
 
 /** Mêmes règles que le backend (app.js : `allowed` et `MAX_FILE_SIZE`). */
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -65,6 +67,14 @@ export class TracksPageComponent implements OnDestroy {
 
   // Suppression (Mission 5) : id de la piste en cours de suppression.
   readonly deletingId = signal<string | undefined>(undefined);
+
+  // Mission 9 : partage privé avec des amis.
+  private readonly social = inject(SocialService);
+  readonly shareFor = signal<Track | undefined>(undefined);
+  readonly friends = signal<Person[]>([]);
+  readonly shareSelection = signal<Set<string>>(new Set());
+  readonly shareLoading = signal(false);
+  readonly shareSaving = signal(false);
 
   // Mini-projet Mission 5 : id de la piste dont la visibilité est en cours de changement.
   readonly togglingId = signal<string | undefined>(undefined);
@@ -263,6 +273,56 @@ export class TracksPageComponent implements OnDestroy {
             return;
           }
           this.notify(error.error?.message ?? `Impossible de modifier « ${track.title} ».`);
+        },
+      });
+  }
+
+  /** Ouvre la fenêtre de partage : mes amis, cochés s'ils ont déjà la piste. */
+  openShare(track: Track): void {
+    this.shareFor.set(track);
+    this.shareSelection.set(new Set(track.sharedWith ?? []));
+    this.shareLoading.set(true);
+    this.social.friends().subscribe({
+      next: (lists) => {
+        this.friends.set(lists.friends);
+        this.shareLoading.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        console.error('[TracksPage] Amis indisponibles', error);
+        this.shareLoading.set(false);
+        this.notify('Impossible de charger tes amis.');
+      },
+    });
+  }
+
+  toggleShare(friendId: string): void {
+    this.shareSelection.update((set) => {
+      const next = new Set(set);
+      if (next.has(friendId)) next.delete(friendId);
+      else next.add(friendId);
+      return next;
+    });
+  }
+
+  /** Enregistre la liste : décocher un ami arrête le partage avec lui. */
+  saveShare(): void {
+    const track = this.shareFor();
+    if (!track || this.shareSaving()) return;
+    const userIds = [...this.shareSelection()];
+    this.shareSaving.set(true);
+    this.social
+      .setShares(track.id, userIds)
+      .pipe(finalize(() => this.shareSaving.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.tracks.update((list) => list.map((t) => (t.id === track.id ? { ...t, sharedWith: updated.sharedWith ?? [] } : t)));
+          this.shareFor.set(undefined);
+          const n = userIds.length;
+          this.notify(n ? `« ${track.title} » est partagée avec ${n} ${n > 1 ? 'amis' : 'ami'}.` : `Partage de « ${track.title} » arrêté.`);
+        },
+        error: (error: HttpErrorResponse) => {
+          console.error('[TracksPage] Partage impossible', error);
+          this.notify(error.error?.message ?? 'Partage impossible, réessaie.');
         },
       });
   }

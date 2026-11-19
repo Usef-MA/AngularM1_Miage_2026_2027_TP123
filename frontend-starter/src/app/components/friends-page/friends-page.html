@@ -1,0 +1,142 @@
+<header class="page-head">
+  <h1>Amis</h1>
+  <p class="muted">Partage tes prises avec d'autres guitaristes et suis ce qu'ils jouent.</p>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<!-- Rechercher et inviter -->
+<section class="block" aria-labelledby="find-title">
+  <h2 id="find-title">Trouver des guitaristes</h2>
+  <div class="search" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+    <label class="visually-hidden" for="friend-search">Rechercher un utilisateur par son nom</label>
+    <input id="friend-search" type="search" [formControl]="search" placeholder="Nom d'un guitariste" maxlength="50" autocomplete="off" />
+  </div>
+  @if (query().length >= 2 && !searching()) {
+    <ul class="people">
+      @for (user of results(); track user.id) {
+        <li class="person">
+          <span class="avatar" aria-hidden="true">{{ initial(user.name) }}</span>
+          <span class="who">{{ user.name }}</span>
+          @switch (user.status) {
+            @case ('friend') { <span class="tag">Ami</span> }
+            @case ('outgoing') { <span class="tag muted">Invitation envoyée</span> }
+            @case ('incoming') {
+              <button type="button" (click)="accept({ requestId: user.requestId!, id: user.id, name: user.name })" [disabled]="busyId() === user.id">Accepter</button>
+            }
+            @default {
+              <button type="button" (click)="invite(user)" [disabled]="busyId() === user.id">Inviter</button>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="none muted">Personne ne s'appelle comme ça.</li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- Demandes reçues -->
+@if (lists().incoming.length) {
+  <section class="block requests" aria-labelledby="requests-title">
+    <h2 id="requests-title">Demandes reçues <span class="count">{{ lists().incoming.length }}</span></h2>
+    <ul class="people">
+      @for (person of lists().incoming; track person.id) {
+        <li class="person">
+          <span class="avatar" aria-hidden="true">{{ initial(person.name) }}</span>
+          <span class="who">{{ person.name }} <span class="muted">veut être ton ami</span></span>
+          <button type="button" (click)="accept(person)" [disabled]="busyId() === person.id">Accepter</button>
+          <button type="button" class="secondary" (click)="remove(person, 'decline')" [disabled]="busyId() === person.id">Refuser</button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<div class="columns">
+  <!-- Fil d'activité -->
+  <section class="block" aria-labelledby="feed-title">
+    <h2 id="feed-title">Activité</h2>
+    <ul class="feed">
+      @for (item of feed(); track item.type + item.at + item.track.id) {
+        <li class="event" [class.playing]="currentTrack()?.id === item.track.id">
+          <button type="button" class="mini-cover" (click)="play(item.track)" [attr.aria-label]="(isPlaying(item.track.id) ? 'Mettre en pause ' : 'Écouter ') + item.track.title">
+            <app-cover [seed]="item.track.id" [scrim]="false" [live]="currentTrack()?.id === item.track.id" />
+          </button>
+          <div class="what">
+            <p><strong>{{ item.user.name }}</strong> {{ describe(item) }}</p>
+            @if (item.comment) {
+              <p class="quote">« {{ item.comment.text }} »</p>
+            }
+            <time class="muted" [attr.datetime]="item.at">{{ item.at | date: "d MMM 'à' HH:mm" }}</time>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty">
+          <span class="empty-arch" aria-hidden="true">
+            <svg viewBox="0 0 70 84"><path d="M6 84V42C6 37 2 34 2 28A33 24 0 0 1 68 28C68 34 64 37 64 42V84" /></svg>
+            <app-khatam />
+          </span>
+          <p class="muted">Ajoute des amis : leurs nouvelles pistes, prises et commentaires apparaîtront ici.</p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- Mes amis -->
+  <section class="block" aria-labelledby="friends-title">
+    <h2 id="friends-title">Mes amis <span class="count">{{ lists().friends.length }}</span></h2>
+    <ul class="people">
+      @for (person of lists().friends; track person.id) {
+        <li class="person">
+          <span class="avatar" aria-hidden="true">{{ initial(person.name) }}</span>
+          <span class="who">{{ person.name }}</span>
+          <button type="button" class="plain danger" (click)="remove(person, 'unfriend')" [disabled]="busyId() === person.id">Retirer</button>
+        </li>
+      } @empty {
+        <li class="none muted">Pas encore d'amis. Cherche un guitariste ci-dessus.</li>
+      }
+      @for (person of lists().outgoing; track person.id) {
+        <li class="person pending">
+          <span class="avatar" aria-hidden="true">{{ initial(person.name) }}</span>
+          <span class="who">{{ person.name }} <span class="muted">· invitation envoyée</span></span>
+          <button type="button" class="plain" (click)="remove(person, 'cancel')" [disabled]="busyId() === person.id">Annuler</button>
+        </li>
+      }
+    </ul>
+  </section>
+</div>
+
+<!-- Pistes partagées avec moi -->
+<section class="block" aria-labelledby="shared-title">
+  <h2 id="shared-title">Partagées avec moi</h2>
+  @if (shared().length) {
+    <ul class="grid">
+      @for (track of shared(); track track.id) {
+        <li class="tile" [class.playing]="currentTrack()?.id === track.id">
+          <button type="button" class="cover" appShine (click)="play(track)" [attr.aria-label]="(isPlaying(track.id) ? 'Mettre en pause ' : 'Lire ') + track.title">
+            <app-cover [seed]="track.id" [live]="currentTrack()?.id === track.id" />
+            <span class="cover-title" aria-hidden="true">{{ track.title }}</span>
+          </button>
+          <h3 class="tile-title">{{ track.title }}</h3>
+          <p class="tile-meta muted">{{ track.ownerName }} · {{ track.createdAt | date: 'd MMM' }}</p>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="muted">Quand un ami partage une piste privée avec toi, elle apparaît ici.</p>
+  }
+</section>
+
+@if (currentTrack()) {
+  <app-audio-player
+    [src]="audioUrl()"
+    [title]="currentTrack()?.title ?? ''"
+    [seed]="currentTrack()?.id ?? ''"
+    [loading]="audioLoading()"
+    [error]="audioError()"
+  />
+}

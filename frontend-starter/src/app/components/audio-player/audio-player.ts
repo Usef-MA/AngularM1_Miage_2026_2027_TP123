@@ -23,6 +23,9 @@ import { RecorderService } from '../../shared/services/recorder.service';
 import { TrackService } from '../../shared/services/track.service';
 import { Track } from '../../shared/models/track.model';
 import { AMP_MODELS, AmpModel, takeTitle } from '../../shared/utils/amp';
+import { SocialService } from '../../shared/services/social.service';
+import { AuthService } from '../../shared/services/auth.service';
+import { TrackComment } from '../../shared/models/social.model';
 
 export { formatTime } from './format-time';
 
@@ -90,6 +93,60 @@ export class AudioPlayerComponent implements OnDestroy {
   readonly recorder = inject(RecorderService);
   private readonly tracks = inject(TrackService);
 
+  // ---- Mission 9 : commentaires horodatés ----
+  private readonly social = inject(SocialService);
+  private readonly auth = inject(AuthService);
+  readonly commentsOpen = signal(false);
+  readonly comments = signal<TrackComment[]>([]);
+  readonly commentText = signal('');
+  /** Position notée quand on commence à écrire : le commentaire reste attaché à ce moment. */
+  readonly commentTime = signal(0);
+  readonly commentError = signal('');
+  readonly commentSending = signal(false);
+
+  isMine(comment: TrackComment): boolean {
+    return comment.authorId === this.auth.currentUser()?.id;
+  }
+
+  /** On note la position au moment où l'on commence à écrire. */
+  pinTime(): void {
+    if (!this.commentText()) this.commentTime.set(this.engine.currentTime());
+  }
+
+  addComment(): void {
+    const text = this.commentText().trim();
+    const seed = this.seed();
+    if (!text || !seed || this.commentSending()) return;
+    this.commentSending.set(true);
+    this.commentError.set('');
+    this.social.addComment(seed, Math.round(this.commentTime() * 10) / 10, text).subscribe({
+      next: (comment) => {
+        this.comments.update((list) => [...list, comment].sort((a, b) => a.time - b.time));
+        this.commentText.set('');
+        this.commentSending.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        console.error('[AudioPlayer] Commentaire refusé', error);
+        this.commentSending.set(false);
+        this.commentError.set(error.error?.message ?? "Le commentaire n'a pas pu être envoyé.");
+      },
+    });
+  }
+
+  deleteComment(comment: TrackComment): void {
+    this.social.deleteComment(comment.id).subscribe({
+      next: () => this.comments.update((list) => list.filter((c) => c.id !== comment.id)),
+      error: (error: HttpErrorResponse) => {
+        console.error('[AudioPlayer] Suppression du commentaire impossible', error);
+        this.commentError.set('Suppression impossible.');
+      },
+    });
+  }
+
+  text(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
   /** Mission 7 : une prise vient d'être envoyée (la page peut recharger sa liste). */
   readonly trackAdded = output<Track>();
 
@@ -130,13 +187,15 @@ export class AudioPlayerComponent implements OnDestroy {
   });
 
   /** Ouvre un panneau (Studio, Pratique ou Enregistrer) et ferme les autres. */
-  togglePanel(panel: 'studio' | 'practice' | 'record'): void {
+  togglePanel(panel: 'studio' | 'practice' | 'record' | 'comments'): void {
     const studio = panel === 'studio' && !this.studioOpen();
     const practice = panel === 'practice' && !this.practiceOpen();
     const record = panel === 'record' && !this.recordOpen();
+    const comments = panel === 'comments' && !this.commentsOpen();
     this.studioOpen.set(studio);
     this.practiceOpen.set(practice);
     this.recordOpen.set(record);
+    this.commentsOpen.set(comments);
   }
 
   // ---- Mission 7 : panneau « Enregistrer » ----
@@ -294,10 +353,24 @@ export class AudioPlayerComponent implements OnDestroy {
     // les valeurs ou la taille changent.
     afterRenderEffect(() => {
       this.layout();
-      this.drawWave(this.waveform(), this.progress() / 100, this.engine.loop(), this.engine.markA(), this.engine.duration());
+      this.drawWave(this.waveform(), this.progress() / 100, this.engine.loop(), this.engine.markA(), this.engine.duration(), this.comments());
     });
 
     this.colorScheme?.addEventListener('change', this.onSchemeChange);
+
+    // Mission 9 : commentaires de la piste en cours.
+    effect(() => {
+      const seed = this.seed();
+      this.comments.set([]);
+      this.commentError.set('');
+      if (!seed) return;
+      this.social.comments(seed).subscribe({
+        next: (comments) => {
+          if (this.seed() === seed) this.comments.set(comments);
+        },
+        error: (error: HttpErrorResponse) => console.warn('[AudioPlayer] Commentaires indisponibles', error),
+      });
+    });
 
     effect(() => {
       const live = this.recordOpen() && ['ready', 'recording'].includes(this.recorder.state());
@@ -367,7 +440,14 @@ export class AudioPlayerComponent implements OnDestroy {
    * Forme d'onde : barres verticales symétriques, la partie écoutée en couleur.
    * Mission 6 : la boucle A-B est surlignée, avec un trait à A et à B.
    */
-  private drawWave(waveform: number[] | null, played: number, loop: Loop | null, markA: number | null, duration: number): void {
+  private drawWave(
+    waveform: number[] | null,
+    played: number,
+    loop: Loop | null,
+    markA: number | null,
+    duration: number,
+    comments: TrackComment[] = [],
+  ): void {
     const canvas = prepare(this.waveCanvas()?.nativeElement);
     if (!canvas) return;
     const { context, width, height, ratio, color } = canvas;
@@ -399,6 +479,22 @@ export class AudioPlayerComponent implements OnDestroy {
       context.roundRect(i * step, (height - barHeight) / 2, barWidth, barHeight, barWidth / 2);
       context.fill();
     });
+
+    // Mission 9 : un petit losange en haut de la forme d'onde à chaque commentaire.
+    if (duration > 0) {
+      context.fillStyle = color('--terracotta') || accent;
+      const size = 3 * ratio;
+      for (const comment of comments) {
+        const x = (comment.time / duration) * width;
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x + size, size);
+        context.lineTo(x, 2 * size);
+        context.lineTo(x - size, size);
+        context.closePath();
+        context.fill();
+      }
+    }
   }
 
   /** Spectre : une barre par groupe de fréquences, des graves (gauche) aux aigus (droite). */

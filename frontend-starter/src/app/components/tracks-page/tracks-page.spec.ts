@@ -44,6 +44,7 @@ describe('TracksPageComponent — lecture', () => {
 
     http.expectNone('/api/tracks/t1/audio');
     expect(engine.toggle).toHaveBeenCalledTimes(1);
+    http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([])); // commentaires (Mission 9)
     http.verify();
   });
 
@@ -77,6 +78,7 @@ describe('TracksPageComponent — lecture', () => {
     expect(page.tracks()[0].isPublic).toBe(true);
     expect(fixture.nativeElement.querySelector('.badge')?.textContent).toContain('Publique');
     expect(fixture.nativeElement.querySelector('button.visibility').getAttribute('aria-pressed')).toBe('true');
+    http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([])); // commentaires (Mission 9)
     http.verify();
   });
 
@@ -92,6 +94,48 @@ describe('TracksPageComponent — lecture', () => {
 
     expect(page.tracks()[0].isPublic).toBeFalsy();
     expect(page.togglingId()).toBeUndefined();
+    http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([])); // commentaires (Mission 9)
+    http.verify();
+  });
+
+  // Mission 9 : partage avec des amis.
+  it('partage une piste avec un ami coché, puis affiche le badge « Partagée · 1 »', () => {
+    const fixture = TestBed.createComponent(TracksPageComponent);
+    const page = fixture.componentInstance;
+    http.expectOne((r) => r.url === '/api/tracks').flush({ items: [track], page: 1, limit: 5, total: 1, pages: 1 });
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('button.share') as HTMLButtonElement).click();
+    http.expectOne('/api/friends').flush({ friends: [{ id: 'u2', name: 'Karim', requestId: 'f1' }], incoming: [], outgoing: [] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.sheet')?.textContent).toContain('Karim');
+
+    (fixture.nativeElement.querySelector('.share-row input') as HTMLInputElement).click();
+    (fixture.nativeElement.querySelector('.sheet-actions button:last-child') as HTMLButtonElement).click();
+    const put = http.expectOne('/api/tracks/t1/shares');
+    expect(put.request.body).toEqual({ userIds: ['u2'] });
+    put.flush({ ...track, sharedWith: ['u2'] });
+    fixture.detectChanges();
+
+    expect(page.shareFor()).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('.badge.shared')?.textContent).toContain('Partagée · 1');
+    http.verify();
+  });
+
+  it('décocher le dernier ami arrête le partage (liste vide)', () => {
+    const fixture = TestBed.createComponent(TracksPageComponent);
+    http.expectOne((r) => r.url === '/api/tracks').flush({ items: [{ ...track, sharedWith: ['u2'] }], page: 1, limit: 5, total: 1, pages: 1 });
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('button.share') as HTMLButtonElement).click();
+    http.expectOne('/api/friends').flush({ friends: [{ id: 'u2', name: 'Karim', requestId: 'f1' }], incoming: [], outgoing: [] });
+    fixture.detectChanges();
+    const box = fixture.nativeElement.querySelector('.share-row input') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    box.click();
+    (fixture.nativeElement.querySelector('.sheet-actions button:last-child') as HTMLButtonElement).click();
+    const put = http.expectOne('/api/tracks/t1/shares');
+    expect(put.request.body).toEqual({ userIds: [] });
+    put.flush({ ...track, sharedWith: [] });
     http.verify();
   });
 });

@@ -12,6 +12,8 @@ export interface Track {
   isPublic?: boolean;
   /** Mission 7 : piste d'origine d'une prise enregistrée par-dessus (null sinon). */
   basedOn?: string | null;
+  /** Mission 9 : amis avec qui la piste est partagée (visible par le propriétaire seulement). */
+  sharedWith?: string[];
 }
 
 /** Piste publique renvoyée par GET /api/tracks/public : avec le nom du propriétaire. */

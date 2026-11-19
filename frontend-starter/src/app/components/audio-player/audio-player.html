@@ -138,6 +138,37 @@
     </section>
   }
 
+  <!-- Mission 9 : commentaires horodatés (« à 1:32 ton bend est faux »). -->
+  @if (commentsOpen()) {
+    <section id="comments" class="studio comments" aria-label="Commentaires">
+      <header class="studio-head">
+        <h2>Commentaires <span class="muted num">{{ comments().length }}</span></h2>
+      </header>
+      <ul class="comment-list">
+        @for (comment of comments(); track comment.id) {
+          <li class="comment">
+            <button type="button" class="at num" (click)="engine.seek(comment.time)" [attr.aria-label]="'Aller à ' + formatTime(comment.time)">{{ formatTime(comment.time) }}</button>
+            <p><strong>{{ comment.authorName }}</strong> {{ comment.text }}</p>
+            @if (isMine(comment)) {
+              <button type="button" class="plain remove" (click)="deleteComment(comment)" [attr.aria-label]="'Supprimer mon commentaire à ' + formatTime(comment.time)">Supprimer</button>
+            }
+          </li>
+        } @empty {
+          <li class="muted">Aucun commentaire. Mets en pause au bon moment et écris le tien.</li>
+        }
+      </ul>
+      <form class="comment-form" (submit)="$event.preventDefault(); addComment()">
+        <span class="at num" aria-hidden="true">{{ formatTime(commentText() ? commentTime() : engine.currentTime()) }}</span>
+        <label class="visually-hidden" for="comment-text">Commentaire à {{ formatTime(commentTime()) }}</label>
+        <input id="comment-text" [value]="commentText()" (focus)="pinTime()" (input)="commentText.set(text($event))" maxlength="500" placeholder="Ton bend est un peu bas ici…" autocomplete="off" />
+        <button type="submit" [disabled]="!commentText().trim() || commentSending() || !seed()">Envoyer</button>
+      </form>
+      @if (commentError()) {
+        <p class="error" role="alert">{{ commentError() }}</p>
+      }
+    </section>
+  }
+
   <!-- Mission 7 : enregistrer sa prise par-dessus la piste, à travers un ampli virtuel. -->
   @if (recordOpen()) {
     <section id="record" class="studio record" aria-label="Enregistrer une prise">
@@ -307,6 +338,23 @@
     </label>
 
     <div class="tools">
+    <!-- Mission 9 : commentaires horodatés. -->
+    <button
+      type="button"
+      class="tool comments-toggle"
+      [class.on]="commentsOpen()"
+      (click)="togglePanel('comments')"
+      [disabled]="!seed()"
+      [attr.aria-expanded]="commentsOpen()"
+      aria-controls="comments"
+      [attr.aria-label]="'Commentaires (' + comments().length + ')'"
+      title="Commentaires"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+      @if (comments().length) {
+        <span class="bubble num">{{ comments().length }}</span>
+      }
+    </button>
     <!-- Mission 7 : jouer par-dessus et enregistrer sa prise. -->
     <button
       type="button"

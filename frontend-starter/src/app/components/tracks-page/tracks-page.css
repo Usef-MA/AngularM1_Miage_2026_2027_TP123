@@ -40,7 +40,7 @@
 /* Liste des pistes : mêmes colonnes pour l'en-tête et les lignes. */
 .list-head, .track {
   display: grid;
-  grid-template-columns: 2rem 40px minmax(0, 1fr) 4.5rem 5.5rem 5.5rem 7.5rem;
+  grid-template-columns: 2rem 40px minmax(0, 1fr) 4.5rem 5.5rem 5.5rem 9.6rem;
   align-items: center;
   gap: 0.9rem;
   padding: 0 0.6rem;
@@ -99,6 +99,36 @@ button.play { color: var(--accent); }
 button.play svg { fill: currentColor; stroke: none; }
 button.delete:hover:not(:disabled) { color: var(--danger); }
 button.visibility.is-public { color: var(--accent); }
+button.share.is-shared { color: var(--accent); }
+button.share:hover:not(:disabled) { color: var(--accent); }
+.badge.shared { color: var(--majorelle); background: color-mix(in srgb, var(--majorelle) 12%, transparent); }
+.badge.take { color: var(--terracotta); background: color-mix(in srgb, var(--terracotta) 12%, transparent); }
+
+/* Mission 9 : fenêtre de partage (feuille centrée, comme sur macOS). */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: #00000059; animation: fade 0.2s var(--ease); }
+.sheet {
+  position: fixed;
+  z-index: 41;
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  overflow: auto;
+  padding: 1.4rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 60px #00000059;
+  transform: translate(-50%, -50%);
+  animation: fade 0.2s var(--ease);
+}
+@keyframes fade { from { opacity: 0; } }
+.sheet h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
+.sheet > .muted { font-size: 0.85rem; margin-bottom: 1rem; }
+.share-list { display: grid; gap: 2px; margin: 0 0 1.2rem; padding: 0; list-style: none; }
+.share-row { display: flex; flex-direction: row; align-items: center; gap: 0.7rem; margin: 0; padding: 0.55rem 0.6rem; font-size: 0.95rem; color: var(--text); border-radius: var(--radius-sm); cursor: pointer; }
+.share-row:hover { background: var(--hover); }
+.share-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+.sheet-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 button.visibility:hover:not(:disabled) { color: var(--accent); }
 /* Le bouton supprimer reste discret tant qu'on ne survole pas la ligne. */
 .track:not(:hover) button.delete:not(:focus-visible) { opacity: 0; }

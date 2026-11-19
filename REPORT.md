@@ -82,7 +82,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité, entraîneur de vitesse | ✅ terminée |
 | M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (Clean / Crunch / Disto) | ✅ terminée |
 | M8 | Écran « En lecture » plein écran à la lumière de lanterne (fait avant M6 à ma demande) | ✅ terminée |
-| M9 | Social : amis, partage privé, fil d'activité, commentaires horodatés | à faire |
+| M9 | Social : amis, partage privé (avec arrêt), fil d'activité, commentaires horodatés | ✅ terminée |
 | M10 | *(bonus)* Accordeur au micro, métronome | à faire |
 
 **Nouvelle direction après la Mission 5.** Le style « à la Apple Music » est gardé, mais l'application devient **le studio de répétition du guitariste** : on n'y écoute plus seulement des pistes, on y **travaille** (boucle, vitesse), on **joue par-dessus** (enregistrement, ampli) et on **partage ses prises** (Découvrir, amis). La partie réseau social, d'abord écartée, est réintégrée (M9).
@@ -601,4 +601,92 @@ La direction **zellige** a été retenue. Les trois nouveaux logos proposés ont
 | | Modèle | `basedOn` null par défaut, référence `Track` | ✅ conforme |
 
 **Résultats** : `ng test` → 119 tests sur 119 réussis (102 précédents + 17 nouveaux). `npm test` (backend) → 25 sur 25. `ng build` → OK.
+
+---
+
+## Mission 9 — Social : amis, partage privé, activité, commentaires horodatés
+
+**Objectif** : la partie « réseau social » demandée par le sujet. Un fichier privé peut être partagé avec des **amis** ; on invite, on ajoute et on retire des amis ; on voit leur **activité** ; on peut **arrêter un partage**. En plus, pensé pour des guitaristes : des **commentaires placés à un moment précis de la piste**.
+
+**Ce qui a été fait — API** (`backend/src/social.js`, deux nouveaux modèles `Friendship` et `Comment`, `Track.sharedWith`) :
+- **Amis** :
+  - recherche par nom (l'email n'est jamais renvoyé) ;
+  - invitation ; si l'autre m'avait déjà invité, l'invitation croisée vaut acceptation ;
+  - acceptation, refus, annulation ;
+  - retrait d'un ami, qui **arrête automatiquement les partages dans les deux sens**.
+- **Partage privé** : `PUT /tracks/:id/shares` remplace la liste des amis destinataires (amis uniquement). Décocher un ami arrête le partage avec lui ; une liste vide arrête tout. `GET /tracks/shared` liste « Partagées avec moi », sans révéler les autres destinataires.
+- **Règle d'accès unique** `accessFilter()` : le propriétaire, tout le monde si la piste est publique, ou un ami avec qui elle est partagée. Elle sert à l'audio, aux commentaires et au `basedOn` des prises.
+- **Commentaires horodatés** : position en secondes et texte de 1 à 500 caractères, triés par position. Ils sont supprimables par leur auteur ou par le propriétaire de la piste.
+- **Fil d'activité** `GET /feed`, du plus récent au plus ancien :
+  - les nouvelles pistes de mes amis que je peux voir (publiques ou partagées avec moi) ;
+  - leurs prises enregistrées par-dessus une piste ;
+  - leurs commentaires sur mes pistes.
+- `API_CONTRACT.md` documente les 11 routes, avec leurs erreurs.
+
+**Ce qui a été fait — Angular**
+- **Page « Amis »** (nouveau lien dans la barre latérale) :
+  - recherche pendant la frappe, avec un bouton adapté à chaque cas : Inviter, Accepter, « Invitation envoyée » ou « Ami » ;
+  - demandes reçues, avec Accepter et Refuser ;
+  - **fil d'activité**, avec la pochette vivante de chaque piste (cliquer l'écoute) ;
+  - **Mes amis** avec « Retirer » (une confirmation rappelle que les partages seront arrêtés), et les invitations envoyées avec « Annuler » ;
+  - **Partagées avec moi**, en grille de pochettes zellige ;
+  - les avatars sont l'initiale dans un petit arc marocain, comme sur le profil.
+- **Partage depuis « Mes pistes »** : un bouton par piste ouvre une fenêtre avec mes amis à cocher. La ligne affiche une étiquette bleu Majorelle « Partagée · 2 », et une étiquette terracotta « Prise » pour les prises de la Mission 7.
+- **Commentaires dans le lecteur** :
+  - bouton bulle avec le nombre de commentaires ;
+  - **un petit losange terracotta sur la forme d'onde** à chaque commentaire ;
+  - un panneau liste les commentaires ; cliquer sur l'heure (« 1:32 ») amène la lecture à ce moment ;
+  - on écrit le sien : la position est **notée au moment où l'on clique dans le champ**, et la musique peut continuer pendant qu'on écrit ;
+  - « Supprimer » n'apparaît que sur ses propres commentaires.
+
+**Bugs trouvés par les tests et corrigés**
+- La position d'un commentaire était recalculée au premier caractère tapé, au lieu de garder celle notée en cliquant dans le champ.
+- Les résultats de recherche d'amis ne s'affichaient pas. Le gabarit lisait `search.value`, qui n'est pas un signal : en mode zoneless, Angular ne savait pas qu'il fallait réafficher. Le texte recherché est désormais un signal `query`.
+
+**Limite connue** : la logique de lecture est désormais présente dans trois pages (Mes pistes, Découvrir, Amis). Elle pourrait être regroupée dans un service de lecture global.
+
+**Tests ajoutés — backend** (`backend/test/social.test.js`, Mongoose simulé)
+
+| Groupe | Test | Attendu | Observé |
+|---|---|---|---|
+| Fonctions pures | `accessFilter`, `pairFilter` | propriétaire / publique / partagée ; relation dans les deux sens | ✅ conforme |
+| | `validCommentText`, `validCommentTime` | texte nettoyé, 1 à 500 caractères ; position ≥ 0 et numérique | ✅ conforme |
+| Amis | Recherche | 400 sous 2 caractères ; état « incoming » ; jamais d'email | ✅ conforme |
+| | Inviter | soi-même 400, inconnu 404, déjà amis 409, déjà invité 409 | ✅ conforme |
+| | Invitation croisée | acceptée (200) | ✅ conforme |
+| | Nouvelle invitation | 201, demande de moi vers lui | ✅ conforme |
+| | Accepter | seulement une demande reçue en attente | ✅ conforme |
+| | Retirer un ami | 204, partages retirés dans les deux sens | ✅ conforme |
+| | Refuser / rien à supprimer | 204 sans toucher aux pistes / 404 | ✅ conforme |
+| Partage | Liste invalide / non-ami | 400, aucune écriture | ✅ conforme |
+| | Partager avec un ami, puis `[]` | doublons retirés ; partage arrêté | ✅ conforme |
+| | Partagées avec moi | filtre `sharedWith`, autres destinataires masqués | ✅ conforme |
+| Commentaires | Invalides | 400 | ✅ conforme |
+| | Piste inaccessible | 404 en lecture et en ajout | ✅ conforme |
+| | Ajout | 201, texte nettoyé, auteur et position | ✅ conforme |
+| | Lecture | triés par position | ✅ conforme |
+| | Suppression | refusée à un tiers (404), permise à l'auteur (204) | ✅ conforme |
+| Activité | Sans amis | `[]` | ✅ conforme |
+| | Avec un ami | commentaire, prise et piste, du plus récent au plus ancien | ✅ conforme |
+
+Deux tests existants ont été mis à jour : le filtre d'accès de l'audio et du `basedOn` inclut désormais `sharedWith`.
+
+**Tests ajoutés — Angular**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `social.service.spec.ts` | Routes | recherche nettoyée ; invite / accept / remove ; PUT des partages (`[]`) ; commentaires (position + texte) ; feed et shared paginé | ✅ conforme |
+| `friends-page.spec.ts` | Ouverture | demandes reçues, amis, fil vide accueillant | ✅ conforme |
+| | Recherche + Inviter | une requête après 300 ms ; POST `{ userId }` ; état « Invitation envoyée » | ✅ conforme |
+| | Accepter / Retirer | bonnes routes ; confirmation avant de retirer | ✅ conforme |
+| | Fil | phrase adaptée à chaque type (prise, partage, publication, commentaire « à 1:32 ») | ✅ conforme |
+| | Partagées avec moi | clic → audio chargé, lecteur affiché | ✅ conforme |
+| `tracks-page.spec.ts` | Partager | ami coché → PUT `['u2']`, badge « Partagée · 1 » | ✅ conforme |
+| | Arrêter | ami décoché → PUT `[]` | ✅ conforme |
+| `audio-player.spec.ts` | Chargement | commentaires de la piste, bulle « 2 » | ✅ conforme |
+| | Heure cliquée | `engine.seek(92)` | ✅ conforme |
+| | Écrire pendant la lecture | position notée au clic dans le champ (30 s), pas au moment de l'envoi (45 s) ; liste retriée | ✅ conforme |
+| | Supprimer | seulement sur mon commentaire | ✅ conforme |
+
+**Résultats** : `ng test` → 136 tests sur 136 réussis (119 précédents + 17 nouveaux). Backend `npm test` → 48 sur 48. `ng build` → OK, sans avertissement.
 
