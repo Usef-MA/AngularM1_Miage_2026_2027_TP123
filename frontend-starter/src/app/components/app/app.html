@@ -5,6 +5,8 @@
 @if (auth.token()) {
   <div class="shell">
     <aside class="sidebar">
+      <!-- Étoile de zellige en filigrane, à peine visible. -->
+      <app-khatam class="watermark" />
       <a class="brand" routerLink="/tracks" aria-label="Guitar Practice Cloud, accueil">
         <span class="app-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24">
@@ -38,6 +40,7 @@
     </aside>
 
     <main class="content">
+      <app-khatam class="watermark" />
       <router-outlet />
     </main>
   </div>

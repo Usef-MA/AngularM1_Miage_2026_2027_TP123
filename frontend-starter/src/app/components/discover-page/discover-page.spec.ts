@@ -65,8 +65,8 @@ describe('DiscoverPageComponent', () => {
     expect(el.querySelector('h2')?.textContent).toContain('Récemment ajoutées');
     expect(el.querySelectorAll('.tile').length).toBe(2);
     expect(el.querySelector('.tile-meta')?.textContent).toContain('Jimi');
-    // Chaque pochette a son dégradé généré.
-    expect((el.querySelector('.cover') as HTMLElement).style.background).toContain('gradient');
+    // Chaque pochette est un carreau zellige dessiné à partir de l'identifiant.
+    expect(el.querySelector('.cover app-cover canvas')).not.toBeNull();
   });
 
   it('affiche « Vous » sur mes propres pistes', () => {

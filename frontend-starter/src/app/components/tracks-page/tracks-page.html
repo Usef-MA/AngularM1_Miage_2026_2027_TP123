@@ -62,7 +62,7 @@
 </div>
 
 @if (loading()) {
-  <p class="status" aria-live="polite">Chargement…</p>
+  <app-loader label="Chargement de vos pistes…" />
 } @else {
   <ol class="track-list">
     @for (track of tracks(); track track.id; let i = $index) {
@@ -76,10 +76,8 @@
           }
         </span>
 
-        <!-- Pochette générée à partir de l'identifiant de la piste. -->
-        <span class="art generated" aria-hidden="true" [style.background]="cover(track)">
-          <svg viewBox="0 0 24 24"><path d="M19 3v11.5a2.5 2.5 0 1 1-2-2.45V7.1l-7 1.4v8a2.5 2.5 0 1 1-2-2.45V5.5z" /></svg>
-        </span>
+        <!-- Pochette zellige générée à partir de l'identifiant de la piste. -->
+        <app-cover class="art" [seed]="track.id" [scrim]="false" />
 
         <div class="track-info">
           <h3>
@@ -147,6 +145,10 @@
       </li>
     } @empty {
       <li class="empty">
+        <span class="empty-arch" aria-hidden="true">
+          <svg viewBox="0 0 70 84"><path d="M6 84V42C6 37 2 34 2 28A33 24 0 0 1 68 28C68 34 64 37 64 42V84" /></svg>
+          <app-khatam />
+        </span>
         <p class="empty-title">Aucune piste</p>
         <p class="muted">Importez votre premier backing track ci-dessus.</p>
       </li>

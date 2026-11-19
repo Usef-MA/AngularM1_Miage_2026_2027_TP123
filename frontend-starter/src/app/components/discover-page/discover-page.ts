@@ -8,8 +8,10 @@ import { PublicTrack } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { coverFor } from '../../shared/utils/cover-art';
 import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { CoverComponent } from '../cover/cover';
+import { KhatamComponent } from '../khatam/khatam';
+import { LoaderComponent } from '../loader/loader';
 
 /** Délai entre la dernière touche tapée et la requête de recherche. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -22,7 +24,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
  * la page suivante à la suite.
  */
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent],
+  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent, CoverComponent, KhatamComponent, LoaderComponent],
   templateUrl: './discover-page.html',
   styleUrl: './discover-page.css',
 })
@@ -98,10 +100,6 @@ export class DiscoverPageComponent implements OnDestroy {
 
   clear(): void {
     this.search.setValue('');
-  }
-
-  cover(track: PublicTrack): string {
-    return coverFor(track.id).background;
   }
 
   /** « Vous » pour mes propres pistes, sinon le nom du propriétaire. */

@@ -11,7 +11,14 @@
   padding: 1.4rem 0.75rem 1rem;
   background: var(--sidebar);
   border-right: 1px solid var(--separator);
+  isolation: isolate;
+  overflow: hidden;
 }
+
+/* Étoile de zellige en filigrane (3 à 7 % d'opacité) : on la voit si on la cherche. */
+.watermark { position: absolute; z-index: -1; color: var(--accent); pointer-events: none; }
+.sidebar .watermark { right: -70px; bottom: -70px; width: 230px; height: 230px; opacity: 0.07; }
+.content .watermark { position: absolute; top: -130px; right: -110px; width: 340px; height: 340px; opacity: 0.045; }
 
 .brand {
   display: flex;
@@ -53,6 +60,9 @@ nav svg { width: 18px; height: 18px; fill: none; stroke: var(--accent); stroke-w
 .logout { margin-top: auto; justify-content: flex-start; padding: 0.45rem 0.6rem; font-weight: 500; }
 
 .content {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
   min-height: 100vh;
   margin-left: var(--sidebar-w);
   padding: 2.6rem clamp(1.2rem, 4vw, 3rem) 8rem;
@@ -85,4 +95,5 @@ nav svg { width: 18px; height: 18px; fill: none; stroke: var(--accent); stroke-w
   .section { display: none; }
   .logout { margin: 0 0 0 auto; }
   .content { margin-left: 0; padding-top: 1.6rem; }
+  .watermark { display: none; }
 }

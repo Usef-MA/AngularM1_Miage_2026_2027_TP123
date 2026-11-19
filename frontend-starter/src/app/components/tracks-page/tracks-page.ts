@@ -7,8 +7,10 @@ import { finalize } from 'rxjs';
 import { Track } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { coverFor } from '../../shared/utils/cover-art';
 import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { CoverComponent } from '../cover/cover';
+import { KhatamComponent } from '../khatam/khatam';
+import { LoaderComponent } from '../loader/loader';
 
 /** Mêmes règles que le backend (app.js : `allowed` et `MAX_FILE_SIZE`). */
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -25,7 +27,7 @@ const FORMATS: Record<string, string> = {
 };
 
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent],
+  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent, CoverComponent, KhatamComponent, LoaderComponent],
   templateUrl: './tracks-page.html',
   styleUrl: './tracks-page.css',
 })
@@ -261,10 +263,6 @@ export class TracksPageComponent implements OnDestroy {
           this.notify(error.error?.message ?? `Impossible de modifier « ${track.title} ».`);
         },
       });
-  }
-
-  cover(track: Track): string {
-    return coverFor(track.id).background;
   }
 
   format(mimeType: string): string {

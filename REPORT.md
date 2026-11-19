@@ -77,6 +77,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M3 | Visualisations : forme d'onde cliquable, vu-mètres, spectre | ✅ terminée |
 | M4 | Backend : visibilité des pistes + recherche des pistes publiques | ✅ terminée |
 | M5 | Page « Découvrir » + interrupteur public / privé + pochettes générées | ✅ terminée |
+| M5 bis | Identité marocaine « Zellige » : pochettes en carreaux, filigrane, chargement, arc, préréglages Gnaoua / Chaâbi | ✅ terminée |
 | M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité | à faire |
 | M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (effets) | à faire |
 | M8 | Écran « En lecture » plein écran avec visualisation WebGL | à faire |
@@ -329,4 +330,62 @@ Chaque mission ajoute ses tests unitaires et complète ce rapport.
 | | Erreur 500 | la piste reste privée, interrupteur réactivé | ✅ conforme |
 
 **Résultats** : `ng test` → 46 tests sur 46 réussis (30 précédents + 16 nouveaux). `ng build` → OK. Backend : `npm test` → 20 sur 20.
+
+---
+
+## Mission 5 bis — Identité marocaine « Zellige »
+
+**Pourquoi** : l'interface à la Apple Music était propre mais trop générique. L'idée est d'y glisser mes origines marocaines **dans les détails**, sans toucher à la structure, à la police ni à la fluidité.
+
+**Démarche** : avant de modifier l'application, plusieurs directions ont été montrées sur une page d'aperçu :
+- zellige ;
+- dunes du Sahara dessinées à partir de la forme d'onde ;
+- tapis berbère Beni Ouarain ;
+- tons sable « tadelakt » et lanterne.
+
+La direction **zellige** a été retenue. Les trois nouveaux logos proposés ont été refusés : le logo d'origine (médiator et égaliseur) est conservé.
+
+**Ce qui a été fait**
+
+- **Pochettes en carreaux de zellige** (remplacent les dégradés de la Mission 5). Chaque piste a son carreau, calculé à partir de son identifiant :
+  - une palette parmi 8, construites sur 6 couleurs marocaines : vert de Fès, bleu Majorelle, terre de Marrakech, safran, chaux, nuit ;
+  - un motif parmi 3 : étoiles et croix, rosace, khatam (étoile à 8 branches) ;
+  - 2 à 4 carreaux par côté, parfois inclinés de 22,5° ;
+  - des joints entre les pièces et un reflet d'émail.
+
+  Toujours le même carreau pour la même piste, sans stocker d'image. On les voit dans « Mes pistes » (petites, sans ombre) et dans « Découvrir » (grandes, avec une ombre en bas pour la lisibilité du titre).
+- **Étoile de zellige en filigrane** (3 à 7 % d'opacité) en bas de la barre latérale et en haut à droite des pages ; masquée sur mobile.
+- **Chargement** : une étoile qui tourne (`app-loader`) à la place du texte « Chargement… ». Le texte reste annoncé aux lecteurs d'écran (`role="status"`).
+- **Listes vides** : une porte en arc marocain avec une étoile.
+- **Avatar du profil** dans un **arc outrepassé** (« fer à cheval »), aux couleurs de l'app, à la place du cercle gris.
+- **Préréglages d'égaliseur** « **Gnaoua** » (graves en avant, pour le guembri) et « **Chaâbi** » (médiums et aigus, pour le violon et le banjo).
+- Le vert de l'app est rebaptisé « vert de Fès » (il était déjà très proche de celui des zelliges) ; la palette marocaine est déclarée en variables CSS dans `styles.css`.
+
+**Choix techniques**
+
+- **Fonctions pures** dans `shared/utils/cover-art.ts` : `hashString` (FNV-1a), `seededRandom` (mulberry32, hasard reproductible), `zelligeFor(seed)` (choix du carreau), `starPoints` (sommets d'une étoile à 8 branches), puis `drawZellige(ctx, size, spec, scrim)` qui dessine dans un canvas 2D.
+- **Composant `app-cover`** : il prend la taille que lui donne le CSS et dessine à la résolution réelle de l'écran (net sur Retina). Il redessine quand la piste change ou quand sa taille change (`ResizeObserver`, par exemple quand la grille change de nombre de colonnes).
+- **Composant `app-khatam`** : l'étoile en SVG, couleur du texte (`currentColor`) ; réutilisé par le filigrane, le chargement et les listes vides.
+- Le filigrane est derrière le contenu grâce à `isolation: isolate` et `z-index: -1` ; `overflow-x: clip` évite un défilement horizontal.
+- L'arc de l'avatar est un `clip-path: path(...)` : aucune image.
+
+**Tests ajoutés ou modifiés**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `cover-art.spec.ts` | `hashString` | stable, textes proches → valeurs différentes | ✅ conforme |
+| | `seededRandom` | même graine → même suite, valeurs dans [0, 1[ | ✅ conforme |
+| | `zelligeFor` même identifiant | même carreau | ✅ conforme |
+| | `zelligeFor` sur 100 pistes | palette, motif, nombre de carreaux et inclinaison toujours dans les choix prévus | ✅ conforme |
+| | Variété sur 60 pistes | au moins 6 palettes et les 3 motifs utilisés | ✅ conforme |
+| | `starPoints` | 16 sommets, alternance rayon extérieur / intérieur | ✅ conforme |
+| | `drawZellige` | fond à la couleur de la palette, puis plus de 10 pièces remplies | ✅ conforme |
+| | Ombre du bas | dessinée seulement si demandée | ✅ conforme |
+| `cover.spec.ts` | Rendu | canvas présent, fond à la couleur de la palette de la piste | ✅ conforme |
+| | Sans ombre | un rectangle de moins | ✅ conforme |
+| | Pas de contexte 2D | aucune erreur | ✅ conforme |
+| `loader.spec.ts` | Rendu | `role="status"`, étoile SVG, texte annoncé | ✅ conforme |
+| `discover-page.spec.ts` | Ouverture (modifié) | chaque pochette contient un carreau zellige | ✅ conforme |
+
+**Résultats** : `ng test` → 54 tests sur 54 réussis. `ng build` → OK.
 

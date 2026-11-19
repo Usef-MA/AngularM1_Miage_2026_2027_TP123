@@ -29,6 +29,9 @@ export const PRESETS: { label: string; eq: EqSettings }[] = [
   { label: 'Jouer par-dessus', eq: { bass: 2, mid: -8, treble: 0 } },
   { label: 'Guitare en avant', eq: { bass: -2, mid: 5, treble: 2 } },
   { label: 'Plus de basse', eq: { bass: 6, mid: 0, treble: -1 } },
+  // Touches marocaines : les graves du guembri (gnaoua), les médiums du violon et du banjo (chaâbi).
+  { label: 'Gnaoua', eq: { bass: 7, mid: -2, treble: 1 } },
+  { label: 'Chaâbi', eq: { bass: -1, mid: 5, treble: 3 } },
 ];
 
 /** Nombre de barres de la forme d'onde et du spectre. */

@@ -68,10 +68,12 @@
 .cover:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 2px 4px #0000001a, 0 14px 32px #00000033; }
 .cover:active:not(:disabled) { transform: scale(0.98); }
 .cover:disabled { opacity: 1; }
+.cover app-cover { position: absolute; inset: 0; }
 
 /* Le titre écrit en grand sur la pochette, comme une vraie jaquette. */
 .cover-title {
   position: absolute;
+  z-index: 1;
   inset: auto 0.8rem 0.75rem;
   display: -webkit-box;
   overflow: hidden;
@@ -90,6 +92,7 @@
 /* Bouton lecture : apparaît au survol, reste visible pour la piste en cours. */
 .cover-play {
   position: absolute;
+  z-index: 1;
   top: 0.6rem;
   right: 0.6rem;
   display: grid;

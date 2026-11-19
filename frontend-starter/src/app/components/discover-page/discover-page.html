@@ -33,11 +33,11 @@
         <button
           type="button"
           class="cover"
-          [style.background]="cover(track)"
           (click)="play(track)"
           [disabled]="audioLoading() && currentTrack()?.id !== track.id"
           [attr.aria-label]="(isPlaying(track) ? 'Mettre en pause ' : 'Lire ') + track.title"
         >
+          <app-cover [seed]="track.id" />
           <span class="cover-title" aria-hidden="true">{{ track.title }}</span>
           <span class="cover-play" aria-hidden="true">
             @if (isPlaying(track)) {
@@ -56,9 +56,13 @@
   </ul>
 
   @if (loading()) {
-    <p class="status" aria-live="polite">Chargement…</p>
+    <app-loader label="Chargement des pistes publiques…" />
   } @else if (tracks().length === 0 && !error()) {
     <div class="empty">
+      <span class="empty-arch" aria-hidden="true">
+        <svg viewBox="0 0 70 84"><path d="M6 84V42C6 37 2 34 2 28A33 24 0 0 1 68 28C68 34 64 37 64 42V84" /></svg>
+        <app-khatam />
+      </span>
       @if (query()) {
         <p class="empty-title">Aucun résultat</p>
         <p class="muted">Aucune piste publique ne contient « {{ query() }} ».</p>

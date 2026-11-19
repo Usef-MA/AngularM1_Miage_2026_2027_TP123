@@ -71,8 +71,6 @@
 .bars.paused i { animation-play-state: paused; }
 
 .track .art { width: 40px; height: 40px; }
-/* Pochette générée : la note blanche reste discrète sur le dégradé. */
-.art.generated svg { fill: #ffffffd9; filter: drop-shadow(0 1px 2px #00000033); }
 
 /* Petite étiquette « Publique » à côté du titre. */
 .badge {

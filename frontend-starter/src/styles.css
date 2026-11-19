@@ -7,7 +7,8 @@
    système, beaucoup d'espace, peu de bordures, une seule couleur
    d'accent et un thème clair ou sombre selon le réglage du système.
    L'accent est un vert d'eau inspiré du « Surf Green », une teinte
-   classique des guitares électriques des années 60.
+   classique des guitares électriques des années 60… et des zelliges de
+   Fès : depuis l'identité marocaine, c'est le « vert de Fès ».
    Toutes les couleurs passent par ces variables : on ne met jamais
    de couleur en dur dans les composants.
    ------------------------------------------------------------------ */
@@ -39,6 +40,15 @@
   --shadow: 0 1px 2px #0000000d, 0 8px 24px #0000000f;
   --art: linear-gradient(145deg, #e5e5ea, #c7c7cc);
   --art-icon: #ffffff;
+
+  /* Palette marocaine (pochettes zellige, détails). Les pochettes la lisent
+     dans shared/utils/cover-art.ts ; l'interface reste blanche / grise / noire. */
+  --fes: #0b7d6e;
+  --majorelle: #2446c8;
+  --terracotta: #c4572e;
+  --safran: #e0a030;
+  --craie: #f4ede1;
+  --nuit: #14213d;
 
   --radius: 12px;
   --radius-sm: 8px;
@@ -166,6 +176,11 @@ button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke
   border-radius: 6px;
 }
 .art svg { width: 50%; height: 50%; fill: var(--art-icon); }
+
+/* Liste vide : une porte en arc marocain avec une étoile de zellige. */
+.empty-arch { position: relative; display: block; width: 70px; height: 84px; margin: 0 auto 1rem; color: var(--accent); }
+.empty-arch svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.empty-arch app-khatam { position: absolute; left: 21px; top: 30px; width: 28px; height: 28px; }
 
 /* Pages Connexion / Inscription : une carte centrée, sobre. */
 .auth { display: grid; justify-items: center; text-align: center; }
