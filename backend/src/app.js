@@ -45,7 +45,24 @@ const allowed = new Set([
   "audio/ogg",
   "audio/mp4",
   "audio/x-m4a",
+  // Mission 7 : Chrome enregistre les prises du micro en WebM (codec Opus).
+  "audio/webm",
 ]);
+
+/**
+ * Supprime un fichier reçu par Multer quand la requête est refusée après
+ * l'upload (validation, base de données). L'échec est journalisé, jamais ignoré.
+ */
+async function removeUpload(file) {
+  if (!file) return;
+  const uploadedPath = path.join(UPLOADS, file.filename);
+  try {
+    await fsPromises.unlink(uploadedPath);
+    console.log(`[tracks] Fichier temporaire supprimé : ${uploadedPath}`);
+  } catch (cleanupError) {
+    console.error(`[tracks] Impossible de supprimer le fichier temporaire ${uploadedPath}`, cleanupError);
+  }
+}
 
 /**
  * Crée un jeton JWT contenant uniquement l'identité nécessaire à l'API.
@@ -115,7 +132,8 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (_request, file, callback) => {
     // Seuls les types MIME audio demandés dans le sujet sont acceptés.
-    if (allowed.has(file.mimetype)) {
+    // Les paramètres éventuels (« audio/webm;codecs=opus ») sont ignorés.
+    if (allowed.has(file.mimetype.split(";")[0].trim())) {
       console.log(`[multer] Type accepté : ${file.mimetype}`);
       return callback(null, true);
     }
@@ -309,6 +327,7 @@ export function createApp() {
         _id: undefined,
         // Les pistes créées avant le mini-projet n'ont pas ce champ : privées.
         isPublic: track.isPublic === true,
+        basedOn: track.basedOn ? String(track.basedOn) : null,
       }));
 
       console.log(`[tracks] ${publicItems.length} piste(s) envoyée(s) sur ${total}`);
@@ -364,6 +383,7 @@ export function createApp() {
         ownerId: String(track.ownerId?._id ?? ""),
         ownerName: track.ownerId?.name ?? "Utilisateur inconnu",
         isPublic: true,
+        basedOn: track.basedOn ? String(track.basedOn) : null,
       }));
 
       console.log(`[discover] ${publicItems.length} piste(s) publique(s) sur ${total}`);
@@ -436,12 +456,30 @@ export function createApp() {
           return res.status(400).json({ message: "Fichier audio requis" });
         }
 
+        // Mission 7 : lien facultatif vers la piste d'origine d'une prise.
+        // Elle doit exister et être accessible (à moi, ou publique).
+        const basedOn = req.body.basedOn || null;
+        if (basedOn) {
+          const accessible =
+            mongoose.isValidObjectId(basedOn) &&
+            (await Track.exists({
+              _id: basedOn,
+              $or: [{ ownerId: req.auth.sub }, { isPublic: true }],
+            }));
+          if (!accessible) {
+            console.warn(`[tracks] Piste d'origine refusée : ${basedOn}`);
+            await removeUpload(req.file);
+            return res.status(400).json({ message: "Piste d'origine inconnue" });
+          }
+        }
+
         const track = await Track.create({
           ownerId: req.auth.sub,
+          basedOn,
           title: req.body.title || req.file.originalname,
           originalName: req.file.originalname,
           storedName: req.file.filename,
-          mimeType: req.file.mimetype,
+          mimeType: req.file.mimetype.split(";")[0].trim(),
           size: req.file.size,
         });
 
@@ -452,18 +490,7 @@ export function createApp() {
 
         // Si MongoDB échoue après l'écriture sur disque, on tente de nettoyer
         // le fichier orphelin. L'erreur de nettoyage est elle aussi loguée.
-        if (req.file) {
-          const uploadedPath = path.join(UPLOADS, req.file.filename);
-          try {
-            await fsPromises.unlink(uploadedPath);
-            console.log(`[tracks] Fichier temporaire supprimé : ${uploadedPath}`);
-          } catch (cleanupError) {
-            console.error(
-              `[tracks] Impossible de supprimer le fichier temporaire ${uploadedPath}`,
-              cleanupError,
-            );
-          }
-        }
+        await removeUpload(req.file);
         next(error);
       }
     },

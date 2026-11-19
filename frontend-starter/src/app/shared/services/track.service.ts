@@ -29,10 +29,12 @@ export class TrackService {
     return this.http.patch<Track>(`/api/tracks/${id}/visibility`, { isPublic });
   }
 
-  upload(file: File, title: string) {
+  /** `basedOn` (Mission 7) : piste par-dessus laquelle une prise a été enregistrée. */
+  upload(file: File, title: string, basedOn?: string) {
     const body = new FormData();
     body.append('audio', file);
     body.append('title', title);
+    if (basedOn) body.append('basedOn', basedOn);
     // observe: 'events' : on reçoit chaque étape (progression, réponse) et pas seulement la piste finale.
     return this.http.post<Track>('/api/tracks', body, {
       reportProgress: true,

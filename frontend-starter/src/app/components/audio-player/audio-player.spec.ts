@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { RecorderService } from '../../shared/services/recorder.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { zelligeFor } from '../../shared/utils/cover-art';
 import { AudioPlayerComponent, formatTime, PRESETS } from './audio-player';
@@ -7,7 +10,7 @@ describe('AudioPlayerComponent', () => {
   let engine: AudioEngineService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     engine = TestBed.inject(AudioEngineService);
     // Le moteur est espionné : on vérifie seulement ce que le lecteur lui demande.
     vi.spyOn(engine, 'load').mockImplementation(() => undefined);
@@ -247,6 +250,76 @@ describe('AudioPlayerComponent', () => {
       const sw = el.querySelector('.trainer input') as HTMLInputElement;
       sw.click();
       expect(engine.trainer()).toBe(true);
+    });
+  });
+
+  // Mission 7
+  describe('panneau Enregistrer', () => {
+    function openRecord() {
+      const fixture = TestBed.createComponent(AudioPlayerComponent);
+      fixture.componentRef.setInput('src', 'blob:piste-1');
+      fixture.componentRef.setInput('title', 'Blues en La');
+      fixture.componentRef.setInput('seed', 'base1');
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.record-toggle') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('propose d’activer le micro', () => {
+      const recorder = TestBed.inject(RecorderService);
+      const enable = vi.spyOn(recorder, 'enable').mockResolvedValue();
+      const fixture = openRecord();
+      const button = fixture.nativeElement.querySelector('.mic-intro button') as HTMLButtonElement;
+      expect(button.textContent).toContain('Activer le micro');
+      button.click();
+      expect(enable).toHaveBeenCalled();
+    });
+
+    it('micro actif : sons d’ampli et bouton Enregistrer ; pendant l’enregistrement : Arrêter', () => {
+      const recorder = TestBed.inject(RecorderService);
+      recorder.state.set('ready');
+      vi.spyOn(recorder, 'readInputLevel').mockReturnValue(0);
+      const setModel = vi.spyOn(recorder, 'setModel').mockImplementation(() => undefined);
+      const start = vi.spyOn(recorder, 'start').mockImplementation(() => recorder.state.set('recording'));
+      const fixture = openRecord();
+      const el: HTMLElement = fixture.nativeElement;
+
+      const models = Array.from(el.querySelectorAll('.amp-models button')).map((b) => b.textContent?.trim());
+      expect(models).toEqual(['Clean', 'Crunch', 'Disto']);
+      (el.querySelectorAll('.amp-models button')[2] as HTMLButtonElement).click();
+      expect(setModel).toHaveBeenCalledWith('disto');
+
+      (el.querySelector('.rec') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(start).toHaveBeenCalled();
+      expect(el.querySelector('.rec.on')?.textContent).toContain('Arrêter');
+      expect(el.querySelector('.record-toggle')?.classList).toContain('live');
+    });
+
+    it('envoie la prise liée à la piste d’origine, puis prévient la page', () => {
+      const recorder = TestBed.inject(RecorderService);
+      const http = TestBed.inject(HttpTestingController);
+      recorder.state.set('recorded');
+      recorder.takeUrl.set('blob:prise');
+      vi.spyOn(recorder, 'takeFile').mockReturnValue(new File(['son'], 'prise.webm', { type: 'audio/webm' }));
+      const discard = vi.spyOn(recorder, 'discard').mockImplementation(() => undefined);
+      const fixture = openRecord();
+      const added = vi.fn();
+      fixture.componentInstance.trackAdded.subscribe(added);
+
+      (fixture.nativeElement.querySelector('.take-actions button') as HTMLButtonElement).click();
+      const request = http.expectOne('/api/tracks');
+      const body = request.request.body as FormData;
+      expect(body.get('basedOn')).toBe('base1');
+      expect(String(body.get('title'))).toContain('Prise — Blues en La');
+      request.flush({ id: 't2', title: 'Prise — Blues en La (19/11 14:05)' });
+      fixture.detectChanges();
+
+      expect(added).toHaveBeenCalledWith(expect.objectContaining({ id: 't2' }));
+      expect(discard).toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.record .success')?.textContent).toContain('est dans Mes pistes');
+      http.verify();
     });
   });
 });

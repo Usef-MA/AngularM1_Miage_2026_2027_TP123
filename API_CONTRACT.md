@@ -12,13 +12,13 @@ Le contrat HTTP ne dépend pas du choix de persistance : le backend fourni utili
 | GET | `/users/me` | JWT | `200 User` |
 | PUT | `/users/me` | `{name}` + JWT | `200 User` |
 | GET | `/tracks?page=1&limit=5` | JWT | `Page<Track>` |
-| POST | `/tracks` | multipart : `audio`, `title` | `201 Track` |
+| POST | `/tracks` | multipart : `audio`, `title`, `basedOn` (facultatif, mini-projet) | `201 Track` |
 | GET | `/tracks/public?q=&page=1&limit=5` | JWT | `Page<PublicTrack>` (mini-projet) |
 | PATCH | `/tracks/:id/visibility` | `{isPublic}` + JWT | `200 Track` (mini-projet) |
 | GET | `/tracks/:id/audio` | JWT | flux audio (propriétaire, ou tout utilisateur si la piste est publique) |
 | DELETE | `/tracks/:id` | JWT | `204` (bonus) |
 
-`Page<Track>` contient `items`, `page`, `limit`, `total` et `pages`. Formats acceptés : MP3, WAV, OGG et M4A, 25 Mo maximum.
+`Page<Track>` contient `items`, `page`, `limit`, `total` et `pages`. Formats acceptés : MP3, WAV, OGG, M4A et WebM (mini-projet : prises enregistrées au micro dans Chrome), 25 Mo maximum.
 
 Erreurs courantes : `400` validation, `401` authentification, `404` ressource, `409` email déjà utilisé.
 
@@ -43,3 +43,11 @@ Erreurs courantes : `400` validation, `401` authentification, `404` ressource, `
 ### `GET /api/tracks/:id/audio` (modifiée)
 
 Le flux audio est envoyé si l'utilisateur est le propriétaire **ou** si la piste est publique. Sinon `404`. La suppression (`DELETE`) reste réservée au propriétaire.
+
+### `POST /api/tracks` (modifiée, Mission 7 : prises)
+
+- **Format WebM accepté** (`audio/webm`, y compris `audio/webm;codecs=opus`) : c'est le format d'enregistrement du micro dans Chrome. Les paramètres après « ; » sont retirés du `mimeType` enregistré.
+- **Champ multipart facultatif `basedOn`** : identifiant de la piste par-dessus laquelle la prise a été enregistrée. Elle doit exister et être accessible à l'utilisateur (la sienne, ou une piste publique).
+- **Réponse 201** : la `Track`, qui contient désormais `basedOn` (identifiant ou `null`). `GET /api/tracks` et `GET /api/tracks/public` renvoient aussi `basedOn`.
+- **Erreurs supplémentaires** : `400` « Piste d'origine inconnue » si `basedOn` est invalide, inexistant ou privé chez un autre utilisateur. Le fichier déjà reçu est alors supprimé du disque.
+

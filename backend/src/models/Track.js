@@ -21,6 +21,9 @@ const schema = new mongoose.Schema(
     // Mini-projet : une piste est privée par défaut. Seul son propriétaire
     // peut la rendre publique ; elle apparaît alors dans « Découvrir ».
     isPublic: { type: Boolean, default: false },
+    // Mission 7 : une « prise » enregistrée par-dessus une autre piste garde
+    // un lien vers cette piste d'origine (null pour une piste importée).
+    basedOn: { type: mongoose.Schema.Types.ObjectId, ref: "Track", default: null },
   },
   { timestamps: true },
 );
@@ -45,6 +48,7 @@ schema.methods.toPublic = function () {
     mimeType: this.mimeType,
     size: this.size,
     isPublic: this.isPublic === true,
+    basedOn: this.basedOn ? String(this.basedOn) : null,
     createdAt: this.createdAt,
   };
 };

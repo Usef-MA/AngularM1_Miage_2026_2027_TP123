@@ -254,6 +254,19 @@ export class AudioEngineService {
     this.error.set(false);
   }
 
+  /**
+   * Mission 7 : le contexte WebAudio et la sortie de la musique (après
+   * égaliseur, balance et volume), pour que l'enregistreur y branche
+   * l'ampli et capte le mélange musique + guitare.
+   */
+  audioContext(): AudioContext {
+    return this.connect().context;
+  }
+
+  output(): AudioNode {
+    return this.connect().gain;
+  }
+
   /** Niveaux actuels [gauche, droite], entre 0 et 1, pour les vu-mètres. */
   readLevels(): [number, number] {
     if (!this.graph) return [0, 0];

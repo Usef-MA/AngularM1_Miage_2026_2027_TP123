@@ -80,7 +80,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M5 bis | Identité marocaine « Zellige » : pochettes en carreaux, filigrane, chargement, arc, préréglages Gnaoua / Chaâbi | ✅ terminée |
 | M5 ter | Tadelakt (tons sable), lecteur aux couleurs de la piste, salutation en darija, reflet d'émail, pochette vivante | ✅ terminée |
 | M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité, entraîneur de vitesse | ✅ terminée |
-| M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (effets) | à faire |
+| M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (Clean / Crunch / Disto) | ✅ terminée |
 | M8 | Écran « En lecture » plein écran à la lumière de lanterne (fait avant M6 à ma demande) | ✅ terminée |
 | M9 | Social : amis, partage privé, fil d'activité, commentaires horodatés | à faire |
 | M10 | *(bonus)* Accordeur au micro, métronome | à faire |
@@ -539,4 +539,66 @@ La direction **zellige** a été retenue. Les trois nouveaux logos proposés ont
 | | Vitesse et entraîneur | bouton 75 % → `setRate(0.75)`, affichage « 75 % » ; interrupteur → entraîneur activé | ✅ conforme |
 
 **Résultats** : `ng test` → 102 tests sur 102 réussis (87 précédents + 15 nouveaux). `ng build` → OK.
+
+---
+
+## Mission 7 — Jouer par-dessus : enregistrer sa prise avec un ampli virtuel
+
+**Objectif** : le cœur du projet. On branche sa guitare (carte son) ou on l'approche d'un micro, on joue **par-dessus** une piste à travers un **ampli virtuel**, on enregistre, on réécoute, et on envoie la prise comme une nouvelle piste **liée au morceau d'origine**.
+
+**Utilisation** : bouton micro dans la barre du lecteur, puis :
+1. « Activer le micro » : le navigateur demande l'autorisation ;
+2. choisir le son de l'ampli (Clean / Crunch / Disto), régler Drive et Tonalité, en regardant le vu-mètre « Guitare » ;
+3. « Enregistrer » : la piste repart du repère A de la boucle (Mission 6) s'il y en a un, sinon du début. Le bouton devient « Arrêter » avec un chrono, et l'icône du lecteur passe au rouge ;
+4. réécouter la prise, puis « Envoyer dans Mes pistes » ou « Recommencer ».
+
+**Ce qui a été fait**
+
+- **Simulateur d'ampli** (fonctions pures dans `shared/utils/amp.ts`) :
+  - `distortionCurve(drive)` est la courbe de saturation, en « S », d'un `WaveShaperNode` : y = (1 + k)·x / (1 + k·|x|). Plus le drive monte, plus les crêtes sont écrasées ;
+  - `toneFrequency(tone)` règle le filtre de tonalité, de 1,2 kHz (sourd) à 7 kHz (brillant), sur une échelle logarithmique ;
+  - un « baffle » coupe sous 90 Hz et au-dessus de 5,5 kHz, comme un haut-parleur de guitare ;
+  - `makeupGain(drive)` compense le volume : les trois sons ont à peu près le même niveau ;
+  - trois réglages de départ : Clean, Crunch et Disto.
+- **Enregistreur** (`RecorderService`) :
+  - `getUserMedia` sans annulation d'écho, réduction de bruit ni gain automatique : ces traitements pensés pour la voix abîment le son d'une guitare ;
+  - la guitare passe dans l'ampli ; on l'entend dans le casque (« M'entendre », désactivable pour éviter le larsen) ;
+  - la sortie de l'ampli **et la musique** (sortie du moteur audio de la Mission 2) sont mélangées dans un `MediaStreamAudioDestinationNode`, que `MediaRecorder` enregistre. La prise contient donc tout le morceau joué ;
+  - le format est le premier que le navigateur sait produire : Ogg (Firefox), MP4 (Safari) ou WebM (Chrome) ;
+  - le micro est coupé proprement en quittant la page (`disable()` arrête les pistes du micro et débranche les nœuds).
+- **Envoi de la prise** : titre automatique « Prise — Blues en La (19/11 14:05) ». La prise est **privée** par défaut, comme toute piste, et la liste « Mes pistes » se recharge.
+- **Backend** :
+  - le format **WebM** est accepté ; « ;codecs=opus » est retiré du type enregistré ;
+  - nouveau champ facultatif **`basedOn`** relie la prise à la piste d'origine. Elle doit exister et être accessible (à moi ou publique), sinon 400 et le fichier reçu est supprimé ;
+  - le nettoyage d'un upload refusé est regroupé dans une fonction `removeUpload()` ;
+  - `API_CONTRACT.md` est mis à jour.
+
+**Limites connues** :
+- le micro passe par le navigateur, avec un peu de latence : sur une prise très rapide, la guitare peut être légèrement en retard sur la musique ;
+- **il faut un casque**, sinon le micro capte aussi les haut-parleurs.
+
+**Tests ajoutés**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `amp.spec.ts` | `distortionCurve` | courbe en S symétrique de -1 à 1 ; drive 0 → son intact ; plus de drive → signal faible plus fort | ✅ conforme |
+| | `toneFrequency` / `makeupGain` | 1 200 → 7 000 Hz, borné ; volume compensé | ✅ conforme |
+| | Sons | Clean < Crunch < Disto | ✅ conforme |
+| | `pickRecordingType`, `baseType`, `takeFileName`, `takeTitle` | Ogg puis MP4 puis WebM ; « audio/webm » ; « prise.webm » ; « Prise — Blues en La (19/11 14:05) » | ✅ conforme |
+| `recorder.service.spec.ts` (faux micro, faux WebAudio, faux MediaRecorder) | Activation | micro sans traitements « téléphone », état « ready » | ✅ conforme |
+| | Branchements | micro → drive → saturation → tonalité → baffle → volume ; volume et musique → mélange | ✅ conforme |
+| | Micro refusé | état « error », message « refusé » | ✅ conforme |
+| | Son Disto, retour coupé | bonne courbe ; retour casque à 0 | ✅ conforme |
+| | Enregistrement | départ au repère A (42 s), musique lancée, format WebM ; à l'arrêt : prise `prise.webm`, type `audio/webm` | ✅ conforme |
+| | `disable()` | micro coupé, état « idle », plus de prise | ✅ conforme |
+| `track.service.spec.ts` | `upload(…, 'base1')` | `basedOn` envoyé seulement s'il est fourni | ✅ conforme |
+| `audio-player.spec.ts` | Panneau | « Activer le micro » → `enable()` ; sons Clean / Crunch / Disto ; Enregistrer → Arrêter, icône rouge | ✅ conforme |
+| | Envoi | POST avec `basedOn` et titre « Prise — … », page prévenue, message de succès | ✅ conforme |
+| `backend/test/tracks-takes.test.js` | WebM avec codecs | 201, type « audio/webm » | ✅ conforme |
+| | `basedOn` accessible | vérifié (à moi ou publique), enregistré, renvoyé | ✅ conforme |
+| | `basedOn` invalide ou inaccessible | 400, aucun fichier laissé sur le disque | ✅ conforme |
+| | Vidéo WebM | refusée | ✅ conforme |
+| | Modèle | `basedOn` null par défaut, référence `Track` | ✅ conforme |
+
+**Résultats** : `ng test` → 119 tests sur 119 réussis (102 précédents + 17 nouveaux). `npm test` (backend) → 25 sur 25. `ng build` → OK.
 

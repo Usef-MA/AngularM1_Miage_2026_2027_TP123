@@ -138,6 +138,94 @@
     </section>
   }
 
+  <!-- Mission 7 : enregistrer sa prise par-dessus la piste, à travers un ampli virtuel. -->
+  @if (recordOpen()) {
+    <section id="record" class="studio record" aria-label="Enregistrer une prise">
+      <header class="studio-head">
+        <h2>Jouer par-dessus</h2>
+        @if (recorder.state() !== 'idle' && recorder.state() !== 'error') {
+          <button type="button" class="plain" (click)="recorder.disable()" [disabled]="recorder.state() === 'recording'">Couper le micro</button>
+        }
+      </header>
+
+      @switch (recorder.state()) {
+        @case ('ready') {
+          <ng-container *ngTemplateOutlet="amp" />
+        }
+        @case ('recording') {
+          <ng-container *ngTemplateOutlet="amp" />
+        }
+        @case ('recorded') {
+          <div class="take">
+            <p class="presets-title">Ta prise</p>
+            <audio controls [src]="recorder.takeUrl()" aria-label="Écouter la prise"></audio>
+            <div class="take-actions">
+              <button type="button" (click)="uploadTake()" [disabled]="uploadingTake()">
+                {{ uploadingTake() ? takeProgress() + ' %' : 'Envoyer dans Mes pistes' }}
+              </button>
+              <button type="button" class="secondary" (click)="recorder.discard()" [disabled]="uploadingTake()">Recommencer</button>
+            </div>
+            @if (takeError()) {
+              <p class="error" role="alert">{{ takeError() }}</p>
+            }
+          </div>
+        }
+        @default {
+          <div class="mic-intro">
+            <p>Branche ta guitare (carte son) ou approche-la d'un micro, mets un <strong>casque</strong>, et joue par-dessus la piste à travers un ampli virtuel. La prise contient la musique et ta guitare.</p>
+            <button type="button" (click)="recorder.enable()" [disabled]="recorder.state() === 'asking'">
+              {{ recorder.state() === 'asking' ? 'Autorisation…' : 'Activer le micro' }}
+            </button>
+            @if (recorder.error()) {
+              <p class="error" role="alert">{{ recorder.error() }}</p>
+            }
+          </div>
+        }
+      }
+      @if (takeMessage()) {
+        <p class="success" role="status">{{ takeMessage() }}</p>
+      }
+    </section>
+  }
+
+  <!-- Réglages de l'ampli + bouton d'enregistrement (micro actif). -->
+  <ng-template #amp>
+    <div class="amp-body">
+      <div class="amp-models" role="group" aria-label="Son de l'ampli">
+        @for (model of ampModels; track model.id) {
+          <button type="button" class="secondary" [class.active]="recorder.model() === model.id" [attr.aria-pressed]="recorder.model() === model.id" (click)="recorder.setModel(model.id)">
+            {{ model.label }}
+          </button>
+        }
+      </div>
+      <label class="knob">
+        <span>Drive <span class="num muted">{{ recorder.settings().drive * 100 | number: '1.0-0' }}</span></span>
+        <input type="range" class="filled" min="0" max="1" step="0.01" [value]="recorder.settings().drive" [style.--p]="recorder.settings().drive * 100 + '%'" (input)="recorder.setDrive(value($event))" />
+      </label>
+      <label class="knob">
+        <span>Tonalité <span class="num muted">{{ recorder.settings().tone * 100 | number: '1.0-0' }}</span></span>
+        <input type="range" class="filled" min="0" max="1" step="0.01" [value]="recorder.settings().tone" [style.--p]="recorder.settings().tone * 100 + '%'" (input)="recorder.setTone(value($event))" />
+      </label>
+      <div class="input-level">
+        <span class="presets-title">Guitare</span>
+        <span #inputMeter class="meter" aria-hidden="true"></span>
+      </div>
+      <label class="trainer">
+        <input type="checkbox" role="switch" [checked]="recorder.monitoring()" (change)="recorder.setMonitoring(checked($event))" />
+        <span><strong>M'entendre</strong><small class="muted">Avec un casque, sinon larsen.</small></span>
+      </label>
+      @if (recorder.state() === 'recording') {
+        <button type="button" class="rec on" (click)="recorder.stop()">
+          <span class="dot" aria-hidden="true"></span> Arrêter <span class="num">{{ formatTime(recorder.elapsed()) }}</span>
+        </button>
+      } @else {
+        <button type="button" class="rec" (click)="recorder.start()" [disabled]="!src()">
+          <span class="dot" aria-hidden="true"></span> Enregistrer
+        </button>
+      }
+    </div>
+  </ng-template>
+
   <!-- Barre de lecture -->
   <div class="bar">
     @if (seed()) {
@@ -219,6 +307,20 @@
     </label>
 
     <div class="tools">
+    <!-- Mission 7 : jouer par-dessus et enregistrer sa prise. -->
+    <button
+      type="button"
+      class="tool record-toggle"
+      [class.on]="recordOpen()"
+      [class.live]="recorder.state() === 'recording'"
+      (click)="togglePanel('record')"
+      [attr.aria-expanded]="recordOpen()"
+      aria-controls="record"
+      aria-label="Jouer par-dessus et enregistrer"
+      title="Enregistrer ta prise"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+    </button>
     <!-- Mission 6 : outils de pratique. -->
     <button
       type="button"

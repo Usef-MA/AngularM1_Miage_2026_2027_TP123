@@ -10,6 +10,8 @@ export interface Track {
   ownerId?: string;
   /** Mini-projet : une piste est privée (false) par défaut. */
   isPublic?: boolean;
+  /** Mission 7 : piste d'origine d'une prise enregistrée par-dessus (null sinon). */
+  basedOn?: string | null;
 }
 
 /** Piste publique renvoyée par GET /api/tracks/public : avec le nom du propriétaire. */

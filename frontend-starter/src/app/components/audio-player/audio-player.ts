@@ -7,6 +7,7 @@ import {
   inject,
   input,
   OnDestroy,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -16,6 +17,12 @@ import { CoverComponent } from '../cover/cover';
 import { NowPlayingComponent } from '../now-playing/now-playing';
 import { formatTime } from './format-time';
 import { formatRate, Loop, MAX_RATE, MIN_RATE, RATE_STEP } from '../../shared/utils/practice';
+import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { RecorderService } from '../../shared/services/recorder.service';
+import { TrackService } from '../../shared/services/track.service';
+import { Track } from '../../shared/models/track.model';
+import { AMP_MODELS, AmpModel, takeTitle } from '../../shared/utils/amp';
 
 export { formatTime } from './format-time';
 
@@ -73,13 +80,18 @@ function prepare(canvas: HTMLCanvasElement | undefined) {
  */
 @Component({
   selector: 'app-audio-player',
-  imports: [CoverComponent, NowPlayingComponent],
+  imports: [CoverComponent, NowPlayingComponent, DecimalPipe, NgTemplateOutlet],
   templateUrl: './audio-player.html',
   styleUrl: './audio-player.css',
   host: { '(window:resize)': 'redraw()' },
 })
 export class AudioPlayerComponent implements OnDestroy {
   readonly engine = inject(AudioEngineService);
+  readonly recorder = inject(RecorderService);
+  private readonly tracks = inject(TrackService);
+
+  /** Mission 7 : une prise vient d'être envoyée (la page peut recharger sa liste). */
+  readonly trackAdded = output<Track>();
 
   /** URL du Blob à lire ; vide = rien à lire. */
   readonly src = input('');
@@ -117,12 +129,66 @@ export class AudioPlayerComponent implements OnDestroy {
     return 'Pose A au début du passage, puis B à la fin : il tournera en boucle.';
   });
 
-  /** Ouvre un panneau (Studio ou Pratique) et ferme l'autre. */
-  togglePanel(panel: 'studio' | 'practice'): void {
+  /** Ouvre un panneau (Studio, Pratique ou Enregistrer) et ferme les autres. */
+  togglePanel(panel: 'studio' | 'practice' | 'record'): void {
     const studio = panel === 'studio' && !this.studioOpen();
     const practice = panel === 'practice' && !this.practiceOpen();
+    const record = panel === 'record' && !this.recordOpen();
     this.studioOpen.set(studio);
     this.practiceOpen.set(practice);
+    this.recordOpen.set(record);
+  }
+
+  // ---- Mission 7 : panneau « Enregistrer » ----
+  readonly recordOpen = signal(false);
+  readonly ampModels = Object.entries(AMP_MODELS).map(([id, model]) => ({ id: id as AmpModel, label: model.label }));
+  readonly uploadingTake = signal(false);
+  readonly takeProgress = signal(0);
+  readonly takeMessage = signal('');
+  readonly takeError = signal('');
+  private readonly inputMeter = viewChild<ElementRef<HTMLElement>>('inputMeter');
+  private inputFrame = 0;
+
+  /** Envoie la prise comme nouvelle piste (privée), liée à la piste en cours. */
+  uploadTake(): void {
+    const file = this.recorder.takeFile();
+    if (!file || this.uploadingTake()) return;
+    const title = takeTitle(this.title());
+    this.uploadingTake.set(true);
+    this.takeError.set('');
+    this.takeMessage.set('');
+    this.tracks.upload(file, title, this.seed() || undefined).subscribe({
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          this.takeProgress.set(Math.round((100 * event.loaded) / event.total));
+        } else if (event.type === HttpEventType.Response && event.body) {
+          this.uploadingTake.set(false);
+          this.recorder.discard();
+          this.takeMessage.set(`« ${event.body.title} » est dans Mes pistes (privée).`);
+          this.trackAdded.emit(event.body);
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        console.error('[AudioPlayer] Envoi de la prise impossible', error);
+        this.uploadingTake.set(false);
+        this.takeError.set(error.error?.message ?? "L'envoi de la prise a échoué, réessaie.");
+      },
+    });
+  }
+
+  /** Vu-mètre de la guitare : tourne tant que le micro est actif et le panneau ouvert. */
+  private startInputMeter(): void {
+    if (this.inputFrame) return;
+    const tick = () => {
+      this.inputMeter()?.nativeElement.style.setProperty('--level', String(this.recorder.readInputLevel()));
+      this.inputFrame = requestAnimationFrame(tick);
+    };
+    this.inputFrame = requestAnimationFrame(tick);
+  }
+
+  private stopInputMeter(): void {
+    cancelAnimationFrame(this.inputFrame);
+    this.inputFrame = 0;
   }
 
   markB(): void {
@@ -232,6 +298,12 @@ export class AudioPlayerComponent implements OnDestroy {
     });
 
     this.colorScheme?.addEventListener('change', this.onSchemeChange);
+
+    effect(() => {
+      const live = this.recordOpen() && ['ready', 'recording'].includes(this.recorder.state());
+      if (live) this.startInputMeter();
+      else this.stopInputMeter();
+    });
   }
 
   redraw(): void {
@@ -260,6 +332,8 @@ export class AudioPlayerComponent implements OnDestroy {
     // On quitte la page : la musique s'arrête avec le lecteur.
     this.stopLoop();
     this.colorScheme?.removeEventListener('change', this.onSchemeChange);
+    this.stopInputMeter();
+    this.recorder.disable();
     this.engine.stop();
   }
 

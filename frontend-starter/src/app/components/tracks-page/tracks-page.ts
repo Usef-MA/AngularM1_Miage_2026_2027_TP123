@@ -24,6 +24,8 @@ const FORMATS: Record<string, string> = {
   'audio/ogg': 'OGG',
   'audio/mp4': 'M4A',
   'audio/x-m4a': 'M4A',
+  // Mission 7 : prises enregistrées au micro dans Chrome.
+  'audio/webm': 'WEBM',
 };
 
 @Component({

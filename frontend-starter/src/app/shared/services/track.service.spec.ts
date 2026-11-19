@@ -75,4 +75,18 @@ describe('TrackService', () => {
     expect(request.request.body).toEqual({ isPublic: true });
     request.flush({ id: 't1', isPublic: true });
   });
+
+  it('upload() ajoute basedOn quand la prise vient d’une autre piste (Mission 7)', () => {
+    const file = new File(['son'], 'prise.webm', { type: 'audio/webm' });
+    service.upload(file, 'Prise', 'base1').subscribe();
+    const request = http.expectOne('/api/tracks');
+    const body = request.request.body as FormData;
+    expect(body.get('basedOn')).toBe('base1');
+    request.flush({ id: 't2' });
+
+    service.upload(file, 'Import').subscribe();
+    const second = http.expectOne('/api/tracks');
+    expect((second.request.body as FormData).has('basedOn')).toBe(false);
+    second.flush({ id: 't3' });
+  });
 });

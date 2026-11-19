@@ -170,6 +170,7 @@
     [src]="audioUrl()"
     [title]="currentTrack()?.title ?? ''"
     [seed]="currentTrack()?.id ?? ''"
+    (trackAdded)="page.set(1); load()"
     [loading]="audioLoading()"
     [error]="audioError()"
   />

@@ -88,6 +88,26 @@
 .tools { display: flex; gap: 0.2rem; }
 .tool.on, .tool.on:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 
+/* ---- Mission 7 : panneau Enregistrer ---- */
+.tool.live { color: #ffffff; background: var(--danger); }
+.mic-intro { display: grid; gap: 0.8rem; justify-items: start; max-width: 60ch; font-size: 0.88rem; color: var(--muted); }
+.amp-body { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 1.6rem; }
+.amp-models { display: flex; gap: 0.4rem; }
+.amp-models button { padding: 0.45rem 0.9rem; font-size: 0.82rem; border-radius: 999px; }
+.amp-models button.active { color: var(--on-accent); background: var(--accent); }
+.knob { display: grid; gap: 0.3rem; width: 9rem; margin: 0; font-size: 0.8rem; color: var(--text); }
+.input-level { display: grid; gap: 0.35rem; width: 8rem; }
+.input-level .presets-title { font-size: 0.8rem; }
+.rec { gap: 0.5rem; margin-left: auto; padding: 0.65rem 1.2rem; color: #ffffff; background: var(--danger); border-radius: 999px; }
+.rec:hover:not(:disabled) { background: var(--danger); filter: brightness(1.1); }
+.rec .dot { width: 10px; height: 10px; background: currentColor; border-radius: 50%; }
+.rec.on .dot { border-radius: 2px; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.3; } }
+.take { display: grid; gap: 0.7rem; }
+.take audio { width: 100%; max-width: 420px; }
+.take-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.record .success { margin-top: 0.8rem; }
+
 /* ---- Mission 6 : panneau Pratique ---- */
 .practice-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
 .loop-box, .speed { display: grid; gap: 0.6rem; }
