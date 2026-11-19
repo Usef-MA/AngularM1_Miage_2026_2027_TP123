@@ -81,7 +81,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M5 ter | Tadelakt (tons sable), lecteur aux couleurs de la piste, salutation en darija, reflet d'émail, pochette vivante | ✅ terminée |
 | M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité | à faire |
 | M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (effets) | à faire |
-| M8 | Écran « En lecture » plein écran avec visualisation WebGL | à faire |
+| M8 | Écran « En lecture » plein écran à la lumière de lanterne (fait avant M6 à ma demande) | ✅ terminée |
 | M9 | Social : amis, partage privé, fil d'activité, commentaires horodatés | à faire |
 | M10 | *(bonus)* Accordeur au micro, métronome | à faire |
 
@@ -439,4 +439,50 @@ La direction **zellige** a été retenue. Les trois nouveaux logos proposés ont
 | | Pochettes | seule la piste en cours est vivante ; reflet sur chaque pochette | ✅ conforme |
 
 **Résultats** : `ng test` → 75 tests sur 75 réussis (54 précédents + 21 nouveaux). `ng build` → OK.
+
+---
+
+## Mission 8 — Écran « En lecture » à la lanterne
+
+*(Faite avant les Missions 6 et 7 : après avoir vu la démo sur la page d'aperçu, je voulais la voir réagir à ma vraie musique.)*
+
+**Objectif** : un écran plein écran pour écouter. La pochette zellige vivante est au centre, dans la lumière d'une **lanterne marocaine ajourée** qui projette des étoiles sur les murs et **pulse avec la musique**.
+
+**Utilisation** : bouton « plein écran » (quatre coins) dans la barre du lecteur. On ferme avec la flèche en haut à gauche ou la touche **Échap**.
+
+**Ce qui a été fait**
+
+- **La lanterne** (`shared/utils/lantern.ts`) :
+  - `lanternHoles()` calcule 7 anneaux de 6 + 4n étoiles, soit 154 trous de lumière. Plus on s'éloigne du centre, plus elles sont grandes et pâles, comme une vraie projection. Les anneaux sont étirés en largeur pour remplir un écran paysage et tournent doucement, un sur deux dans l'autre sens ;
+  - `lanternIntensity()` borne la lumière entre 50 % et 100 % : jamais éteinte, jamais aveuglante ;
+  - `drawLantern()` peint la pièce sombre, le halo chaud et les étoiles. Le mode `lighter` additionne les lumières là où elles se croisent.
+- **L'écran** (`components/now-playing`) :
+  - la grande pochette **vivante** (Mission 5 ter), le titre, la barre de progression (déplacement possible) et un gros bouton lecture / pause ;
+  - le tout dans les mêmes signals que le lecteur : ouvrir ou fermer l'écran ne coupe pas la musique.
+- **Synchronisation avec le son** : à chaque image (`requestAnimationFrame`), le volume des vu-mètres G/D allume la lanterne. La lumière monte d'un coup et retombe doucement. L'animation ne tourne que pendant la lecture ; en pause, la lanterne reste allumée, immobile.
+- **Accessibilité** :
+  - `role="dialog"`, `aria-modal="true"`, le focus va sur « Fermer » à l'ouverture, Échap ferme ;
+  - la barre de progression est un vrai `input range` (clavier, lecteur d'écran) ;
+  - l'animation d'ouverture est désactivée si l'utilisateur a demandé `prefers-reduced-motion`.
+- **Thème** : l'écran est volontairement sombre dans les deux thèmes, puisque c'est une pièce éclairée par une lanterne.
+- `formatTime` a été déplacé dans `audio-player/format-time.ts`, pour que l'écran l'utilise sans dépendance circulaire avec le lecteur. Il reste exporté par `audio-player.ts`.
+
+**Tests ajoutés**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `lantern.spec.ts` | Nombre de trous | 154 (7 anneaux de 6 + 4n) | ✅ conforme |
+| | Éloignement | dernier anneau plus loin, étoiles plus grandes et plus pâles | ✅ conforme |
+| | Rotation | anneau 1 : +0,5 rad ; anneau 2 : −0,5 rad | ✅ conforme |
+| | `lanternIntensity` | 0 → 0,5 ; 1 → 1 ; valeurs hors bornes ramenées | ✅ conforme |
+| | `drawLantern` | fond `#120d0a` sur tout l'écran, puis 154 étoiles | ✅ conforme |
+| `now-playing.spec.ts` | Ouverture | `role="dialog"`, `aria-modal`, titre, grande pochette vivante | ✅ conforme |
+| | Focus | sur « Fermer » | ✅ conforme |
+| | Fermeture | Échap et bouton émettent `closed` | ✅ conforme |
+| | Contrôles | lecture / pause → `engine.toggle()` ; barre → `engine.seek(42)` | ✅ conforme |
+| | Animation | chaque image lit les vu-mètres | ✅ conforme |
+| `audio-player.spec.ts` | Bouton plein écran | ouvre l'écran avec le bon titre ; Échap le referme | ✅ conforme |
+| | Sans piste | bouton désactivé | ✅ conforme |
+
+**Résultats** : `ng test` → 87 tests sur 87 réussis (75 précédents + 12 nouveaux). `ng build` → OK.
 

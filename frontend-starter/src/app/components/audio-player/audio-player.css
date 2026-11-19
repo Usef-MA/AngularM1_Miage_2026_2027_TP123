@@ -85,8 +85,9 @@
 .volume .wave { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
 .volume input { flex: 1; }
 
-.studio-toggle { width: 38px; height: 38px; padding: 0; color: var(--muted); background: transparent; border-radius: var(--radius-sm); }
-.studio-toggle:hover:not(:disabled) { color: var(--text); background: var(--fill); }
+.tools { display: flex; gap: 0.2rem; }
+.studio-toggle, .tool { width: 38px; height: 38px; padding: 0; color: var(--muted); background: transparent; border-radius: var(--radius-sm); }
+.studio-toggle:hover:not(:disabled), .tool:hover:not(:disabled) { color: var(--text); background: var(--fill); }
 .studio-toggle.on, .studio-toggle.on:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 .studio-toggle circle { fill: var(--glass); }
 

@@ -1,0 +1,124 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  output,
+  viewChild,
+} from '@angular/core';
+import { AudioEngineService } from '../../shared/services/audio-engine.service';
+import { drawLantern } from '../../shared/utils/lantern';
+import { CoverComponent } from '../cover/cover';
+import { formatTime } from '../audio-player/format-time';
+
+/** Vitesse de rotation de la lanterne (radians par seconde). */
+const ROTATION_SPEED = 0.05;
+/** Retombée de la lumière à chaque image : elle s'allume vite et s'éteint doucement. */
+const LIGHT_FALL = 0.03;
+
+/**
+ * Mission 8 — écran « En lecture » en plein écran.
+ * La pochette zellige vivante au centre, dans la lumière d'une lanterne
+ * ajourée qui pulse avec la musique. Échap ou le bouton « Fermer » le ferme.
+ * C'est une boîte de dialogue : le focus va sur « Fermer » à l'ouverture.
+ */
+@Component({
+  selector: 'app-now-playing',
+  imports: [CoverComponent],
+  templateUrl: './now-playing.html',
+  styleUrl: './now-playing.css',
+  host: {
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-label': 'En lecture',
+    '(document:keydown.escape)': 'closed.emit()',
+    '(window:resize)': 'paint()',
+  },
+})
+export class NowPlayingComponent implements OnDestroy {
+  readonly engine = inject(AudioEngineService);
+
+  readonly title = input('');
+  readonly seed = input('');
+  readonly closed = output<void>();
+
+  readonly formatTime = formatTime;
+  readonly progress = computed(() => {
+    const duration = this.engine.duration();
+    return duration ? (100 * this.engine.currentTime()) / duration : 0;
+  });
+
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('lantern');
+  private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
+  private frame = 0;
+  private light = 0;
+  private rotation = 0;
+  private last = 0;
+
+  constructor() {
+    afterNextRender(() => {
+      this.closeButton().nativeElement.focus();
+      this.paint();
+    });
+    // La lanterne ne s'anime que pendant la lecture ; en pause, elle reste allumée, immobile.
+    effect(() => {
+      if (this.engine.playing()) this.start();
+      else this.stop();
+    });
+  }
+
+  value(event: Event): number {
+    return Number((event.target as HTMLInputElement).value);
+  }
+
+  /** Une image : volume moyen G/D → lumière, temps écoulé → rotation. */
+  tick(now: number): void {
+    const [left, right] = this.engine.readLevels();
+    this.light = Math.max((left + right) / 2, this.light - LIGHT_FALL);
+    if (this.last) this.rotation += ((now - this.last) / 1000) * ROTATION_SPEED;
+    this.last = now;
+    this.paint();
+  }
+
+  paint(): void {
+    const canvas = this.canvas().nativeElement;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const ratio = window.devicePixelRatio || 1;
+    const width = Math.round(canvas.clientWidth * ratio);
+    const height = Math.round(canvas.clientHeight * ratio);
+    if (!width || !height) return;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    drawLantern(context, width, height, this.light, this.rotation);
+  }
+
+  ngOnDestroy(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  private start(): void {
+    if (this.frame) return;
+    const loop = (now: number) => {
+      this.tick(now);
+      this.frame = requestAnimationFrame(loop);
+    };
+    this.frame = requestAnimationFrame(loop);
+  }
+
+  private stop(): void {
+    if (!this.frame) return;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.last = 0;
+    this.light = 0;
+    this.paint();
+  }
+}

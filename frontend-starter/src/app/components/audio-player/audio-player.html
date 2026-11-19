@@ -161,6 +161,18 @@
       />
     </label>
 
+    <div class="tools">
+    <!-- Mission 8 : ouvre l'écran « En lecture » à la lanterne. -->
+    <button
+      type="button"
+      class="tool fullscreen"
+      (click)="nowPlaying.set(true)"
+      [disabled]="!src()"
+      aria-label="Ouvrir l'écran En lecture"
+      title="En lecture : plein écran"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+    </button>
     <button
       type="button"
       class="studio-toggle"
@@ -173,5 +185,10 @@
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16" /><circle cx="6" cy="14" r="2.2" /><circle cx="12" cy="8" r="2.2" /><circle cx="18" cy="15" r="2.2" /></svg>
     </button>
+    </div>
   </div>
 </div>
+
+@if (nowPlaying()) {
+  <app-now-playing [title]="title()" [seed]="seed()" (closed)="nowPlaying.set(false)" />
+}

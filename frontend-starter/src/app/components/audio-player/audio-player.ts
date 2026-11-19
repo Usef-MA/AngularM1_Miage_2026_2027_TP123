@@ -13,13 +13,10 @@ import {
 import { AudioEngineService, Band, EQ_LIMIT, EqSettings } from '../../shared/services/audio-engine.service';
 import { zelligeFor } from '../../shared/utils/cover-art';
 import { CoverComponent } from '../cover/cover';
+import { NowPlayingComponent } from '../now-playing/now-playing';
+import { formatTime } from './format-time';
 
-/** Affiche une durée en secondes sous la forme « 3:07 ». */
-export function formatTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
-  const total = Math.floor(seconds);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
+export { formatTime } from './format-time';
 
 /**
  * Préréglages de l'égaliseur pensés pour un guitariste. La guitare se
@@ -75,7 +72,7 @@ function prepare(canvas: HTMLCanvasElement | undefined) {
  */
 @Component({
   selector: 'app-audio-player',
-  imports: [CoverComponent],
+  imports: [CoverComponent, NowPlayingComponent],
   templateUrl: './audio-player.html',
   styleUrl: './audio-player.css',
   host: { '(window:resize)': 'redraw()' },
@@ -94,6 +91,8 @@ export class AudioPlayerComponent implements OnDestroy {
   readonly error = input('');
 
   readonly studioOpen = signal(false);
+  /** Mission 8 : écran « En lecture » en plein écran. */
+  readonly nowPlaying = signal(false);
   readonly eqLimit = EQ_LIMIT;
   readonly bands: { id: Band; label: string; hint: string }[] = [
     { id: 'bass', label: 'Graves', hint: '200 Hz' },

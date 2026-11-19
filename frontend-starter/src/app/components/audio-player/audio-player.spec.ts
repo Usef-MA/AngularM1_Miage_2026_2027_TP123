@@ -155,4 +155,29 @@ describe('AudioPlayerComponent', () => {
     expect(labels).toContain('Chaâbi');
     expect(PRESETS.find((p) => p.label === 'Gnaoua')?.eq.bass).toBeGreaterThan(0);
   });
+
+  // Mission 8
+  it("le bouton plein écran ouvre l'écran « En lecture », Échap le referme", () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.componentRef.setInput('src', 'blob:piste-1');
+    fixture.componentRef.setInput('title', 'Blues en La');
+    fixture.componentRef.setInput('seed', 't1');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('app-now-playing')).toBeNull();
+
+    (el.querySelector('button.fullscreen') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-now-playing .title')?.textContent).toContain('Blues en La');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(el.querySelector('app-now-playing')).toBeNull();
+  });
+
+  it('le bouton plein écran est désactivé sans piste', () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('button.fullscreen') as HTMLButtonElement).disabled).toBe(true);
+  });
 });
