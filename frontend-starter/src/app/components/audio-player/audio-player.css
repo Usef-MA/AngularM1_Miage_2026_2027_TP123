@@ -12,6 +12,19 @@
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   animation: rise 0.35s var(--ease);
+  isolation: isolate;
+}
+
+/* Halo flou aux couleurs de la piste : il teinte le verre et déborde un peu autour. */
+.glow {
+  position: absolute;
+  inset: -18px -10px;
+  z-index: -1;
+  border-radius: 32px;
+  filter: blur(34px);
+  opacity: 0.42;
+  pointer-events: none;
+  transition: background 0.8s var(--ease);
 }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 

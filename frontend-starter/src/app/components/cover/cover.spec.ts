@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { zelligeFor } from '../../shared/utils/cover-art';
+import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { CoverComponent } from './cover';
 
 /** Faux contexte 2D qui note les rectangles remplis et leur couleur. */
@@ -47,5 +48,44 @@ describe('CoverComponent', () => {
   it('ne plante pas quand le navigateur ne fournit pas de contexte 2D', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     expect(() => render('piste-1')).not.toThrow();
+  });
+
+  // Pochette vivante
+  it("tick() lit le volume des vu-mètres et redessine le carreau", () => {
+    const { ctx, rects } = fakeContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+    const engine = TestBed.inject(AudioEngineService);
+    const levels = vi.spyOn(engine, 'readLevels').mockReturnValue([0.6, 0.4]);
+    const fixture = render('piste-1');
+    const before = rects.length;
+
+    fixture.componentInstance.tick(1000);
+    fixture.componentInstance.tick(1016);
+
+    expect(levels).toHaveBeenCalledTimes(2);
+    expect(rects.length).toBeGreaterThan(before);
+  });
+
+  it("ne s'anime que si elle est « vivante » ET que la musique joue", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    // Angular utilise aussi requestAnimationFrame : on lit donc l'état de la boucle du composant.
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(42);
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    const engine = TestBed.inject(AudioEngineService);
+    const fixture = render('piste-1');
+    const loop = () => (fixture.componentInstance as unknown as { frame: number }).frame;
+
+    engine.playing.set(true);
+    TestBed.tick();
+    expect(loop()).toBe(0); // pas vivante
+
+    fixture.componentRef.setInput('live', true);
+    TestBed.tick();
+    expect(loop()).toBe(42); // vivante + lecture
+
+    engine.playing.set(false);
+    TestBed.tick();
+    expect(loop()).toBe(0); // pause : arrêt
+    expect(cancel).toHaveBeenCalledWith(42);
   });
 });

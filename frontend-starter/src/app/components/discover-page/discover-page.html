@@ -1,6 +1,8 @@
 <header class="page-head">
-  <h1>Découvrir</h1>
-  <p class="muted">Les pistes partagées par la communauté.</p>
+  <!-- Salutation en darija selon l'heure (« Sbah l'khir » le matin…). -->
+  <h1>{{ greeting.darija }}@if (name()) {, {{ name() }}}</h1>
+  <p class="arabic" lang="ar" dir="rtl">{{ greeting.arabic }}</p>
+  <p class="muted">Découvrez les pistes partagées par la communauté.</p>
 </header>
 
 <!-- Recherche : la liste se met à jour pendant la frappe. -->
@@ -33,11 +35,12 @@
         <button
           type="button"
           class="cover"
+          appShine
           (click)="play(track)"
           [disabled]="audioLoading() && currentTrack()?.id !== track.id"
           [attr.aria-label]="(isPlaying(track) ? 'Mettre en pause ' : 'Lire ') + track.title"
         >
-          <app-cover [seed]="track.id" />
+          <app-cover [seed]="track.id" [live]="currentTrack()?.id === track.id" />
           <span class="cover-title" aria-hidden="true">{{ track.title }}</span>
           <span class="cover-play" aria-hidden="true">
             @if (isPlaying(track)) {
@@ -84,6 +87,7 @@
   <app-audio-player
     [src]="audioUrl()"
     [title]="currentTrack()?.title ?? ''"
+    [seed]="currentTrack()?.id ?? ''"
     [loading]="audioLoading()"
     [error]="audioError()"
   />

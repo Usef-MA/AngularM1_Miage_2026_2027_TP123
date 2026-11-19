@@ -11,6 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { AudioEngineService, Band, EQ_LIMIT, EqSettings } from '../../shared/services/audio-engine.service';
+import { zelligeFor } from '../../shared/utils/cover-art';
+import { CoverComponent } from '../cover/cover';
 
 /** Affiche une durée en secondes sous la forme « 3:07 ». */
 export function formatTime(seconds: number): string {
@@ -73,6 +75,7 @@ function prepare(canvas: HTMLCanvasElement | undefined) {
  */
 @Component({
   selector: 'app-audio-player',
+  imports: [CoverComponent],
   templateUrl: './audio-player.html',
   styleUrl: './audio-player.css',
   host: { '(window:resize)': 'redraw()' },
@@ -83,6 +86,8 @@ export class AudioPlayerComponent implements OnDestroy {
   /** URL du Blob à lire ; vide = rien à lire. */
   readonly src = input('');
   readonly title = input('');
+  /** Identifiant de la piste : sa pochette zellige et les couleurs du halo. */
+  readonly seed = input('');
   /** La page est en train de télécharger la piste. */
   readonly loading = input(false);
   /** Erreur de téléchargement à afficher (piste introuvable, réseau…). */
@@ -111,6 +116,21 @@ export class AudioPlayerComponent implements OnDestroy {
   });
 
   readonly formatTime = formatTime;
+
+  /**
+   * Halo derrière le lecteur, fait des trois couleurs du carreau de la piste
+   * (comme Apple Music avec la pochette d'album). Vide sans piste.
+   */
+  readonly glow = computed(() => {
+    const seed = this.seed();
+    if (!seed) return '';
+    const { a, b, c } = zelligeFor(seed).palette;
+    return (
+      `radial-gradient(circle at 12% 50%, ${a}, transparent 55%), ` +
+      `radial-gradient(circle at 55% 40%, ${b}, transparent 55%), ` +
+      `radial-gradient(circle at 92% 60%, ${c}, transparent 50%)`
+    );
+  });
 
   /** Valeurs de la forme d'onde ; null tant que la piste n'est pas analysée. */
   readonly waveform = signal<number[] | null>(null);

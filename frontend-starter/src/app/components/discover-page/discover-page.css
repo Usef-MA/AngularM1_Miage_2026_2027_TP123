@@ -1,6 +1,8 @@
 :host { display: block; max-width: 1040px; }
 
-.page-head .muted { margin-top: 0.2rem; }
+.page-head .muted { margin-top: 0.35rem; }
+/* L'arabe, sous la salutation, aligné à gauche comme le titre. */
+.arabic { margin-top: 0.15rem; font-size: 1.05rem; color: var(--accent); text-align: left; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -65,7 +67,10 @@
   box-shadow: var(--shadow);
   transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }
-.cover:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 2px 4px #0000001a, 0 14px 32px #00000033; }
+.cover:hover:not(:disabled) {
+  transform: perspective(700px) translateY(-3px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  box-shadow: 0 2px 4px #0000001a, 0 14px 32px #00000033;
+}
 .cover:active:not(:disabled) { transform: scale(0.98); }
 .cover:disabled { opacity: 1; }
 .cover app-cover { position: absolute; inset: 0; }

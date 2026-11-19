@@ -119,10 +119,20 @@ function shape(ctx: CanvasRenderingContext2D, points: [number, number][], fill: 
 /**
  * Dessine le carreau sur un canvas carré de `size` pixels.
  * `scrim` assombrit le bas pour qu'un titre blanc reste lisible par-dessus.
+ * `pulse` (0 à 1) fait grossir les pièces centrales et `spin` (radians) les
+ * fait tourner : c'est la « pochette vivante » pendant la lecture.
  */
-export function drawZellige(ctx: CanvasRenderingContext2D, size: number, spec: ZelligeSpec, scrim = true): void {
+export function drawZellige(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  spec: ZelligeSpec,
+  scrim = true,
+  pulse = 0,
+  spin = 0,
+): void {
   const { palette: p, pattern, cells, tilt } = spec;
   const cell = size / cells;
+  const k = 1 + 0.16 * Math.min(1, Math.max(0, pulse));
 
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, size, size);
@@ -141,21 +151,21 @@ export function drawZellige(ctx: CanvasRenderingContext2D, size: number, spec: Z
       const y = (j + 0.5) * cell;
       if (pattern === 'star-cross') {
         shape(ctx, starPoints(x, y, cell * 0.5, cell * 0.5 * STAR_8_2), p.a);
-        shape(ctx, octagonPoints(x, y, cell * 0.24), p.b);
-        shape(ctx, starPoints(x, y, cell * 0.17, cell * 0.17 * STAR_8_3, Math.PI / 8), p.c, false);
+        shape(ctx, octagonPoints(x, y, cell * 0.24 * k), p.b);
+        shape(ctx, starPoints(x, y, cell * 0.17 * k, cell * 0.17 * k * STAR_8_3, Math.PI / 8 + spin), p.c, false);
       } else if (pattern === 'rosette') {
         shape(ctx, starPoints(x, y, cell * 0.46, cell * 0.46 * STAR_8_3, Math.PI / 8), p.a);
-        shape(ctx, starPoints(x, y, cell * 0.28, cell * 0.28 * STAR_8_2), p.b);
+        shape(ctx, starPoints(x, y, cell * 0.28 * k, cell * 0.28 * k * STAR_8_2, spin), p.b);
         ctx.beginPath();
-        ctx.arc(x, y, cell * 0.07, 0, Math.PI * 2);
+        ctx.arc(x, y, cell * 0.07 * k, 0, Math.PI * 2);
         ctx.fillStyle = p.c;
         ctx.fill();
-        shape(ctx, starPoints(i * cell, j * cell, cell * 0.16, cell * 0.16 * STAR_8_2), p.c);
+        shape(ctx, starPoints(i * cell, j * cell, cell * 0.16, cell * 0.16 * STAR_8_2, -spin), p.c);
       } else {
         shape(ctx, starPoints(x, y, cell * 0.48, cell * 0.48 * STAR_8_2, Math.PI / 8), p.a);
         shape(ctx, starPoints(x, y, cell * 0.36, cell * 0.36 * STAR_8_3, Math.PI / 8), p.bg);
-        shape(ctx, starPoints(x, y, cell * 0.22, cell * 0.22 * STAR_8_2), p.b, false);
-        shape(ctx, octagonPoints(i * cell, j * cell, cell * 0.12), p.c);
+        shape(ctx, starPoints(x, y, cell * 0.22 * k, cell * 0.22 * k * STAR_8_2, spin), p.b, false);
+        shape(ctx, octagonPoints(i * cell, j * cell, cell * 0.12 * k), p.c);
       }
     }
   }

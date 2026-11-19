@@ -15,18 +15,19 @@
 :root {
   color-scheme: light dark;
 
-  /* Thème clair */
-  --bg: #ffffff;
-  --sidebar: #f5f5f7;
-  --surface: #ffffff;
-  --fill: #7676801f;          /* fond des champs et des boutons secondaires */
-  --fill-strong: #7676802e;
-  --hover: #0000000a;
-  --separator: #3c3c4329;
+  /* Thème clair — « tadelakt » : des neutres sable au lieu des gris froids,
+     comme l'enduit à la chaux des riads. */
+  --bg: #fbf8f3;
+  --sidebar: #f2ebe1;
+  --surface: #fffdf9;
+  --fill: #8a6f5021;          /* fond des champs et des boutons secondaires */
+  --fill-strong: #8a6f5033;
+  --hover: #8a6f500d;
+  --separator: #8a6f5033;
 
-  --text: #1d1d1f;
-  --muted: #6e6e73;
-  --faint: #aeaeb2;
+  --text: #2a211b;
+  --muted: #7a6a5c;
+  --faint: #b3a596;
 
   --accent: #0b7d6e;
   --accent-hover: #096b5e;
@@ -36,9 +37,11 @@
   --danger: #ff3b30;
   --success: #248a3d;
 
-  --glass: #f9f9fbcc;         /* barres translucides (lecteur) */
+  --glass: #fbf8f3cc;         /* barres translucides (lecteur) */
   --shadow: 0 1px 2px #0000000d, 0 8px 24px #0000000f;
-  --art: linear-gradient(145deg, #e5e5ea, #c7c7cc);
+  --art: linear-gradient(145deg, #ebe3d7, #d3c6b5);
+  /* Texture d'enduit : un bruit SVG très léger, sans image à télécharger. */
+  --plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.43 0 0 0 0 0.31 0 0 0 0.10 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
   --art-icon: #ffffff;
 
   /* Palette marocaine (pochettes zellige, détails). Les pochettes la lisent
@@ -70,17 +73,17 @@
 /* Thème sombre : seules les valeurs des variables changent. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e;
-    --sidebar: #232325;
-    --surface: #2c2c2e;
-    --fill: #7676803d;
-    --fill-strong: #7676805c;
-    --hover: #ffffff0d;
-    --separator: #54545899;
+    --bg: #1f1b18;
+    --sidebar: #28221e;
+    --surface: #2e2823;
+    --fill: #c9b49a29;
+    --fill-strong: #c9b49a40;
+    --hover: #f3ede40d;
+    --separator: #c9b49a33;
 
-    --text: #f5f5f7;
-    --muted: #98989d;
-    --faint: #636366;
+    --text: #f3ede4;
+    --muted: #a3958a;
+    --faint: #6e6259;
 
     --accent: #3ccfb4;
     --accent-hover: #5ddcc4;
@@ -89,16 +92,17 @@
     --danger: #ff453a;
     --success: #30d158;
 
-    --glass: #2a2a2cc7;
+    --glass: #2a2420c7;
     --shadow: 0 1px 2px #00000040, 0 8px 24px #00000059;
-    --art: linear-gradient(145deg, #48484a, #2c2c2e);
+    --art: linear-gradient(145deg, #4a423b, #2e2823);
+    --plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.74 0 0 0 0 0.6 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
     --art-icon: #8e8e93;
   }
 }
 
 * { box-sizing: border-box; }
 
-body { margin: 0; min-height: 100vh; background: var(--bg); }
+body { margin: 0; min-height: 100vh; background: var(--bg) var(--plaster); }
 
 h1, h2, h3 { margin: 0; font-family: var(--font-display); }
 h1 { font-size: 2.15rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
@@ -180,6 +184,19 @@ button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke
 /* Liste vide : une porte en arc marocain avec une étoile de zellige. */
 .empty-arch { position: relative; display: block; width: 70px; height: 84px; margin: 0 auto 1rem; color: var(--accent); }
 .empty-arch svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+/* Reflet d'émail (directive appShine) : une lumière suit le pointeur. */
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle at var(--mx, 30%) var(--my, 25%), #ffffff59, #ffffff00 55%);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+  pointer-events: none;
+}
+.shine:hover::after { opacity: 1; }
+
 .empty-arch app-khatam { position: absolute; left: 21px; top: 30px; width: 28px; height: 28px; }
 
 /* Pages Connexion / Inscription : une carte centrée, sobre. */

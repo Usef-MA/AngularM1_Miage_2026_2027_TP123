@@ -12,6 +12,8 @@ import { AudioPlayerComponent } from '../audio-player/audio-player';
 import { CoverComponent } from '../cover/cover';
 import { KhatamComponent } from '../khatam/khatam';
 import { LoaderComponent } from '../loader/loader';
+import { ShineDirective } from '../../shared/directives/shine.directive';
+import { firstName, greetingFor } from '../../shared/utils/greeting';
 
 /** Délai entre la dernière touche tapée et la requête de recherche. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -24,7 +26,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
  * la page suivante à la suite.
  */
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent, CoverComponent, KhatamComponent, LoaderComponent],
+  imports: [ReactiveFormsModule, DatePipe, AudioPlayerComponent, CoverComponent, KhatamComponent, LoaderComponent, ShineDirective],
   templateUrl: './discover-page.html',
   styleUrl: './discover-page.css',
 })
@@ -44,6 +46,10 @@ export class DiscoverPageComponent implements OnDestroy {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly hasMore = computed(() => this.page() < this.pages());
+
+  /** Salutation en darija selon l'heure d'ouverture de la page, avec le prénom. */
+  readonly greeting = greetingFor(new Date().getHours());
+  readonly name = computed(() => firstName(this.auth.currentUser()?.name));
 
   // Lecture : même fonctionnement que « Mes pistes ».
   readonly audioUrl = signal('');

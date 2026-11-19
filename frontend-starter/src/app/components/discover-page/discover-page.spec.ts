@@ -69,6 +69,30 @@ describe('DiscoverPageComponent', () => {
     expect(el.querySelector('.cover app-cover canvas')).not.toBeNull();
   });
 
+  it('salue en darija avec le prénom', () => {
+    TestBed.inject(AuthService).currentUser.set({ id: 'me', name: 'Youssef B', email: 'y@x.fr', createdAt: '' });
+    const fixture = TestBed.createComponent(DiscoverPageComponent);
+    pending().flush(page([]));
+    fixture.detectChanges();
+    const h1 = fixture.nativeElement.querySelector('h1').textContent;
+    expect(h1).toContain(fixture.componentInstance.greeting.darija);
+    expect(h1).toContain(', Youssef');
+    expect(fixture.nativeElement.querySelector('.arabic').getAttribute('lang')).toBe('ar');
+  });
+
+  it('seule la pochette de la piste en cours est « vivante », et chaque pochette a le reflet', () => {
+    const fixture = TestBed.createComponent(DiscoverPageComponent);
+    const component = fixture.componentInstance;
+    pending().flush(page([publicTrack('a', 'A'), publicTrack('b', 'B')]));
+    component.play(component.tracks()[1]);
+    http.expectOne('/api/tracks/b/audio').flush(new Blob(['son']));
+    fixture.detectChanges();
+
+    const covers = fixture.debugElement.queryAll((d) => d.name === 'app-cover' && !!d.parent?.classes['cover']);
+    expect(covers.map((c) => c.componentInstance.live())).toEqual([false, true]);
+    expect(fixture.nativeElement.querySelectorAll('.cover.shine').length).toBe(2);
+  });
+
   it('affiche « Vous » sur mes propres pistes', () => {
     TestBed.inject(AuthService).currentUser.set({ id: 'me', name: 'Youssef', email: 'y@x.fr', createdAt: '' });
     const fixture = TestBed.createComponent(DiscoverPageComponent);

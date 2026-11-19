@@ -9,7 +9,7 @@
   flex-direction: column;
   width: var(--sidebar-w);
   padding: 1.4rem 0.75rem 1rem;
-  background: var(--sidebar);
+  background: var(--sidebar) var(--plaster);
   border-right: 1px solid var(--separator);
   isolation: isolate;
   overflow: hidden;

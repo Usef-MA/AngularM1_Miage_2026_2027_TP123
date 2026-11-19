@@ -169,6 +169,7 @@
   <app-audio-player
     [src]="audioUrl()"
     [title]="currentTrack()?.title ?? ''"
+    [seed]="currentTrack()?.id ?? ''"
     [loading]="audioLoading()"
     [error]="audioError()"
   />

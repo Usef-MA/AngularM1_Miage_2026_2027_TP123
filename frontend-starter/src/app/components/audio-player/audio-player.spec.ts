@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
+import { zelligeFor } from '../../shared/utils/cover-art';
 import { AudioPlayerComponent, formatTime, PRESETS } from './audio-player';
 
 describe('AudioPlayerComponent', () => {
@@ -122,5 +123,36 @@ describe('AudioPlayerComponent', () => {
     fixture.destroy();
 
     expect(engine.stop).toHaveBeenCalled();
+  });
+
+  // Mini-projet : identité marocaine
+  it('affiche la pochette zellige de la piste et un halo de ses couleurs', () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.componentRef.setInput('src', 'blob:piste-1');
+    fixture.componentRef.setInput('seed', 't1');
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.bar app-cover')).not.toBeNull();
+    const glow = el.querySelector('.glow') as HTMLElement;
+    const { a, b, c } = zelligeFor('t1').palette;
+    for (const color of [a, b, c]) expect(fixture.componentInstance.glow()).toContain(color);
+    expect(glow.style.background).toContain('radial-gradient');
+  });
+
+  it('sans identifiant de piste : pochette par défaut et pas de halo', () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.componentRef.setInput('src', 'blob:piste-1');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('app-cover')).toBeNull();
+    expect(el.querySelector('.glow')).toBeNull();
+  });
+
+  it('propose les préréglages Gnaoua et Chaâbi', () => {
+    const labels = PRESETS.map((p) => p.label);
+    expect(labels).toContain('Gnaoua');
+    expect(labels).toContain('Chaâbi');
+    expect(PRESETS.find((p) => p.label === 'Gnaoua')?.eq.bass).toBeGreaterThan(0);
   });
 });

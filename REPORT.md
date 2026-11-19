@@ -78,6 +78,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M4 | Backend : visibilité des pistes + recherche des pistes publiques | ✅ terminée |
 | M5 | Page « Découvrir » + interrupteur public / privé + pochettes générées | ✅ terminée |
 | M5 bis | Identité marocaine « Zellige » : pochettes en carreaux, filigrane, chargement, arc, préréglages Gnaoua / Chaâbi | ✅ terminée |
+| M5 ter | Tadelakt (tons sable), lecteur aux couleurs de la piste, salutation en darija, reflet d'émail, pochette vivante | ✅ terminée |
 | M6 | Outils de pratique : boucle A-B sur la forme d'onde, vitesse sans changer la tonalité | à faire |
 | M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (effets) | à faire |
 | M8 | Écran « En lecture » plein écran avec visualisation WebGL | à faire |
@@ -388,4 +389,54 @@ La direction **zellige** a été retenue. Les trois nouveaux logos proposés ont
 | `discover-page.spec.ts` | Ouverture (modifié) | chaque pochette contient un carreau zellige | ✅ conforme |
 
 **Résultats** : `ng test` → 54 tests sur 54 réussis. `ng build` → OK.
+
+---
+
+## Mission 5 ter — Tadelakt et détails vivants
+
+**Démarche** : comme pour le zellige, les idées ont d'abord été montrées sur la page d'aperçu, chacune avec une démo manipulable, puis validées avant d'être intégrées. L'« écran En lecture à la lanterne » est validé aussi, mais il sera fait en Mission 8 avec l'écran plein écran.
+
+**Ce qui a été fait**
+
+- **Tadelakt** : les gris froids d'Apple deviennent des **neutres sable** : fond `#fbf8f3`, barre latérale `#f2ebe1`, texte brun très foncé ; en sombre, brun nuit `#1f1b18`. Une **texture d'enduit à la chaux** très légère couvre le fond et la barre latérale. C'est un bruit SVG (`feTurbulence`) dans une variable CSS `--plaster` : aucune image à télécharger. Seules les variables de `styles.css` ont changé : toutes les pages suivent automatiquement.
+- **Lecteur aux couleurs de la piste** : la barre de lecture affiche la pochette zellige de la piste en cours. Un **halo flou** fait des trois couleurs de son carreau teinte le verre et déborde un peu autour, comme Apple Music avec les pochettes d'album. Le halo change en douceur (0,8 s) quand on change de piste.
+- **Salam en darija** : « Découvrir » salue selon l'heure avec le prénom :
+  - « Sbah l'khir » le matin ;
+  - « Salam » l'après-midi ;
+  - « Msa l'khir » le soir ;
+  - « Tsbah 3la khir » la nuit.
+
+  L'écriture arabe est affichée dessous (`lang="ar"`, `dir="rtl"` pour les lecteurs d'écran et le rendu).
+- **Reflet d'émail** (directive `appShine`) : au survol d'une pochette de « Découvrir », une lumière suit le pointeur et le carreau s'incline vers lui (5° au maximum), comme une céramique qu'on tourne vers la fenêtre.
+- **Pochette vivante** : pendant la lecture, la pochette de la piste en cours :
+  - dans « Découvrir » et dans le lecteur, ses étoiles **respirent avec le volume** mesuré par les vu-mètres de la Mission 3 ;
+  - elles **tournent doucement** ;
+  - en pause, elles reviennent au repos.
+
+**Choix techniques**
+
+- `drawZellige(ctx, size, spec, scrim, pulse, spin)` : deux paramètres facultatifs. `pulse` (0 à 1) agrandit les pièces centrales jusqu'à +16 %, `spin` les fait tourner. Les grandes étoiles restent fixes : le motif reste lisible.
+- `app-cover` reçoit `live` : la boucle `requestAnimationFrame` ne tourne **que si la pochette est vivante ET que la musique joue** (un `effect()` sur les deux signals), pour ne pas consommer de CPU. Le volume monte tout de suite et redescend doucement, comme les vu-mètres.
+- `appShine` ne fait que calculer quatre variables CSS (`--mx`, `--my`, `--rx`, `--ry`) ; la lumière (`::after` en dégradé radial) et l'inclinaison (`perspective` + `rotateX/Y`) sont en CSS.
+- `greetingFor(hour)` et `firstName(name)` sont des fonctions pures, testées heure par heure.
+
+**Tests ajoutés**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `greeting.spec.ts` | 9 heures limites (0 h, 4 h, 5 h, 11 h, 12 h, 17 h, 18 h, 22 h, 23 h) | la bonne salutation à chaque fois | ✅ conforme |
+| | Écriture arabe | « صباح الخير », « مساء الخير » | ✅ conforme |
+| | `firstName` | « Youssef Ben Ali » → « Youssef », vide si absent | ✅ conforme |
+| `shine.directive.spec.ts` | Classe | `.shine` ajoutée | ✅ conforme |
+| | Pointeur à 25 % / 25 % | `--mx: 25%`, `--my: 25%` | ✅ conforme |
+| | Coin, hors de l'élément, sortie | inclinaison bornée à ±5°, position bornée à 100 %, retour à plat | ✅ conforme |
+| `cover.spec.ts` | `tick()` | lit les vu-mètres et redessine | ✅ conforme |
+| | Animation | arrêtée sans `live`, lancée avec `live` + lecture, arrêtée en pause | ✅ conforme |
+| `audio-player.spec.ts` | Pochette et halo | `app-cover` dans la barre, halo avec les 3 couleurs du carreau | ✅ conforme |
+| | Sans piste | pochette par défaut, pas de halo | ✅ conforme |
+| | Préréglages | « Gnaoua » et « Chaâbi » présents | ✅ conforme |
+| `discover-page.spec.ts` | Salutation | titre avec la salutation de l'heure et « , Youssef » ; arabe en `lang="ar"` | ✅ conforme |
+| | Pochettes | seule la piste en cours est vivante ; reflet sur chaque pochette | ✅ conforme |
+
+**Résultats** : `ng test` → 75 tests sur 75 réussis (54 précédents + 21 nouveaux). `ng build` → OK.
 
