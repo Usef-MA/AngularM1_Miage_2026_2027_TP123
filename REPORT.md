@@ -64,7 +64,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 - **Pourquoi garder l'élément `<audio>`** : le chargement authentifié des TP2 / TP3 (Blob + ObjectURL, JWT ajouté par l'intercepteur) reste inchangé ; la WebAudio API se branche simplement dessus.
 - **Forme d'onde** : le Blob déjà téléchargé est décodé une fois (`decodeAudioData`), puis résumé en une centaine de valeurs (puissance moyenne par tranche), dessinées dans un `<canvas>`.
 - **Animations** (vu-mètres, spectre) : une boucle `requestAnimationFrame` lit les analyseurs et dessine dans des `<canvas>` ; elle s'arrête quand la piste est en pause pour ne pas consommer de CPU.
-- **Public / privé** : un champ `visibility` (`private` | `public`) ajouté au modèle `Track` du backend, une route pour le modifier et une route de recherche des pistes publiques. Chaque changement de route est documenté dans `API_CONTRACT.md`.
+- **Public / privé** : un booléen `isPublic` (faux par défaut) ajouté au modèle `Track` du backend, une route pour le modifier et une route de recherche des pistes publiques. *(Un champ texte `visibility` avait d'abord été envisagé ; avec seulement deux états, un booléen est plus simple à valider et à tester.)* Chaque changement de route est documenté dans `API_CONTRACT.md`.
 - **État** : Signals partout, comme dans les TP précédents.
 - **Design** : toutes les couleurs sont des variables CSS définies une seule fois dans `styles.css` ; aucune couleur en dur dans les composants. Le thème sombre ne fait que redéfinir ces variables dans `@media (prefers-color-scheme: dark)`.
 
@@ -75,7 +75,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M1 | Identité visuelle et refonte de toutes les pages | ✅ terminée |
 | M2 | Moteur audio + lecteur studio (lecture, balance, égaliseur) | ✅ terminée |
 | M3 | Visualisations : forme d'onde cliquable, vu-mètres, spectre | ✅ terminée |
-| M4 | Backend : visibilité des pistes + recherche des pistes publiques | à faire |
+| M4 | Backend : visibilité des pistes + recherche des pistes publiques | ✅ terminée |
 | M5 | Page « Découvrir » + interrupteur public / privé | à faire |
 | M6 | *(bonus)* Effets audio | à faire |
 
@@ -219,4 +219,58 @@ Chaque mission ajoute ses tests unitaires et complète ce rapport.
 | | Animation | vu-mètres à 0,5 / 0,25 pendant la lecture, retour à 0 en pause | ✅ conforme |
 
 **Résultats** : `ng test` → 30 tests sur 30 réussis (21 précédents + 9 nouveaux). `ng build` → OK. Vérifié dans le navigateur, en thème clair et sombre : la forme d'onde montre le relief du morceau, les vu-mètres suivent la musique (le canal droit baisse quand la balance va à gauche) et le spectre se creuse dans les médiums avec le préréglage « Jouer par-dessus ».
+
+---
+
+## Mission 4 — Backend : pistes publiques et recherche
+
+**Objectif** : préparer côté API tout ce dont la page « Découvrir » (Mission 5) aura besoin : rendre une piste publique ou privée, lister les pistes publiques récentes, les rechercher par titre et pouvoir écouter celle d'un autre utilisateur.
+
+**Ce qui a été fait**
+
+| Élément | Détail |
+|---|---|
+| Modèle `Track` | nouveau champ `isPublic: Boolean`, `false` par défaut ; nouvel index `{ isPublic: 1, createdAt: -1 }` qui correspond exactement à la requête de « Découvrir » |
+| `GET /api/tracks/public?q=&page=&limit=` | pistes publiques de tous les utilisateurs, les plus récentes d'abord, avec le nom du propriétaire (`ownerName`, obtenu par `populate`) |
+| `PATCH /api/tracks/:id/visibility` | corps `{ isPublic: true \| false }`, réservé au propriétaire |
+| `GET /api/tracks/:id/audio` (modifiée) | accessible au propriétaire **ou** à tout utilisateur connecté si la piste est publique |
+| `GET /api/tracks` | renvoie aussi `isPublic` ; une piste créée avant la mission (sans ce champ) est considérée privée |
+| `API_CONTRACT.md` | les trois routes sont documentées : authentification, paramètres, corps, réponses, erreurs |
+
+**Flux d'une recherche** : `GET /api/tracks/public` → middleware `auth` (JWT) → validation de `page`, `limit` et `q` → filtre `{ isPublic: true, title: /texte/i }` → `Track.find().sort().skip().limit().populate()` → MongoDB → `Page<PublicTrack>`.
+
+**Choix techniques et sécurité**
+
+- **Fonctions pures dans `src/lib/track-queries.js`** : `parsePagination`, `normalizeSearch`, `escapeRegex`, `buildPublicFilter`, `pageResult`. La pagination de `GET /api/tracks` utilise désormais les mêmes fonctions (moins de duplication).
+- **Recherche sûre** : le texte est limité à 100 caractères (sinon `400`) et ses caractères spéciaux sont échappés. Sans cela, « `(solo` » ferait planter la requête et « `.*` » renverrait toutes les pistes. Une valeur qui n'est pas du texte (ex. `?q=a&q=b`) est ignorée.
+- **Recherche par expression régulière plutôt qu'un index texte MongoDB** : elle trouve aussi un morceau de mot (« blu » trouve « Blues ») et ne demande aucune configuration dans Atlas. C'est suffisant pour le volume d'un mini-projet.
+- **Ne rien révéler** : modifier la piste d'un autre utilisateur, ou écouter une piste privée qui n'est pas à soi, répond `404` comme une piste inexistante, et non `403`. On ne peut donc pas deviner les identifiants des pistes privées.
+- **Identifiants vérifiés** avec `mongoose.isValidObjectId` avant toute requête (recommandation de `best-practices.md`).
+- **La suppression reste réservée au propriétaire** : `DELETE` n'a pas été modifiée.
+- **Ordre des routes** : `/api/tracks/public` est déclarée avant les routes `/api/tracks/:id/...`.
+
+**Tests ajoutés** (`backend/test/tracks-public.test.js`, lancés avec `npm test`). Ils n'ont pas besoin de MongoDB : les méthodes Mongoose (`find`, `countDocuments`, `findOneAndUpdate`, `findOne`) sont remplacées par des faux avec `mock` de `node:test`. Chaque test vérifie **la requête envoyée à MongoDB** et **la réponse HTTP**.
+
+| Groupe | Test | Attendu | Observé |
+|---|---|---|---|
+| Fonctions pures | `parsePagination` | défauts 1 / 5, bornes 1 et 20, décimaux arrondis | ✅ conforme |
+| | `escapeRegex` | `a.b*(c)` → `a\.b\*\(c\)` | ✅ conforme |
+| | `normalizeSearch` | espaces retirés, tableau ignoré, 101 caractères → `null` | ✅ conforme |
+| | `buildPublicFilter` | toujours `isPublic: true`, titre insensible à la casse | ✅ conforme |
+| | `pageResult` | au moins 1 page, arrondi supérieur | ✅ conforme |
+| Modèle | Nouvelle piste | `isPublic` vaut `false`, `storedName` jamais exposé | ✅ conforme |
+| | Index | `{ isPublic: 1, createdAt: -1 }` déclaré | ✅ conforme |
+| `GET /tracks/public` | Sans JWT | `401` | ✅ conforme |
+| | Recherche de 101 caractères | `400`, aucune requête MongoDB | ✅ conforme |
+| | Liste page 2, limit 2 | filtre `{ isPublic: true }`, tri `createdAt: -1`, `skip(2)`, `ownerName` présent, `_id` absent, propriétaire supprimé → « Utilisateur inconnu » | ✅ conforme |
+| | Recherche `  solo (live) ` | regex `solo \(live\)`, option `i` | ✅ conforme |
+| `GET /tracks` | Ancienne piste sans champ | `isPublic: false` | ✅ conforme |
+| `PATCH …/visibility` | `{}`, `"true"`, `1` | `400`, aucune écriture | ✅ conforme |
+| | Identifiant invalide | `404`, aucune écriture | ✅ conforme |
+| | Piste d'un autre | `404` | ✅ conforme |
+| | Propriétaire | filtre `{ _id, ownerId }`, `$set: { isPublic: true }`, `200` | ✅ conforme |
+| `GET …/audio` | Filtre d'accès | `{ _id, $or: [{ ownerId }, { isPublic: true }] }` | ✅ conforme |
+| | Identifiant invalide | `404` sans requête MongoDB | ✅ conforme |
+
+**Résultats** : `npm test` → 20 tests sur 20 réussis (2 précédents + 18 nouveaux).
 

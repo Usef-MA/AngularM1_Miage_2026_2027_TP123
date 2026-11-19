@@ -18,12 +18,18 @@ const schema = new mongoose.Schema(
     storedName: { type: String, required: true, select: false },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true, min: 0 },
+    // Mini-projet : une piste est privée par défaut. Seul son propriétaire
+    // peut la rendre publique ; elle apparaît alors dans « Découvrir ».
+    isPublic: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
 
 // Cet index accélère la liste des pistes d'un utilisateur triées par date.
 schema.index({ ownerId: 1, createdAt: -1 });
+
+// Cet index sert la page « Découvrir » : pistes publiques, plus récentes d'abord.
+schema.index({ isPublic: 1, createdAt: -1 });
 
 /**
  * Convertit un document Mongoose en objet sûr pour le frontend.
@@ -38,6 +44,7 @@ schema.methods.toPublic = function () {
     originalName: this.originalName,
     mimeType: this.mimeType,
     size: this.size,
+    isPublic: this.isPublic === true,
     createdAt: this.createdAt,
   };
 };

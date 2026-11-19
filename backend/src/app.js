@@ -6,8 +6,15 @@ import fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import mongoose from "mongoose";
 import { User } from "./models/User.js";
 import { Track } from "./models/Track.js";
+import {
+  parsePagination,
+  normalizeSearch,
+  buildPublicFilter,
+  pageResult,
+} from "./lib/track-queries.js";
 
 // Les fichiers audio restent sur le disque du serveur dans ce TP.
 // MongoDB ne conserve que leurs métadonnées : titre, nom, taille, etc.
@@ -270,8 +277,7 @@ export function createApp() {
   /** Retourne une page des pistes appartenant exclusivement à l'utilisateur. */
   app.get("/api/tracks", auth, async (req, res, next) => {
     try {
-      const page = Math.max(1, Number(req.query.page) || 1);
-      const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 5));
+      const { page, limit } = parsePagination(req.query);
       const filter = { ownerId: req.auth.sub };
 
       console.log(`[tracks] Lecture page=${page}, limit=${limit}, user=${req.auth.sub}`);
@@ -301,21 +307,109 @@ export function createApp() {
         ...track,
         id: String(track._id),
         _id: undefined,
+        // Les pistes créées avant le mini-projet n'ont pas ce champ : privées.
+        isPublic: track.isPublic === true,
       }));
 
       console.log(`[tracks] ${publicItems.length} piste(s) envoyée(s) sur ${total}`);
 
       // envoi de la réponse JSON avec les pistes publiques, la page actuelle, la limite par page, 
       // le nombre total de pistes et le nombre total de pages.
-      res.json({
-        items: publicItems,
-        page,
-        limit,
-        total,
-        pages: Math.max(1, Math.ceil(total / limit)),
-      });
+      res.json(pageResult(publicItems, page, limit, total));
     } catch (error) {
       console.error("[tracks] Erreur de pagination", error);
+      next(error);
+    }
+  });
+
+  /**
+   * Mini-projet — page « Découvrir ».
+   * Retourne les pistes publiques de tous les utilisateurs, les plus récentes
+   * d'abord. Le paramètre facultatif `q` filtre sur le titre (sans tenir compte
+   * des majuscules). Le nom du propriétaire est joint avec populate().
+   * Cette route est déclarée avant les routes /api/tracks/:id.
+   */
+  app.get("/api/tracks/public", auth, async (req, res, next) => {
+    try {
+      const { page, limit } = parsePagination(req.query);
+      const search = normalizeSearch(req.query.q);
+
+      if (search === null) {
+        console.warn(`[discover] Recherche trop longue refusée pour ${req.auth.sub}`);
+        return res.status(400).json({ message: "Recherche limitée à 100 caractères" });
+      }
+
+      const filter = buildPublicFilter(search);
+      console.log(
+        `[discover] Lecture page=${page}, limit=${limit}, recherche="${search}"`,
+      );
+
+      const [items, total] = await Promise.all([
+        Track.find(filter)
+          .sort({ createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .select("-storedName")
+          .populate("ownerId", "name")
+          .lean(),
+        Track.countDocuments(filter),
+      ]);
+
+      // Après populate(), ownerId est un objet { _id, name } (ou null si le
+      // compte a été supprimé). On renvoie un identifiant simple + le nom.
+      const publicItems = items.map((track) => ({
+        ...track,
+        id: String(track._id),
+        _id: undefined,
+        ownerId: String(track.ownerId?._id ?? ""),
+        ownerName: track.ownerId?.name ?? "Utilisateur inconnu",
+        isPublic: true,
+      }));
+
+      console.log(`[discover] ${publicItems.length} piste(s) publique(s) sur ${total}`);
+      res.json(pageResult(publicItems, page, limit, total));
+    } catch (error) {
+      console.error("[discover] Erreur de lecture des pistes publiques", error);
+      next(error);
+    }
+  });
+
+  /**
+   * Mini-projet — rend une piste publique ou privée.
+   * Corps attendu : { "isPublic": true | false }. Seul le propriétaire peut
+   * modifier sa piste : une piste d'un autre utilisateur répond 404, comme
+   * une piste inexistante, pour ne pas révéler son existence.
+   */
+  app.patch("/api/tracks/:id/visibility", auth, async (req, res, next) => {
+    try {
+      const isPublic = req.body?.isPublic;
+
+      if (typeof isPublic !== "boolean") {
+        console.warn(`[tracks] Visibilité invalide pour ${req.params.id}`);
+        return res.status(400).json({ message: "isPublic doit valoir true ou false" });
+      }
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        console.warn(`[tracks] Identifiant invalide : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      const track = await Track.findOneAndUpdate(
+        { _id: req.params.id, ownerId: req.auth.sub },
+        { $set: { isPublic } },
+        { new: true, runValidators: true },
+      );
+
+      if (!track) {
+        console.warn(`[tracks] Visibilité non modifiable : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      console.log(
+        `[tracks] Piste ${track.id} désormais ${isPublic ? "publique" : "privée"}`,
+      );
+      res.json(track.toPublic());
+    } catch (error) {
+      console.error("[tracks] Erreur de changement de visibilité", error);
       next(error);
     }
   });
@@ -375,12 +469,20 @@ export function createApp() {
     },
   );
 
-  /** Envoie le contenu binaire d'une piste après vérification de sa propriété. */
+  /**
+   * Envoie le contenu binaire d'une piste. Mini-projet : l'audio est accessible
+   * à son propriétaire, et à tout utilisateur connecté si la piste est publique.
+   */
   app.get("/api/tracks/:id/audio", auth, async (req, res, next) => {
     try {
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        console.warn(`[tracks] Identifiant invalide : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
       const track = await Track.findOne({
         _id: req.params.id,
-        ownerId: req.auth.sub,
+        $or: [{ ownerId: req.auth.sub }, { isPublic: true }],
       }).select("+storedName");
 
       if (!track) {
