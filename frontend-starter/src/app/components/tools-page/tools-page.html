@@ -1,0 +1,100 @@
+<header class="page-head">
+  <h1>Outils</h1>
+  <p class="muted">Accorde ta guitare et travaille en rythme.</p>
+</header>
+
+<div class="cards">
+  <!-- Accordeur -->
+  <section class="card tuner" aria-labelledby="tuner-title" [class.tuned]="tuned()">
+    <h2 id="tuner-title">Accordeur</h2>
+
+    <div class="gauge" aria-hidden="true">
+      <svg viewBox="-110 -105 220 120">
+        <path class="arc" d="M-90 0A90 90 0 0 1 90 0" />
+        <path class="zone" d="M-7.8 -89.7A90 90 0 0 1 7.8 -89.7" />
+        @for (tick of [-40, -20, 0, 20, 40]; track tick) {
+          <line class="tick" [attr.transform]="'rotate(' + tick * 0.9 + ')'" x1="0" y1="-90" x2="0" y2="-78" />
+        }
+        <g class="needle" [style.transform]="'rotate(' + needle() + 'deg)'">
+          <line x1="0" y1="0" x2="0" y2="-82" />
+        </g>
+        <circle class="hub" r="6" />
+      </svg>
+    </div>
+
+    <div class="reading" aria-live="polite">
+      @if (note(); as n) {
+        <p class="note">{{ n.name }}<span class="octave">{{ n.octave }}</span></p>
+        <p class="cents num">
+          @if (tuned()) {
+            Juste
+          } @else {
+            {{ cents() > 0 ? '+' : '' }}{{ cents() | number: '1.0-0' }} c · {{ cents() > 0 ? 'trop haut, détends' : 'trop bas, tends' }}
+          }
+        </p>
+        <p class="hz muted num">{{ frequency() | number: '1.1-1' }} Hz</p>
+      } @else {
+        <p class="note idle">–</p>
+        <p class="cents muted">{{ tunerOn() ? 'Joue une corde à vide' : 'Active le micro pour commencer' }}</p>
+      }
+    </div>
+
+    <ol class="strings" aria-label="Cordes, de la plus grave à la plus aiguë">
+      @for (s of strings; track s.name) {
+        <li [class.active]="closest()?.name === s.name" [attr.aria-current]="closest()?.name === s.name ? 'true' : null">
+          <span class="s-note">{{ s.note }}</span><span class="s-oct num">{{ s.octave }}</span>
+        </li>
+      }
+    </ol>
+
+    @if (tunerOn()) {
+      <button type="button" class="secondary" (click)="stopTuner()">Couper le micro</button>
+    } @else {
+      <button type="button" (click)="startTuner()">Activer le micro</button>
+    }
+    @if (tunerError()) {
+      <p class="error" role="alert">{{ tunerError() }}</p>
+    }
+  </section>
+
+  <!-- Métronome -->
+  <section class="card metronome" aria-labelledby="metronome-title">
+    <h2 id="metronome-title">Métronome</h2>
+
+    <div class="dots" aria-hidden="true">
+      @for (beat of beats(); track beat) {
+        <span class="dot" [class.accent]="beat === 0" [class.on]="currentBeat() === beat"></span>
+      }
+    </div>
+
+    <div class="tempo">
+      <button type="button" class="round secondary" (click)="setBpm(bpm() - 1)" aria-label="Ralentir d'un BPM">−</button>
+      <p class="bpm num" aria-live="polite"><span>{{ bpm() }}</span><small>BPM</small></p>
+      <button type="button" class="round secondary" (click)="setBpm(bpm() + 1)" aria-label="Accélérer d'un BPM">+</button>
+    </div>
+    <input
+      type="range"
+      class="filled"
+      [min]="minBpm"
+      [max]="maxBpm"
+      step="1"
+      [value]="bpm()"
+      [style.--p]="((bpm() - minBpm) / (maxBpm - minBpm)) * 100 + '%'"
+      (input)="setBpm(+$any($event.target).value)"
+      aria-label="Tempo en BPM"
+    />
+
+    <div class="signatures" role="group" aria-label="Temps par mesure">
+      @for (n of signatures; track n) {
+        <button type="button" class="secondary" [class.active]="beatsPerBar() === n" [attr.aria-pressed]="beatsPerBar() === n" (click)="setSignature(n)">
+          {{ n }} temps
+        </button>
+      }
+    </div>
+
+    <div class="controls">
+      <button type="button" class="start" [class.on]="running()" (click)="toggleMetronome()">{{ running() ? 'Stop' : 'Démarrer' }}</button>
+      <button type="button" class="secondary" (click)="tap()">Tap tempo</button>
+    </div>
+  </section>
+</div>

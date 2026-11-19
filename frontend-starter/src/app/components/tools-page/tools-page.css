@@ -1,0 +1,47 @@
+:host { display: block; max-width: 1040px; }
+.page-head .muted { margin-top: 0.3rem; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.4rem; margin-top: 2rem; }
+.card { display: grid; justify-items: center; align-content: start; gap: 1rem; padding: 1.6rem 1.4rem; text-align: center; background: var(--sidebar) var(--plaster); border-radius: 18px; }
+.card h2 { justify-self: start; font-size: 1.1rem; }
+
+/* ---- Accordeur ---- */
+.gauge { width: min(260px, 100%); }
+.gauge svg { display: block; width: 100%; overflow: visible; }
+.arc { fill: none; stroke: var(--fill-strong); stroke-width: 6; stroke-linecap: round; }
+.zone { fill: none; stroke: var(--success); stroke-width: 6; stroke-linecap: round; }
+.tick { stroke: var(--muted); stroke-width: 2; }
+.needle { transition: transform 0.12s linear; }
+.needle line { stroke: var(--terracotta); stroke-width: 3; stroke-linecap: round; }
+.tuned .needle line { stroke: var(--success); }
+.hub { fill: var(--text); }
+.reading { display: grid; gap: 0.15rem; }
+.note { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+.note.idle { color: var(--faint); }
+.octave { margin-left: 0.15rem; font-size: 1.3rem; color: var(--muted); }
+.cents { font-size: 0.92rem; font-weight: 600; color: var(--terracotta); }
+.tuned .cents { color: var(--success); }
+.hz { font-size: 0.78rem; }
+.strings { display: flex; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.strings li { display: grid; place-items: center; width: 42px; height: 42px; font-size: 0.85rem; font-weight: 600; background: var(--fill); border-radius: 50%; transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.strings li.active { color: var(--on-accent); background: var(--accent); }
+.s-oct { font-size: 0.6rem; opacity: 0.7; line-height: 1; }
+
+/* ---- Métronome ---- */
+.dots { display: flex; gap: 0.7rem; min-height: 22px; align-items: center; }
+.dot { width: 14px; height: 14px; background: var(--fill-strong); border-radius: 50%; transition: transform 0.08s ease-out, background-color 0.08s; }
+.dot.accent { width: 18px; height: 18px; }
+.dot.on { background: var(--accent); transform: scale(1.25); }
+.dot.accent.on { background: var(--terracotta); }
+.tempo { display: flex; align-items: center; gap: 1.2rem; }
+.round { width: 44px; height: 44px; padding: 0; font-size: 1.4rem; border-radius: 50%; }
+.bpm { display: grid; line-height: 1; }
+.bpm span { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; letter-spacing: -0.03em; }
+.bpm small { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.metronome input[type='range'] { width: min(280px, 100%); }
+.signatures { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.signatures button { padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: 999px; }
+.signatures button.active { color: var(--on-accent); background: var(--accent); }
+.controls { display: flex; gap: 0.6rem; }
+.start { min-width: 8rem; padding: 0.75rem 1.4rem; font-size: 1rem; border-radius: 999px; }
+.start.on { background: var(--terracotta); }

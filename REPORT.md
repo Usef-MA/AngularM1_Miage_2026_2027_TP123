@@ -83,7 +83,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 | M7 | Enregistrer sa prise par-dessus une piste + simulateur d'ampli (Clean / Crunch / Disto) | ✅ terminée |
 | M8 | Écran « En lecture » plein écran à la lumière de lanterne (fait avant M6 à ma demande) | ✅ terminée |
 | M9 | Social : amis, partage privé (avec arrêt), fil d'activité, commentaires horodatés | ✅ terminée |
-| M10 | *(bonus)* Accordeur au micro, métronome | à faire |
+| M10 | *(bonus)* Accordeur au micro, métronome | ✅ terminée |
 
 **Nouvelle direction après la Mission 5.** Le style « à la Apple Music » est gardé, mais l'application devient **le studio de répétition du guitariste** : on n'y écoute plus seulement des pistes, on y **travaille** (boucle, vitesse), on **joue par-dessus** (enregistrement, ampli) et on **partage ses prises** (Découvrir, amis). La partie réseau social, d'abord écartée, est réintégrée (M9).
 
@@ -689,4 +689,73 @@ Deux tests existants ont été mis à jour : le filtre d'accès de l'audio et du
 | | Supprimer | seulement sur mon commentaire | ✅ conforme |
 
 **Résultats** : `ng test` → 136 tests sur 136 réussis (119 précédents + 17 nouveaux). Backend `npm test` → 48 sur 48. `ng build` → OK, sans avertissement.
+
+---
+
+## Mission 10 (bonus) — Accordeur et métronome
+
+**Objectif** : les deux outils qu'un guitariste ouvre avant de jouer. Ils sont regroupés dans une page « Outils » (nouveau lien dans la barre latérale).
+
+**Accordeur**
+- On active le micro et on joue une corde à vide. L'accordeur affiche :
+  - la note (« La ») et son octave ;
+  - l'écart en centièmes avec le conseil : « +16 c · trop haut, détends » ou « trop bas, tends » ;
+  - la fréquence ;
+  - une **aiguille** sur un cadran, avec une zone verte à ±5 centièmes (« Juste ») ;
+  - la corde la plus proche, surlignée parmi les 6 (Mi La Ré Sol Si Mi).
+- **Détection par autocorrélation** (`shared/utils/pitch.ts`) :
+  - on compare le son avec lui-même décalé ; le décalage où il se superpose le mieux est la période, et fréquence = échantillonnage / période ;
+  - on prend le premier pic à au moins 90 % du maximum, pour ne pas confondre une note avec son octave grave ;
+  - une **interpolation parabolique** autour du pic donne une précision meilleure qu'un échantillon ;
+  - le silence et le bruit sont ignorés.
+- La note est calculée dans la gamme tempérée avec La = 440 Hz. L'aiguille est lissée tant que la note ne change pas.
+
+**Métronome**
+- Tempo de 40 à 240 BPM, avec boutons −/+, curseur et **tap tempo** (on tape au rythme d'un morceau). Mesures à 2, 3, 4 ou 6 temps. Le premier temps est accentué : clic plus aigu et point terracotta.
+- **Précision** : `setInterval` peut avoir des dizaines de millisecondes de retard. On utilise donc la technique du « lookahead » : toutes les 25 ms, on **programme à l'avance** sur l'horloge WebAudio (précise à l'échantillon) les clics des 100 prochaines ms (`scheduleBeats`, fonction pure). Les points lumineux s'allument au moment exact du clic.
+- Chaque clic est un oscillateur très court avec une enveloppe de volume (`exponentialRampToValueAtTime`), sans fichier son.
+
+**Bug trouvé par les tests et corrigé** : le lissage de l'aiguille comparait la nouvelle note avec elle-même au lieu de la note précédente. Une corde 16 centièmes trop haute s'affichait donc « Juste ».
+
+**Tests ajoutés**
+
+| Fichier | Test | Attendu | Observé |
+|---|---|---|---|
+| `pitch.spec.ts` | Les 6 cordes, signaux de synthèse avec harmoniques | fréquence trouvée à moins de 0,5 % | ✅ conforme |
+| | Silence, bruit | pas de note | ✅ conforme |
+| | `noteFromFrequency` | 440 Hz → La4 juste ; 446 Hz → La +23 c ; 82,41 → Mi2 ; 261,63 → Do4 | ✅ conforme |
+| | `nearestString`, `inTune` | 112 Hz → La ; ±5 c = juste | ✅ conforme |
+| `metronome.spec.ts` | `clampBpm`, `beatDuration` | 40 à 240 ; 120 BPM → 0,5 s | ✅ conforme |
+| | `scheduleBeats` | seulement les clics des 100 prochaines ms ; rien de plus 25 ms après | ✅ conforme |
+| | Mesure à 3 temps | numéros 0, 1, 2, 0, 1, 2 | ✅ conforme |
+| | `tapTempo` | 500 ms entre les tapes → 120 BPM ; pause > 2 s : on recommence | ✅ conforme |
+| `tools-page.spec.ts` | Métronome | 1ᵉʳ clic à 1 600 Hz programmé à l'avance, puis 1 000 Hz ; points synchronisés ; Stop : plus aucun clic | ✅ conforme |
+| | Tempo | +1 BPM ; mesure à 3 temps → 3 points ; tap toutes les 600 ms → 100 BPM | ✅ conforme |
+| | Accordeur | La à 111 Hz → « La », « trop haut », corde La surlignée ; micro coupé à l'arrêt | ✅ conforme |
+| | Micro refusé | message « refusé » | ✅ conforme |
+
+**Résultats** : `ng test` → 154 tests sur 154 réussis (136 précédents + 18 nouveaux). `ng build` → OK.
+
+---
+
+## Bilan
+
+| | Début du TP4 (fin du TP3) | Fin du mini-projet |
+|---|---|---|
+| Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, écran « En lecture » |
+| Routes API | 9 | 23 |
+| Tests Angular | 21 | **154** |
+| Tests backend | 2 | **48** |
+
+**Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine : pochettes zellige uniques, tons sable tadelakt, lanterne, salutation en darija.
+
+**Ce que je retiens de l'usage de l'assistant**
+- Faire **valider les choix de design sur une page d'aperçu** avant de toucher au code a évité de partir dans la mauvaise direction (les logos ont été refusés, le zellige et le tadelakt validés).
+- Les **tests ont trouvé de vrais bugs** que je n'aurais pas vus en essayant à la main : la position d'un commentaire, la recherche d'amis qui ne s'affichait pas (mode zoneless), l'aiguille de l'accordeur.
+- Garder les calculs dans des **fonctions pures** (pochettes, boucle, ampli, lanterne, accordeur, métronome) les rend faciles à tester sans navigateur.
+
+**Pistes d'amélioration** :
+- regrouper la logique de lecture des trois pages dans un **service de lecture global**, pour que la musique continue d'une page à l'autre ;
+- compenser la latence du micro dans les prises ;
+- notifier les nouvelles demandes d'amis en temps réel (WebSocket).
 
