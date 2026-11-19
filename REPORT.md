@@ -743,7 +743,7 @@ Deux tests existants ont été mis à jour : le filtre d'accès de l'audio et du
 | | Début du TP4 (fin du TP3) | Fin du mini-projet |
 |---|---|---|
 | Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, écran « En lecture » |
-| Routes API | 9 | 23 |
+| Routes API | 8 | 21 |
 | Tests Angular | 21 | **154** |
 | Tests backend | 2 | **48** |
 
