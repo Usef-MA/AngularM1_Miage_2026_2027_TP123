@@ -1,33 +1,21 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
-import { FeedItem, FriendsList, UserResult } from '../../shared/models/social.model';
-import { PublicTrack } from '../../shared/models/track.model';
+import { FriendsList, UserResult } from '../../shared/models/social.model';
 import { SocialService } from '../../shared/services/social.service';
-import { formatTime } from '../audio-player/format-time';
-import { PlaybackService } from '../../shared/services/playback.service';
-import { CoverComponent } from '../cover/cover';
-import { KhatamComponent } from '../khatam/khatam';
-import { ShineDirective } from '../../shared/directives/shine.directive';
-
-/** Ce que la page peut lire : une piste du fil, partagée ou publique. */
-interface Playable {
-  id: string;
-  title: string;
-}
 
 /**
- * Mission 9 — page « Amis » :
- * rechercher et inviter des guitaristes, accepter / refuser les demandes,
- * voir l'activité des amis, écouter les pistes qu'ils partagent avec moi,
- * et retirer un ami (ce qui arrête les partages).
+ * Halqa > Tes gens (Mission 9, exigence du TP « inviter, ajouter, supprimer
+ * des amis ») : rechercher et inviter quelqu'un, accepter / refuser les
+ * demandes, et retirer quelqu'un de sa halqa (ce qui arrête les partages).
+ * Depuis l'architecture A1, l'activité a son propre onglet (Halqa > Activité)
+ * et les pistes partagées avec moi sont rangées dans la Bibliothèque.
  */
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, CoverComponent, KhatamComponent, ShineDirective],
+  imports: [ReactiveFormsModule],
   templateUrl: './friends-page.html',
   styleUrl: './friends-page.css',
 })
@@ -42,16 +30,8 @@ export class FriendsPageComponent {
   readonly searching = signal(false);
 
   readonly lists = signal<FriendsList>({ friends: [], incoming: [], outgoing: [] });
-  readonly feed = signal<FeedItem[]>([]);
-  readonly shared = signal<PublicTrack[]>([]);
   readonly busyId = signal<string | undefined>(undefined);
   readonly error = signal('');
-
-  // Lecture : déléguée au service partagé (le lecteur est dans le cadre de l'application).
-  readonly playback = inject(PlaybackService);
-  readonly currentTrack = this.playback.current;
-  readonly audioLoading = this.playback.loading;
-  readonly formatTime = formatTime;
 
   constructor() {
     this.refresh();
@@ -60,20 +40,12 @@ export class FriendsPageComponent {
       .subscribe((q) => this.find(q));
   }
 
-  /** Recharge amis, demandes, activité et pistes partagées. */
+  /** Recharge la halqa et les demandes. */
   refresh(): void {
     this.error.set('');
     this.social.friends().subscribe({
       next: (lists) => this.lists.set(lists),
       error: (e: HttpErrorResponse) => this.fail('[FriendsPage] Amis indisponibles', e, 'Impossible de charger vos amis.'),
-    });
-    this.social.feed().subscribe({
-      next: (feed) => this.feed.set(feed),
-      error: (e: HttpErrorResponse) => this.fail('[FriendsPage] Activité indisponible', e, "Impossible de charger l'activité."),
-    });
-    this.social.sharedWithMe().subscribe({
-      next: (page) => this.shared.set(page.items),
-      error: (e: HttpErrorResponse) => this.fail('[FriendsPage] Partages indisponibles', e, 'Impossible de charger les pistes partagées.'),
     });
   }
 
@@ -115,28 +87,6 @@ export class FriendsPageComponent {
       unfriend: `${person.name} n'est plus ton ami. Les partages sont arrêtés.`,
     };
     this.act(person.id, this.social.remove(person.id), () => messages[kind]);
-  }
-
-  /** Phrase du fil d'activité, sans le nom (affiché en gras à part). */
-  describe(item: FeedItem): string {
-    switch (item.type) {
-      case 'take':
-        return `a enregistré une prise : « ${item.track.title} »`;
-      case 'share':
-        return `a partagé « ${item.track.title} » avec toi`;
-      case 'comment':
-        return `a commenté « ${item.track.title} » à ${formatTime(item.comment?.time ?? 0)} :`;
-      default:
-        return `a publié « ${item.track.title} »`;
-    }
-  }
-
-  play(track: Playable): void {
-    this.playback.play(track);
-  }
-
-  isPlaying(id: string): boolean {
-    return this.playback.isPlaying(id);
   }
 
   initial(name: string): string {

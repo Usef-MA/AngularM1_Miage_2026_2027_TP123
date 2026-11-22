@@ -101,7 +101,11 @@ export const routes: Routes = [
             title: 'Tes gens · Dar Sout',
             loadComponent: () => import('./components/friends-page/friends-page').then((m) => m.FriendsPageComponent),
           },
-          soon('activite', 'Activité', 5),
+          {
+            path: 'activite',
+            title: 'Activité · Dar Sout',
+            loadComponent: () => import('./components/activity-page/activity-page').then((m) => m.ActivityPageComponent),
+          },
         ],
       },
       {

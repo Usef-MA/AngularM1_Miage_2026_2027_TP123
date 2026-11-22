@@ -1,6 +1,6 @@
 <header class="page-head">
-  <h1>Amis</h1>
-  <p class="muted">Partage tes prises avec d'autres guitaristes et suis ce qu'ils jouent.</p>
+  <h1>Tes gens</h1>
+  <p class="muted">Ta halqa : les gens avec qui tu partages tes pistes et tes prises.</p>
 </header>
 
 @if (error()) {
@@ -9,11 +9,11 @@
 
 <!-- Rechercher et inviter -->
 <section class="block" aria-labelledby="find-title">
-  <h2 id="find-title">Trouver des guitaristes</h2>
+  <h2 id="find-title">Agrandir la halqa</h2>
   <div class="search" role="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
     <label class="visually-hidden" for="friend-search">Rechercher un utilisateur par son nom</label>
-    <input id="friend-search" type="search" [formControl]="search" placeholder="Nom d'un guitariste" maxlength="50" autocomplete="off" />
+    <input id="friend-search" type="search" [formControl]="search" placeholder="Nom d'un musicien" maxlength="50" autocomplete="off" />
   </div>
   @if (query().length >= 2 && !searching()) {
     <ul class="people">
@@ -56,39 +56,9 @@
   </section>
 }
 
-<div class="columns">
-  <!-- Fil d'activité -->
-  <section class="block" aria-labelledby="feed-title">
-    <h2 id="feed-title">Activité</h2>
-    <ul class="feed">
-      @for (item of feed(); track item.type + item.at + item.track.id) {
-        <li class="event" [class.playing]="currentTrack()?.id === item.track.id">
-          <button type="button" class="mini-cover" (click)="play(item.track)" [attr.aria-label]="(isPlaying(item.track.id) ? 'Mettre en pause ' : 'Écouter ') + item.track.title">
-            <app-cover [seed]="item.track.title" [scrim]="false" [live]="currentTrack()?.id === item.track.id" />
-          </button>
-          <div class="what">
-            <p><strong>{{ item.user.name }}</strong> {{ describe(item) }}</p>
-            @if (item.comment) {
-              <p class="quote">« {{ item.comment.text }} »</p>
-            }
-            <time class="muted" [attr.datetime]="item.at">{{ item.at | date: "d MMM 'à' HH:mm" }}</time>
-          </div>
-        </li>
-      } @empty {
-        <li class="empty">
-          <span class="empty-arch" aria-hidden="true">
-            <svg viewBox="0 0 70 84"><path d="M6 84V42C6 37 2 34 2 28A33 24 0 0 1 68 28C68 34 64 37 64 42V84" /></svg>
-            <app-khatam />
-          </span>
-          <p class="muted">Ajoute des amis : leurs nouvelles pistes, prises et commentaires apparaîtront ici.</p>
-        </li>
-      }
-    </ul>
-  </section>
-
-  <!-- Mes amis -->
+<!-- Ta halqa -->
   <section class="block" aria-labelledby="friends-title">
-    <h2 id="friends-title">Mes amis <span class="count">{{ lists().friends.length }}</span></h2>
+    <h2 id="friends-title">Ta halqa <span class="count">{{ lists().friends.length }}</span></h2>
     <ul class="people">
       @for (person of lists().friends; track person.id) {
         <li class="person">
@@ -97,7 +67,7 @@
           <button type="button" class="plain danger" (click)="remove(person, 'unfriend')" [disabled]="busyId() === person.id">Retirer</button>
         </li>
       } @empty {
-        <li class="none muted">Pas encore d'amis. Cherche un guitariste ci-dessus.</li>
+        <li class="none muted">Personne pour l'instant. Cherche quelqu'un ci-dessus.</li>
       }
       @for (person of lists().outgoing; track person.id) {
         <li class="person pending">
@@ -108,25 +78,3 @@
       }
     </ul>
   </section>
-</div>
-
-<!-- Pistes partagées avec moi -->
-<section class="block" aria-labelledby="shared-title">
-  <h2 id="shared-title">Partagées avec moi</h2>
-  @if (shared().length) {
-    <ul class="grid">
-      @for (track of shared(); track track.id) {
-        <li class="tile" [class.playing]="currentTrack()?.id === track.id">
-          <button type="button" class="cover" appShine (click)="play(track)" [attr.aria-label]="(isPlaying(track.id) ? 'Mettre en pause ' : 'Lire ') + track.title">
-            <app-cover [seed]="track.title" [live]="currentTrack()?.id === track.id" />
-            <span class="cover-title" aria-hidden="true">{{ track.title }}</span>
-          </button>
-          <h3 class="tile-title">{{ track.title }}</h3>
-          <p class="tile-meta muted">{{ track.ownerName }} · {{ track.createdAt | date: 'd MMM' }}</p>
-        </li>
-      }
-    </ul>
-  } @else {
-    <p class="muted">Quand un ami partage une piste privée avec toi, elle apparaît ici.</p>
-  }
-</section>
