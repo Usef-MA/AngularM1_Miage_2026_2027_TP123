@@ -30,6 +30,7 @@ import { Track } from '../../shared/models/track.model';
 import { AMP_MODELS, AmpModel, takeTitle } from '../../shared/utils/amp';
 import { SocialService } from '../../shared/services/social.service';
 import { AuthService } from '../../shared/services/auth.service';
+import { PlaybackService } from '../../shared/services/playback.service';
 import { TrackComment } from '../../shared/models/social.model';
 
 export { formatTime } from './format-time';
@@ -96,6 +97,8 @@ function prepare(canvas: HTMLCanvasElement | undefined) {
 export class AudioPlayerComponent implements OnDestroy {
   readonly engine = inject(AudioEngineService);
   readonly recorder = inject(RecorderService);
+  /** Studio > Record demande d'ouvrir le panneau Enregistrer. */
+  private readonly playback = inject(PlaybackService);
   private readonly tracks = inject(TrackService);
 
   // ---- Mission 9 : commentaires horodatés ----
@@ -230,7 +233,7 @@ export class AudioPlayerComponent implements OnDestroy {
         } else if (event.type === HttpEventType.Response && event.body) {
           this.uploadingTake.set(false);
           this.recorder.discard();
-          this.takeMessage.set(`« ${event.body.title} » est dans Mes pistes (privée).`);
+          this.takeMessage.set(`« ${event.body.title} » est dans ta Bibliothèque, onglet Mes prises (privée).`);
           this.trackAdded.emit(event.body);
         }
       },
@@ -332,6 +335,14 @@ export class AudioPlayerComponent implements OnDestroy {
   private levels: [number, number] = [0, 0];
 
   constructor() {
+    // Studio > Record : « Poser ma voix » ouvre le panneau Enregistrer.
+    effect(() => {
+      if (!this.playback.recordPending()) return;
+      untracked(() => {
+        this.playback.recordPending.set(false);
+        if (!this.recordOpen()) this.togglePanel('record');
+      });
+    });
     // À chaque nouvelle URL, le moteur charge la piste ; URL vide = arrêt.
     effect(() => {
       const src = this.src();

@@ -1,4 +1,4 @@
-import { Route, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard } from './shared/guards/auth.guard';
 import { LEGACY_REDIRECTS } from './shared/navigation';
 import { LoginPageComponent } from './components/login-page/login-page';
@@ -11,14 +11,6 @@ import { SectionComponent } from './components/section/section';
  * Les pages sont chargées à la demande (loadComponent) : la Table de DJ ou
  * l'accordeur ne sont téléchargés que si on y va.
  */
-
-/** Sous-page pas encore remplie (étape indiquée) : elle disparaîtra à la fin de la réorganisation. */
-const soon = (path: string, title: string, step: number): Route => ({
-  path,
-  title: `${title} · Dar Sout`,
-  data: { title, step },
-  loadComponent: () => import('./components/soon/soon').then((m) => m.SoonComponent),
-});
 
 /** Anciens chemins (une page par exigence du TP) redirigés vers les nouveaux. */
 const legacy: Routes = Object.entries(LEGACY_REDIRECTS).map(([path, target]) => ({ path, redirectTo: target }));
@@ -77,7 +69,11 @@ export const routes: Routes = [
         data: { room: 'studio' },
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'record' },
-          soon('record', 'Record', 6),
+          {
+            path: 'record',
+            title: 'Record · Dar Sout',
+            loadComponent: () => import('./components/record-page/record-page').then((m) => m.RecordPageComponent),
+          },
           {
             path: 'outils',
             title: 'Outils · Dar Sout',

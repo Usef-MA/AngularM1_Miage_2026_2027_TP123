@@ -1,0 +1,35 @@
+<header class="head">
+  <h1>Record</h1>
+  <p class="muted">Choisis une instru, mets ton casque, et pose ta voix ou ta guitare par-dessus.</p>
+</header>
+
+<ol class="steps" aria-label="Comment ça marche">
+  <li><span class="n" aria-hidden="true">1</span><span><strong>Choisis une instru</strong> ci-dessous.</span></li>
+  <li><span class="n" aria-hidden="true">2</span><span><strong>Le lecteur s’ouvre</strong> avec le panneau Enregistrer : micro, ampli, prise.</span></li>
+  <li><span class="n" aria-hidden="true">3</span><span><strong>Ta prise se range</strong> dans <a routerLink="/bibliotheque/prises">Mes prises</a>.</span></li>
+</ol>
+
+<h2 class="list-title">Instrus</h2>
+@if (loading()) {
+  <app-loader label="Chargement des instrus…" />
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+} @else if (instrus().length) {
+  <ul class="instrus">
+    @for (instru of instrus(); track instru.track.id) {
+      <li [class.current]="playback.isCurrent(instru.track.id)">
+        <span class="art"><app-cover [seed]="instru.track.title" [scrim]="false" /></span>
+        <span class="text">
+          <span class="title">{{ instru.track.title }}</span>
+          <span class="muted">{{ line(instru) }}</span>
+        </span>
+        <button type="button" class="secondary" (click)="record(instru.track)" [attr.aria-label]="'Poser ma voix sur ' + instru.track.title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
+          Poser ma voix
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="muted">Aucune instru pour l’instant : importe une piste dans <a routerLink="/bibliotheque/pistes">Mes pistes</a>.</p>
+}

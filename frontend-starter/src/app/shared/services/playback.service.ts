@@ -39,6 +39,17 @@ export class PlaybackService {
   readonly error = signal('');
   /** Une prise vient d'être envoyée depuis le lecteur (Mes pistes recharge sa liste). */
   readonly trackAdded = new Subject<Track>();
+  /**
+   * Studio > Record : le lecteur doit ouvrir son panneau « Enregistrer ».
+   * Le lecteur remet ce signal à false dès qu'il l'a pris en compte.
+   */
+  readonly recordPending = signal(false);
+
+  /** « Poser ma voix » : lance l'instru (si ce n'est pas déjà elle) et ouvre le panneau d'enregistrement. */
+  record(track: NowPlaying): void {
+    if (!this.isCurrent(track.id)) this.play(track);
+    this.recordPending.set(true);
+  }
 
   /** Lance une piste ; la même piste une seconde fois = pause / reprise, sans la retélécharger. */
   play(track: NowPlaying): void {

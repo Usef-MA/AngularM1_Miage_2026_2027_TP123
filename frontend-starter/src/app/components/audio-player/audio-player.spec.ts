@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { RecorderService } from '../../shared/services/recorder.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
+import { PlaybackService } from '../../shared/services/playback.service';
 import { tileCover } from '../../shared/utils/cover-tiles';
 import { AudioPlayerComponent, formatTime, PRESETS } from './audio-player';
 
@@ -267,6 +268,18 @@ describe('AudioPlayerComponent', () => {
       return fixture;
     }
 
+    it('Studio > Record : la demande du PlaybackService ouvre le panneau Enregistrer', () => {
+      const playback = TestBed.inject(PlaybackService);
+      const fixture = TestBed.createComponent(AudioPlayerComponent);
+      fixture.componentRef.setInput('seed', 'base1');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#record')).toBeNull();
+      playback.recordPending.set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#record')).not.toBeNull();
+      expect(playback.recordPending()).toBe(false);
+    });
+
     it('propose d’activer le micro', () => {
       const recorder = TestBed.inject(RecorderService);
       const enable = vi.spyOn(recorder, 'enable').mockResolvedValue();
@@ -319,7 +332,7 @@ describe('AudioPlayerComponent', () => {
 
       expect(added).toHaveBeenCalledWith(expect.objectContaining({ id: 't2' }));
       expect(discard).toHaveBeenCalled();
-      expect(fixture.nativeElement.querySelector('.record .success')?.textContent).toContain('est dans Mes pistes');
+      expect(fixture.nativeElement.querySelector('.record .success')?.textContent).toContain('Mes prises');
       http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([])); // commentaires (Mission 9)
       http.verify();
     });

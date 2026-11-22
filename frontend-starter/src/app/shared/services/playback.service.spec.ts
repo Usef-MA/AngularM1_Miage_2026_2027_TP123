@@ -80,4 +80,14 @@ describe('PlaybackService (lecture partagée)', () => {
     expect(playback.bpm()).toBe(128);
     http.expectOne('/api/tracks/t2/audio').flush(blob);
   });
+
+  it('record (Studio > Record) : lance l’instru et demande le panneau Enregistrer ; déjà en cours : pas de retéléchargement', () => {
+    playback.record({ id: 't1', title: 'Taliouine', bpm: 82 });
+    expect(playback.recordPending()).toBe(true);
+    http.expectOne('/api/tracks/t1/audio').flush(new Blob(['son']));
+    playback.recordPending.set(false);
+    playback.record({ id: 't1', title: 'Taliouine', bpm: 82 });
+    expect(playback.recordPending()).toBe(true);
+    expect(engine.toggle).not.toHaveBeenCalled(); // ni pause ni nouveau téléchargement
+  });
 });
