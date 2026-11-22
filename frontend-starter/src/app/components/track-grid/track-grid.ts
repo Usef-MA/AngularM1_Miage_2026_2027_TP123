@@ -20,7 +20,7 @@ export interface GridItem {
   selector: 'app-track-grid',
   imports: [CoverComponent, LikeButtonComponent, ShineDirective],
   template: `
-    <ul class="grid" [attr.aria-label]="label()">
+    <ul class="grid" [class.row]="layout() === 'row'" [attr.aria-label]="label()">
       @for (item of items(); track item.track.id) {
         <li class="tile" [class.playing]="playback.isCurrent(item.track.id)">
           <button
@@ -58,7 +58,14 @@ export interface GridItem {
     .tile-title { overflow: hidden; font-size: 0.95rem; text-overflow: ellipsis; white-space: nowrap; }
     .tile.playing .tile-title { color: var(--accent); }
     .tile-meta { overflow: hidden; font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
-    @media (max-width: 820px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.9rem; } }
+    /* Rangée (Accueil) : une seule ligne qui défile de côté, comme les rayons d'Apple Music. */
+    .grid.row { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; scrollbar-width: none; padding-bottom: 0.4rem; }
+    .grid.row::-webkit-scrollbar { display: none; }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.9rem; }
+      .grid.row { grid-template-columns: none; grid-auto-columns: 42%; margin: 0 -1rem; padding: 0 1rem 0.4rem; scroll-padding-inline: 1rem; scroll-snap-type: x mandatory; }
+      .grid.row .tile { scroll-snap-align: start; }
+    }
     @media (prefers-reduced-motion: reduce) { .cover { transition: none; } }
   `,
 })
@@ -66,6 +73,8 @@ export class TrackGridComponent {
   readonly playback = inject(PlaybackService);
   readonly items = input.required<GridItem[]>();
   readonly label = input('');
+  /** « grid » (pages de la Bibliothèque) ou « row » (une rangée qui défile, Accueil). */
+  readonly layout = input<'grid' | 'row'>('grid');
 
   play(track: Track): void {
     console.debug('[Bibliothèque] Lecture', track.title);

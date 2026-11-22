@@ -1,0 +1,90 @@
+<header class="head">
+  <!-- Salutation selon l'heure : darija le matin et le soir, amazigh l'après-midi. -->
+  <p class="hi">
+    {{ greeting.latin }}@if (name()) {, {{ name() }}}
+    <span class="script" [attr.lang]="greeting.lang" [attr.dir]="greeting.dir">{{ greeting.script }}</span>
+  </p>
+  <h1>Accueil</h1>
+</header>
+
+@if (last(); as state) {
+  <!-- Reprendre : la dernière piste, là où on s'est arrêté. -->
+  <section class="resume" aria-label="Reprendre">
+    <span class="resume-art"><app-cover [seed]="state.title" [scrim]="false" [live]="playback.isCurrent(state.id)" /></span>
+    <div class="resume-text">
+      <small>Reprendre</small>
+      <strong>{{ state.title }}</strong>
+      <span>{{ lastLine() }}</span>
+    </div>
+    <button type="button" class="resume-play" (click)="resume()" [attr.aria-label]="(lastPlaying() ? 'Mettre en pause ' : 'Reprendre ') + state.title">
+      <app-play-icon [playing]="lastPlaying()" />
+    </button>
+  </section>
+}
+
+<!-- Exigence du TP « afficher les fichiers récemment ajoutés ». -->
+<section class="block" aria-labelledby="recent-title">
+  <div class="row-head">
+    <h2 id="recent-title">Récemment ajouté</h2>
+    <a routerLink="/recherche">Tout voir</a>
+  </div>
+  @if (recentItems().length) {
+    <app-track-grid [items]="recentItems()" layout="row" label="Pistes publiques récemment ajoutées" />
+  } @else if (recentLoaded()) {
+    <p class="muted">Aucune piste publique pour l’instant. Rends une de tes pistes publique depuis <a routerLink="/bibliotheque/pistes">Mes pistes</a>.</p>
+  }
+</section>
+
+<div class="two">
+  <section class="block" aria-labelledby="halqa-title">
+    <div class="row-head">
+      <h2 id="halqa-title">De ta halqa</h2>
+      <a routerLink="/halqa/activite">Activité</a>
+    </div>
+    @if (feed().length) {
+      <app-feed-list [items]="feed()" [compact]="true" />
+    } @else {
+      <p class="muted">Rien de neuf. <a routerLink="/halqa/gens">Agrandis ta halqa</a> pour suivre ce que jouent tes gens.</p>
+    }
+  </section>
+
+  <section class="block" aria-labelledby="instrus-title">
+    <div class="row-head">
+      <h2 id="instrus-title">Instrus pour poser ta voix</h2>
+      <a routerLink="/studio/record">Studio</a>
+    </div>
+    @if (instrus().length) {
+      <ul class="instrus">
+        @for (instru of instrus(); track instru.track.id) {
+          <li>
+            <div class="what">
+              <strong>{{ instru.track.title }}</strong>
+              <span class="muted">{{ instruLine(instru) }}</span>
+            </div>
+            <button type="button" class="mic" (click)="record(instru.track)" [attr.aria-label]="'Poser ma voix sur ' + instru.track.title" title="Poser ma voix">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
+            </button>
+            <span class="art"><app-cover [seed]="instru.track.title" [scrim]="false" /></span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Importe une instru dans <a routerLink="/bibliotheque/pistes">Mes pistes</a> pour l’avoir ici.</p>
+    }
+  </section>
+</div>
+
+<!-- Crédits des musiques libres : les licences Creative Commons demandent de citer auteur, source et licence. -->
+<details class="credits">
+  <summary>Crédits musicaux · bibliothèque « Musique libre »</summary>
+  <ul>
+    @for (credit of credits; track credit.title) {
+      <li>
+        <strong>{{ credit.title }}</strong> — {{ credit.artist }} <span class="muted">({{ credit.style }})</span> ·
+        <a [href]="credit.licenseUrl" target="_blank" rel="noopener">{{ credit.license }}</a> ·
+        <a [href]="credit.source" target="_blank" rel="noopener">source</a>
+      </li>
+    }
+  </ul>
+  <p class="muted">Musiques de Kevin MacLeod (incompetech.com) sous licence Creative Commons Attribution 4.0.</p>
+</details>

@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { AudioEngineService } from './audio-engine.service';
 import { PlaybackService } from './playback.service';
 import { TempoService } from './tempo.service';
+import { AuthService } from './auth.service';
 
 describe('PlaybackService (lecture partagée)', () => {
   let playback: PlaybackService;
@@ -89,5 +90,60 @@ describe('PlaybackService (lecture partagée)', () => {
     playback.record({ id: 't1', title: 'Taliouine', bpm: 82 });
     expect(playback.recordPending()).toBe(true);
     expect(engine.toggle).not.toHaveBeenCalled(); // ni pause ni nouveau téléchargement
+  });
+
+  describe('carte « Reprendre » (Accueil)', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      TestBed.inject(AuthService).currentUser.set({ id: 'me', name: 'Youssef', email: '', createdAt: '' });
+      TestBed.tick();
+    });
+    const stored = () => JSON.parse(localStorage.getItem('darsout-resume:me') ?? 'null');
+
+    it('enregistre la piste, puis la position toutes les 5 s et à la pause', () => {
+      playback.play({ id: 't1', title: 'Taliouine', bpm: 82 });
+      http.expectOne('/api/tracks/t1/audio').flush(new Blob(['son']));
+      engine.playing.set(true);
+      TestBed.tick();
+      expect(stored()).toMatchObject({ id: 't1', title: 'Taliouine', position: 0 });
+      engine.currentTime.set(3);
+      TestBed.tick();
+      expect(stored().position).toBe(0); // moins de 5 s : rien
+      engine.currentTime.set(6);
+      TestBed.tick();
+      expect(stored().position).toBe(6);
+      engine.currentTime.set(8);
+      engine.playing.set(false);
+      TestBed.tick();
+      expect(stored().position).toBe(8); // pause : enregistrée tout de suite
+      expect(playback.lastPlayed()).toMatchObject({ id: 't1', position: 8 });
+    });
+
+    it('reprendre : relance la piste puis rejoint la position quand elle est chargée', () => {
+      const seek = vi.spyOn(engine, 'seek').mockImplementation(() => undefined);
+      playback.resume({ id: 't2', title: 'Krakeb 140', bpm: 140, position: 42, duration: 120, at: '' });
+      http.expectOne('/api/tracks/t2/audio').flush(new Blob(['son']));
+      TestBed.tick();
+      expect(seek).not.toHaveBeenCalled(); // durée encore inconnue
+      engine.duration.set(120);
+      TestBed.tick();
+      expect(seek).toHaveBeenCalledWith(42);
+    });
+
+    it('reprendre au-delà de la vraie fin de la piste : on repart du début', () => {
+      const seek = vi.spyOn(engine, 'seek').mockImplementation(() => undefined);
+      playback.resume({ id: 't3', title: 'Taliouine', bpm: 82, position: 102, duration: 0, at: '' });
+      http.expectOne('/api/tracks/t3/audio').flush(new Blob(['son']));
+      engine.duration.set(23);
+      TestBed.tick();
+      expect(seek).not.toHaveBeenCalled();
+    });
+
+    it('relit la dernière piste du compte connecté', () => {
+      localStorage.setItem('darsout-resume:u2', JSON.stringify({ id: 't9', title: 'Nuit à Fès', position: 10, duration: 60 }));
+      TestBed.inject(AuthService).currentUser.set({ id: 'u2', name: 'Sanaa', email: '', createdAt: '' });
+      TestBed.tick();
+      expect(playback.lastPlayed()?.title).toBe('Nuit à Fès');
+    });
   });
 });

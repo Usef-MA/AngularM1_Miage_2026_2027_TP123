@@ -1,10 +1,12 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject } from 'rxjs';
 import { Track } from '../models/track.model';
 import { AudioEngineService } from './audio-engine.service';
 import { TempoService } from './tempo.service';
 import { TrackService } from './track.service';
+import { AuthService } from './auth.service';
+import { parseResume, RESUME_END_MARGIN_S, resumeKey, resumePosition, ResumeState, shouldSave } from '../utils/resume';
 
 /** Ce que le lecteur a besoin de connaître d'une piste. */
 export interface NowPlaying {
@@ -29,6 +31,7 @@ export class PlaybackService {
   private readonly tracks = inject(TrackService);
   private readonly engine = inject(AudioEngineService);
   private readonly tempo = inject(TempoService);
+  private readonly auth = inject(AuthService);
 
   readonly current = signal<NowPlaying | undefined>(undefined);
   /** URL locale (Blob) de la piste téléchargée avec le JWT. */
@@ -44,6 +47,73 @@ export class PlaybackService {
    * Le lecteur remet ce signal à false dès qu'il l'a pris en compte.
    */
   readonly recordPending = signal(false);
+
+  /** Accueil, carte « Reprendre » : dernière piste écoutée sur ce navigateur par ce compte. */
+  readonly lastPlayed = signal<ResumeState | null>(null);
+  /** Position à rejoindre dès que la piste reprise est chargée. */
+  private pendingSeek: { id: string; position: number } | null = null;
+  private lastSaved = { id: '', position: -Infinity };
+
+  constructor() {
+    // Changement de compte : on relit sa dernière piste.
+    effect(() => {
+      const userId = this.auth.currentUser()?.id;
+      untracked(() => {
+        this.lastPlayed.set(userId ? readResume(userId) : null);
+        this.lastSaved = { id: '', position: -Infinity };
+      });
+    });
+    // Pendant l'écoute : position enregistrée toutes les 5 s, à chaque pause et à chaque nouvelle piste.
+    effect(() => {
+      const track = this.current();
+      const position = this.engine.currentTime();
+      const playing = this.engine.playing();
+      const duration = this.engine.duration();
+      untracked(() => this.remember(track, position, playing, duration));
+    });
+    // Reprise : on rejoint la position dès que la durée est connue (piste chargée).
+    effect(() => {
+      const duration = this.engine.duration();
+      const id = this.current()?.id;
+      untracked(() => {
+        if (!this.pendingSeek || duration <= 0 || this.pendingSeek.id !== id) return;
+        // Position au-delà de la vraie fin (fichier remplacé, durée inconnue à l'enregistrement) : on repart du début.
+        if (this.pendingSeek.position < duration - RESUME_END_MARGIN_S) this.engine.seek(this.pendingSeek.position);
+        this.pendingSeek = null;
+      });
+    });
+  }
+
+  /** « Reprendre » : relance la dernière piste là où on s'était arrêté. */
+  resume(state: ResumeState): void {
+    if (this.isCurrent(state.id) && this.audioUrl()) {
+      this.engine.toggle();
+      return;
+    }
+    const position = resumePosition(state);
+    this.pendingSeek = position > 0 ? { id: state.id, position } : null;
+    console.log('[Playback] Reprendre', state.title, 'à', Math.round(position), 's');
+    this.play({ id: state.id, title: state.title, bpm: state.bpm, ownerId: state.ownerId });
+  }
+
+  private remember(track: NowPlaying | undefined, position: number, playing: boolean, duration: number): void {
+    const userId = this.auth.currentUser()?.id;
+    // Pendant une reprise, la position repart de 0 le temps du chargement : on n'écrase rien.
+    if (!track || !userId || this.pendingSeek?.id === track.id) return;
+    const changed = track.id !== this.lastSaved.id;
+    if (!changed && playing && !shouldSave(this.lastSaved.position, position)) return;
+    if (!changed && !playing && Math.abs(position - this.lastSaved.position) < 0.5) return;
+    const state: ResumeState = {
+      id: track.id, title: track.title, bpm: this.bpm(), ownerId: track.ownerId, position, duration, at: new Date().toISOString(),
+    };
+    this.lastSaved = { id: track.id, position };
+    this.lastPlayed.set(state);
+    try {
+      localStorage.setItem(resumeKey(userId), JSON.stringify(state));
+    } catch (error) {
+      console.warn('[Playback] Position non enregistrée', error);
+    }
+  }
 
   /** « Poser ma voix » : lance l'instru (si ce n'est pas déjà elle) et ouvre le panneau d'enregistrement. */
   record(track: NowPlaying): void {
@@ -107,5 +177,14 @@ export class PlaybackService {
     const url = this.audioUrl();
     if (url) URL.revokeObjectURL(url);
     this.audioUrl.set('');
+  }
+}
+
+/** Dernière piste enregistrée pour ce compte (localStorage protégé : stockage parfois bloqué). */
+function readResume(userId: string): ResumeState | null {
+  try {
+    return parseResume(localStorage.getItem(resumeKey(userId)));
+  } catch {
+    return null;
   }
 }

@@ -26,8 +26,7 @@ export const routes: Routes = [
       {
         path: 'accueil',
         title: 'Accueil · Dar Sout',
-        // Provisoire (étape 8) : l'ancienne page Découvrir, avec la salutation et les pistes récentes.
-        loadComponent: () => import('./components/discover-page/discover-page').then((m) => m.DiscoverPageComponent),
+        loadComponent: () => import('./components/home-page/home-page').then((m) => m.HomePageComponent),
       },
       {
         path: 'recherche',
