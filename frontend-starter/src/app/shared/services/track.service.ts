@@ -30,6 +30,11 @@ export class TrackService {
   }
 
   /** `basedOn` (Mission 7) : piste par-dessus laquelle une prise a été enregistrée. */
+  /** Dar Sout : enregistre le tempo détecté par le navigateur (propriétaire seulement). */
+  setBpm(id: string, bpm: number) {
+    return this.http.patch<Track>(`/api/tracks/${id}/bpm`, { bpm });
+  }
+
   upload(file: File, title: string, basedOn?: string) {
     const body = new FormData();
     body.append('audio', file);

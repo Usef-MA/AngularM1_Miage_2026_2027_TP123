@@ -14,6 +14,8 @@ export interface Track {
   basedOn?: string | null;
   /** Mission 9 : amis avec qui la piste est partagée (visible par le propriétaire seulement). */
   sharedWith?: string[];
+  /** Dar Sout : tempo détecté (null si inconnu). */
+  bpm?: number | null;
 }
 
 /** Piste publique renvoyée par GET /api/tracks/public : avec le nom du propriétaire. */

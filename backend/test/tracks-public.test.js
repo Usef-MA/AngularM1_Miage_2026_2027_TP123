@@ -252,6 +252,51 @@ describe("PATCH /api/tracks/:id/visibility", () => {
   });
 });
 
+describe("PATCH /api/tracks/:id/bpm (Dar Sout)", () => {
+  const patch = (id, body) => call(`/api/tracks/${id}/bpm`, { method: "PATCH", body: JSON.stringify(body) });
+
+  test("400 si bpm absent, pas un nombre ou hors de 40 à 220", async () => {
+    const update = mock.method(Track, "findOneAndUpdate");
+    for (const body of [{}, { bpm: "120" }, { bpm: 39 }, { bpm: 221 }, { bpm: null }]) {
+      assert.equal((await patch(TRACK_ID, body)).status, 400);
+    }
+    assert.equal(update.mock.callCount(), 0);
+  });
+
+  test("404 si identifiant invalide ou piste d'un autre utilisateur", async () => {
+    const update = mock.method(Track, "findOneAndUpdate", async () => null);
+    assert.equal((await patch("pas-un-id", { bpm: 120 })).status, 404);
+    assert.equal(update.mock.callCount(), 0);
+    assert.equal((await patch(TRACK_ID, { bpm: 120 })).status, 404);
+  });
+
+  test("200 : filtre sur le propriétaire, tempo arrondi, renvoyé dans la piste", async () => {
+    const doc = new Track({
+      _id: TRACK_ID,
+      ownerId: USER_ID,
+      title: "Blues",
+      originalName: "b.mp3",
+      storedName: "x.mp3",
+      mimeType: "audio/mpeg",
+      size: 42,
+      bpm: 97,
+    });
+    const update = mock.method(Track, "findOneAndUpdate", async () => doc);
+
+    const r = await patch(TRACK_ID, { bpm: 96.6 });
+    assert.equal(r.status, 200);
+    const [filter, change] = update.mock.calls[0].arguments;
+    assert.deepEqual(filter, { _id: TRACK_ID, ownerId: USER_ID });
+    assert.deepEqual(change, { $set: { bpm: 97 } });
+    assert.equal((await r.json()).bpm, 97);
+  });
+
+  test("une piste sans tempo renvoie bpm: null", () => {
+    const doc = new Track({ ownerId: USER_ID, title: "A", originalName: "a.mp3", storedName: "a", mimeType: "audio/mpeg", size: 1 });
+    assert.equal(doc.toPublic().bpm, null);
+  });
+});
+
 describe("GET /api/tracks/:id/audio", () => {
   test("le filtre autorise le propriétaire, une piste publique OU un ami avec qui elle est partagée", async () => {
     const findOne = mock.method(Track, "findOne", () => ({ select: async () => null }));

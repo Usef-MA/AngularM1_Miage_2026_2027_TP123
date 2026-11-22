@@ -15,6 +15,7 @@ Le contrat HTTP ne dépend pas du choix de persistance : le backend fourni utili
 | POST | `/tracks` | multipart : `audio`, `title`, `basedOn` (facultatif, mini-projet) | `201 Track` |
 | GET | `/tracks/public?q=&page=1&limit=5` | JWT | `Page<PublicTrack>` (mini-projet) |
 | PATCH | `/tracks/:id/visibility` | `{isPublic}` + JWT | `200 Track` (mini-projet) |
+| PATCH | `/tracks/:id/bpm` | `{bpm}` + JWT | `200 Track` (Dar Sout) |
 | GET | `/tracks/:id/audio` | JWT | flux audio (propriétaire, ou tout utilisateur si la piste est publique) |
 | DELETE | `/tracks/:id` | JWT | `204` (bonus) |
 
@@ -39,6 +40,13 @@ Erreurs courantes : `400` validation, `401` authentification, `404` ressource, `
 - **Corps JSON** : `{ "isPublic": true }` ou `{ "isPublic": false }`.
 - **Réponse 200** : la `Track` mise à jour.
 - **Erreurs** : `400` `isPublic` absent ou non booléen, `401` JWT absent ou invalide, `404` identifiant invalide, piste inexistante ou appartenant à un autre utilisateur (on ne révèle pas son existence).
+
+### `PATCH /api/tracks/:id/bpm` (Dar Sout)
+
+- **Authentification** : JWT obligatoire ; seul le propriétaire peut modifier sa piste.
+- **Corps JSON** : `{ "bpm": 96 }`, un nombre entre 40 et 220 (arrondi à l'entier). Le tempo est calculé par le navigateur (décodage de la piste + autocorrélation) après l'upload, ou à la première lecture d'une piste qui n'en a pas.
+- **Réponse 200** : la `Track` mise à jour. Toutes les réponses `Track` / `PublicTrack` contiennent désormais `bpm` (nombre, ou `null` si inconnu).
+- **Erreurs** : `400` `bpm` absent, non numérique ou hors de 40 à 220, `401` JWT absent ou invalide, `404` identifiant invalide, piste inexistante ou appartenant à un autre utilisateur.
 
 ### `GET /api/tracks/:id/audio` (modifiée)
 

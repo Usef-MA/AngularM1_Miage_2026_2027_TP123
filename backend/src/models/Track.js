@@ -26,6 +26,8 @@ const schema = new mongoose.Schema(
     basedOn: { type: mongoose.Schema.Types.ObjectId, ref: "Track", default: null },
     // Mission 9 : amis avec qui une piste privée est partagée.
     sharedWith: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }], default: [] },
+    // Dar Sout : tempo détecté par le navigateur après l'upload (null si inconnu).
+    bpm: { type: Number, min: 40, max: 220, default: null },
   },
   { timestamps: true },
 );
@@ -55,6 +57,7 @@ schema.methods.toPublic = function () {
     isPublic: this.isPublic === true,
     basedOn: this.basedOn ? String(this.basedOn) : null,
     sharedWith: (this.sharedWith ?? []).map(String),
+    bpm: typeof this.bpm === "number" ? this.bpm : null,
     createdAt: this.createdAt,
   };
 };

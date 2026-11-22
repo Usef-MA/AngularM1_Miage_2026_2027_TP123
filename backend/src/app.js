@@ -150,6 +150,10 @@ const upload = multer({
  * Cette séparation permet au serveur réel et aux tests de créer la même
  * application. Le port est ouvert uniquement dans server.js.
  */
+/** Bornes du tempo accepté par PATCH /api/tracks/:id/bpm. */
+export const MIN_BPM = 40;
+export const MAX_BPM = 220;
+
 export function createApp() {
   const app = express();
 
@@ -434,6 +438,43 @@ export function createApp() {
       res.json(track.toPublic());
     } catch (error) {
       console.error("[tracks] Erreur de changement de visibilité", error);
+      next(error);
+    }
+  });
+
+  /**
+   * Dar Sout : enregistre le tempo d'une piste, calculé par le navigateur
+   * (décodage + autocorrélation). Seul le propriétaire peut le modifier.
+   */
+  app.patch("/api/tracks/:id/bpm", auth, async (req, res, next) => {
+    try {
+      const value = req.body?.bpm;
+
+      if (typeof value !== "number" || !Number.isFinite(value) || value < MIN_BPM || value > MAX_BPM) {
+        console.warn(`[tracks] Tempo invalide pour ${req.params.id}`);
+        return res.status(400).json({ message: `bpm doit être un nombre entre ${MIN_BPM} et ${MAX_BPM}` });
+      }
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        console.warn(`[tracks] Identifiant invalide : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      const bpm = Math.round(value);
+      const track = await Track.findOneAndUpdate(
+        { _id: req.params.id, ownerId: req.auth.sub },
+        { $set: { bpm } },
+        { new: true, runValidators: true },
+      );
+
+      if (!track) {
+        console.warn(`[tracks] Tempo non modifiable : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      console.log(`[tracks] Piste ${track.id} : tempo ${bpm} BPM`);
+      res.json(track.toPublic());
+    } catch (error) {
+      console.error("[tracks] Erreur d'enregistrement du tempo", error);
       next(error);
     }
   });

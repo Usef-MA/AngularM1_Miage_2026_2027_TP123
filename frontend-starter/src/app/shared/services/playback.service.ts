@@ -1,14 +1,18 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject } from 'rxjs';
 import { Track } from '../models/track.model';
 import { AudioEngineService } from './audio-engine.service';
+import { TempoService } from './tempo.service';
 import { TrackService } from './track.service';
 
 /** Ce que le lecteur a besoin de connaître d'une piste. */
 export interface NowPlaying {
   id: string;
   title: string;
+  /** Dar Sout : tempo déjà connu et propriétaire (pour enregistrer le tempo détecté). */
+  bpm?: number | null;
+  ownerId?: string;
 }
 
 /**
@@ -24,10 +28,13 @@ export interface NowPlaying {
 export class PlaybackService {
   private readonly tracks = inject(TrackService);
   private readonly engine = inject(AudioEngineService);
+  private readonly tempo = inject(TempoService);
 
   readonly current = signal<NowPlaying | undefined>(undefined);
   /** URL locale (Blob) de la piste téléchargée avec le JWT. */
   readonly audioUrl = signal('');
+  /** Tempo de la piste en cours (null tant qu'il n'est pas connu). */
+  readonly bpm = computed(() => this.tempo.bpmOf(this.current()?.id) ?? this.current()?.bpm ?? null);
   readonly loading = signal(false);
   readonly error = signal('');
   /** Une prise vient d'être envoyée depuis le lecteur (Mes pistes recharge sa liste). */
@@ -39,7 +46,7 @@ export class PlaybackService {
       this.engine.toggle();
       return;
     }
-    this.current.set({ id: track.id, title: track.title });
+    this.current.set({ id: track.id, title: track.title, bpm: track.bpm ?? null, ownerId: track.ownerId });
     this.loading.set(true);
     this.error.set('');
     this.tracks.audio(track.id).subscribe({
@@ -49,6 +56,8 @@ export class PlaybackService {
         this.revoke();
         this.audioUrl.set(URL.createObjectURL(blob));
         this.loading.set(false);
+        // Tempo : déjà connu, sinon calculé depuis le fichier téléchargé (fond « En lecture »).
+        void this.tempo.ensure(track, blob);
       },
       error: (error: HttpErrorResponse) => {
         console.error('[Playback] Lecture impossible', error);

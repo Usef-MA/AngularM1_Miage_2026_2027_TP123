@@ -94,6 +94,6 @@ describe('FriendsPageComponent', () => {
     (fixture.nativeElement.querySelector('.grid .cover') as HTMLButtonElement).click();
     http.expectOne('/api/tracks/t5/audio').flush(new Blob(['son']));
     fixture.detectChanges();
-    expect(TestBed.inject(PlaybackService).current()).toEqual({ id: 't5', title: 'Blues de Karim' });
+    expect(TestBed.inject(PlaybackService).current()).toMatchObject({ id: 't5', title: 'Blues de Karim' });
   });
 });

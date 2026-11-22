@@ -6,6 +6,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs';
 import { Track } from '../../shared/models/track.model';
+import { TempoService } from '../../shared/services/tempo.service';
 import { TrackService } from '../../shared/services/track.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { PlaybackService } from '../../shared/services/playback.service';
@@ -38,6 +39,7 @@ const FORMATS: Record<string, string> = {
 })
 export class TracksPageComponent {
   private readonly service = inject(TrackService);
+  private readonly tempo = inject(TempoService);
   private readonly snackBar = inject(MatSnackBar);
   readonly engine = inject(AudioEngineService);
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
@@ -163,6 +165,8 @@ export class TracksPageComponent {
           } else if (event.type === HttpEventType.Response && event.body) {
             const track = event.body;
             console.debug('[TracksPage] Piste envoyée', track.id);
+            // Tempo calculé depuis le fichier local, puis enregistré dans l'API.
+            void this.tempo.ensure(track, file);
             this.progress.set(100);
             this.uploadState.set('success');
             this.uploadSuccess.set(`« ${track.title} » a bien été ajoutée.`);

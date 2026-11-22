@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AudioEngineService } from './audio-engine.service';
 import { PlaybackService } from './playback.service';
+import { TempoService } from './tempo.service';
 
 describe('PlaybackService (lecture partagée)', () => {
   let playback: PlaybackService;
@@ -22,7 +23,7 @@ describe('PlaybackService (lecture partagée)', () => {
 
   it('télécharge la piste avec le JWT et expose son URL locale', () => {
     playback.play({ id: 't1', title: 'Blues' });
-    expect(playback.current()).toEqual({ id: 't1', title: 'Blues' });
+    expect(playback.current()).toMatchObject({ id: 't1', title: 'Blues' });
     expect(playback.loading()).toBe(true);
     http.expectOne('/api/tracks/t1/audio').flush(new Blob(['son']));
     expect(playback.audioUrl()).toBe('blob:piste');
@@ -62,5 +63,21 @@ describe('PlaybackService (lecture partagée)', () => {
     playback.stopIf('t1');
     expect(playback.current()).toBeUndefined();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:piste');
+  });
+
+  it('bpm : tempo connu de la piste, sinon celui détecté par TempoService', () => {
+    const tempo = TestBed.inject(TempoService);
+    const ensure = vi.spyOn(tempo, 'ensure').mockResolvedValue(null);
+    playback.play({ id: 't1', title: 'Blues', bpm: 92 });
+    expect(playback.bpm()).toBe(92);
+    const blob = new Blob(['son']);
+    http.expectOne('/api/tracks/t1/audio').flush(blob);
+    expect(ensure).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }), expect.any(Blob));
+
+    playback.play({ id: 't2', title: 'Chaâbi' });
+    expect(playback.bpm()).toBeNull();
+    tempo.known.set({ t2: 128 });
+    expect(playback.bpm()).toBe(128);
+    http.expectOne('/api/tracks/t2/audio').flush(blob);
   });
 });
