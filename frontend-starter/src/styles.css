@@ -2,56 +2,61 @@
 @import "@angular/material/prebuilt-themes/azure-blue.css";
 
 /* ------------------------------------------------------------------
-   Identité visuelle (TP4 — Mission 1)
-   Inspirée des principes de design d'Apple Music : la police du
-   système, beaucoup d'espace, peu de bordures, une seule couleur
-   d'accent et un thème clair ou sombre selon le réglage du système.
-   L'accent est un vert d'eau inspiré du « Surf Green », une teinte
-   classique des guitares électriques des années 60… et des zelliges de
-   Fès : depuis l'identité marocaine, c'est le « vert de Fès ».
-   Toutes les couleurs passent par ces variables : on ne met jamais
+   Identité visuelle — « Dar Sout » (palette P1 « Remparts de Marrakech »)
+   Une seule couleur d'accent, la brique des remparts, sur des neutres
+   chauds. Toutes les couleurs passent par ces variables : on ne met jamais
    de couleur en dur dans les composants.
+
+   Apparence Auto / Clair / Sombre (ThemeService) :
+   - pas d'attribut data-theme sur <html> → on suit le système ;
+   - data-theme="light" ou "dark" → choix forcé dans Profil > Apparence.
    ------------------------------------------------------------------ */
 :root {
-  color-scheme: light dark;
-
-  /* Thème clair — « tadelakt » : des neutres sable au lieu des gris froids,
-     comme l'enduit à la chaux des riads. */
-  --bg: #fbf8f3;
-  --sidebar: #f2ebe1;
-  --surface: #fffdf9;
-  --fill: #8a6f5021;          /* fond des champs et des boutons secondaires */
-  --fill-strong: #8a6f5033;
-  --hover: #8a6f500d;
-  --separator: #8a6f5033;
-
-  --text: #2a211b;
-  --muted: #7a6a5c;
-  --faint: #b3a596;
-
-  --accent: #0b7d6e;
-  --accent-hover: #096b5e;
-  --accent-soft: #0b7d6e14;
-  --on-accent: #ffffff;
-  --icon-gradient: linear-gradient(150deg, #5fd8c0, #14a08c 55%, #0b6f62);
-  --danger: #ff3b30;
-  --success: #248a3d;
-
-  --glass: #fbf8f3cc;         /* barres translucides (lecteur) */
-  --shadow: 0 1px 2px #0000000d, 0 8px 24px #0000000f;
-  --art: linear-gradient(145deg, #ebe3d7, #d3c6b5);
-  /* Texture d'enduit : un bruit SVG très léger, sans image à télécharger. */
-  --plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.43 0 0 0 0 0.31 0 0 0 0.10 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Jetons P1 — clair */
+  --bg: #faf8f7;
+  --surf: #ffffff;
+  --sunk: #f2edea;
+  --line: #e5dcd8;
+  --ink: #1f1714;
+  --mute: #7a6a64;
+  --acc: #b5412c;
+  --acc2: #c98a2e;
+  --on-acc: #ffffff;
+  --np-bg: #0d0a09;           /* fond de l'écran En lecture, toujours sombre */
+  --danger: #d92d20;
+  --success: #2f7d4f;
+  --glass: #faf8f7cc;         /* barres translucides (lecteur, barre du haut) */
+  --shadow: 0 1px 2px #1f17140d, 0 8px 24px #1f17140f;
+  --art: linear-gradient(145deg, #efe7e3, #ddd0ca);
   --art-icon: #ffffff;
+  /* Texture d'enduit : un bruit SVG très léger, sans image à télécharger. */
+  --plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.38 0 0 0 0 0.32 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: light;
 
-  /* Palette marocaine (pochettes zellige, détails). Les pochettes la lisent
-     dans shared/utils/cover-art.ts ; l'interface reste blanche / grise / noire. */
-  --fes: #0b7d6e;
-  --majorelle: #2446c8;
-  --terracotta: #c4572e;
-  --safran: #e0a030;
-  --craie: #f4ede1;
-  --nuit: #14213d;
+  /* Noms historiques des composants, dérivés des jetons P1 : ils suivent
+     automatiquement le thème clair ou sombre. */
+  --sidebar: var(--sunk);
+  --surface: var(--surf);
+  --fill: color-mix(in srgb, var(--mute) 14%, transparent);
+  --fill-strong: color-mix(in srgb, var(--mute) 22%, transparent);
+  --hover: color-mix(in srgb, var(--mute) 6%, transparent);
+  --separator: var(--line);
+  --text: var(--ink);
+  --muted: var(--mute);
+  --faint: color-mix(in srgb, var(--mute) 55%, var(--bg));
+  --accent: var(--acc);
+  --accent-hover: color-mix(in srgb, var(--acc) 86%, var(--ink));
+  --accent-soft: color-mix(in srgb, var(--acc) 15%, transparent);
+  --on-accent: var(--on-acc);
+  --icon-gradient: var(--acc);
+
+  /* Nuancier de zellige (pochettes, pads de la Table). */
+  --fes: #2f6b4f;
+  --majorelle: #2650a0;
+  --terracotta: #b5412c;
+  --safran: #e0a21b;
+  --craie: #f1ebe3;
+  --nuit: #1e1a1c;
 
   --radius: 12px;
   --radius-sm: 8px;
@@ -70,34 +75,47 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Thème sombre : seules les valeurs des variables changent. */
+/* P1 — sombre. Deux fois les mêmes valeurs : une pour « Auto » quand le
+   système est en sombre, une pour « Sombre » forcé. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1f1b18;
-    --sidebar: #28221e;
-    --surface: #2e2823;
-    --fill: #c9b49a29;
-    --fill-strong: #c9b49a40;
-    --hover: #f3ede40d;
-    --separator: #c9b49a33;
-
-    --text: #f3ede4;
-    --muted: #a3958a;
-    --faint: #6e6259;
-
-    --accent: #3ccfb4;
-    --accent-hover: #5ddcc4;
-    --accent-soft: #3ccfb41f;
-    --on-accent: #10201d;
-    --danger: #ff453a;
-    --success: #30d158;
-
-    --glass: #2a2420c7;
+  :root:not([data-theme="light"]) {
+    --bg: #140e0c;
+    --surf: #1f1714;
+    --sunk: #271d19;
+    --line: #33261f;
+    --ink: #f5eeea;
+    --mute: #a8958d;
+    --acc: #e3654b;
+    --acc2: #e8b95a;
+    --on-acc: #1a0f0c;
+    --danger: #ff6b5b;
+    --success: #5cc48a;
+    --glass: #1f1714c7;
     --shadow: 0 1px 2px #00000040, 0 8px 24px #00000059;
-    --art: linear-gradient(145deg, #4a423b, #2e2823);
-    --plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.74 0 0 0 0 0.6 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
-    --art-icon: #8e8e93;
+    --art: linear-gradient(145deg, #3a2c26, #1f1714);
+    --art-icon: #a8958d;
+    --plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.7 0 0 0 0 0.62 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+    color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #140e0c;
+  --surf: #1f1714;
+  --sunk: #271d19;
+  --line: #33261f;
+  --ink: #f5eeea;
+  --mute: #a8958d;
+  --acc: #e3654b;
+  --acc2: #e8b95a;
+  --on-acc: #1a0f0c;
+  --danger: #ff6b5b;
+  --success: #5cc48a;
+  --glass: #1f1714c7;
+  --shadow: 0 1px 2px #00000040, 0 8px 24px #00000059;
+  --art: linear-gradient(145deg, #3a2c26, #1f1714);
+  --art-icon: #a8958d;
+  --plaster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.7 0 0 0 0 0.62 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -210,18 +228,17 @@ button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke
 .auth .error { margin: -0.6rem 0 0.9rem; }
 .auth > .error { margin: 1rem 0 0; }
 
-/* Logo : un médiator blanc avec trois barres d'égaliseur (la guitare
-   et le son), dans un carré arrondi vert d'eau. */
+/* Logo (provisoire, remplacé par « Bab Agnaou » à l'étape suivante). */
 .app-icon {
   display: grid;
   place-items: center;
   background: var(--icon-gradient);
   border-radius: 24%;
-  box-shadow: 0 4px 14px #0b7d6e40;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--acc) 25%, transparent);
 }
 .app-icon svg { width: 66%; height: 66%; }
-.app-icon .pick { fill: #ffffff; }
-.app-icon .eq { fill: #0b7d6e; }
+.app-icon .pick { fill: var(--on-acc); }
+.app-icon .eq { fill: var(--acc); }
 
 /* SnackBar Angular Material aux couleurs du thème. */
 .mat-mdc-snack-bar-container {

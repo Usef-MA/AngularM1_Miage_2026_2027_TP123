@@ -6,8 +6,15 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <!-- Le site suit le thème du système (clair ou sombre). -->
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#140e0c" />
+    <!-- Avant Angular : applique l'apparence forcée (Clair / Sombre) pour éviter un flash. -->
+    <script>
+      try {
+        var t = localStorage.getItem('darsout-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <app-root></app-root>

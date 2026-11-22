@@ -851,6 +851,14 @@ L'image modèle de l'étoile n'est redessinée que lorsque le morceau change (`c
 
 ---
 
+## M-Design Dar Sout — nouvelle identité
+
+Mise en œuvre de la fiche `DESIGN_DAR_SOUT.md` (choix validés le 22 novembre 2026), étape par étape, un commit par étape, tests verts à chaque fois.
+
+| Étape | Ce qui a été fait | Tests |
+|---|---|---|
+| 1. Palette P1 et apparence | Palette « Remparts de Marrakech » (brique sur neutres chauds) en clair et en sombre, le vert disparaît ; anciens noms de variables dérivés des nouveaux jetons ; `ThemeService` (Auto / Clair / Sombre, suit le système en direct, mémorisé dans `localStorage`) ; script anti-flash dans `index.html` ; contrôle segmenté en arche dans Profil > Apparence ; les canvas du lecteur se redessinent au changement de thème | +8 (241) |
+
 ## Bilan
 
 | | Début du TP4 (fin du TP3) | Fin du mini-projet |

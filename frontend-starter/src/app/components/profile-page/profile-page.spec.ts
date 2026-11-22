@@ -34,4 +34,21 @@ describe('ProfilePageComponent', () => {
 
     expect(name.value).toBe('Nouveau nom');
   });
+
+  it('Apparence : cliquer sur « Sombre » force le thème sombre', () => {
+    auth.currentUser.set(user);
+    const fixture = TestBed.createComponent(ProfilePageComponent);
+    fixture.detectChanges();
+    const buttons = [...fixture.nativeElement.querySelectorAll('.segmented button')] as HTMLButtonElement[];
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Auto', 'Clair', 'Sombre']);
+    expect(buttons[0].getAttribute('aria-checked')).toBe('true');
+
+    buttons[2].click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.theme.preference()).toBe('dark');
+    expect(buttons[2].getAttribute('aria-checked')).toBe('true');
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    fixture.componentInstance.theme.set('auto');
+    TestBed.tick();
+  });
 });

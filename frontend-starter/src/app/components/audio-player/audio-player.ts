@@ -9,8 +9,10 @@ import {
   OnDestroy,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { ThemeService } from '../../shared/services/theme.service';
 import { AudioEngineService, Band, EQ_LIMIT, EqSettings } from '../../shared/services/audio-engine.service';
 import { zelligeFor } from '../../shared/utils/cover-art';
 import { CoverComponent } from '../cover/cover';
@@ -318,8 +320,7 @@ export class AudioPlayerComponent implements OnDestroy {
 
   /** Change quand la fenêtre est redimensionnée ou le thème modifié : redessine. */
   private readonly layout = signal(0);
-  private readonly colorScheme = window.matchMedia?.('(prefers-color-scheme: dark)');
-  private readonly onSchemeChange = () => this.redraw();
+  private readonly theme = inject(ThemeService);
 
   private frame = 0;
   private levels: [number, number] = [0, 0];
@@ -356,7 +357,11 @@ export class AudioPlayerComponent implements OnDestroy {
       this.drawWave(this.waveform(), this.progress() / 100, this.engine.loop(), this.engine.markA(), this.engine.duration(), this.comments());
     });
 
-    this.colorScheme?.addEventListener('change', this.onSchemeChange);
+    // Les canvas lisent les variables CSS : on redessine quand le thème affiché change.
+    effect(() => {
+      this.theme.resolved();
+      untracked(() => this.redraw());
+    });
 
     // Mission 9 : commentaires de la piste en cours.
     effect(() => {
@@ -404,7 +409,6 @@ export class AudioPlayerComponent implements OnDestroy {
   ngOnDestroy(): void {
     // On quitte la page : la musique s'arrête avec le lecteur.
     this.stopLoop();
-    this.colorScheme?.removeEventListener('change', this.onSchemeChange);
     this.stopInputMeter();
     this.recorder.disable();
     this.engine.stop();

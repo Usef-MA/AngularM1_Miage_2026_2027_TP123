@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../../shared/services/auth.service';
 import { KhatamComponent } from '../khatam/khatam';
 import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { ThemeService } from '../../shared/services/theme.service';
 import { PlaybackService } from '../../shared/services/playback.service';
 
 @Component({
@@ -19,6 +20,8 @@ export class AppComponent {
   private readonly router = inject(Router);
   /** Lecture partagée : le lecteur reste en place quand on change de page. */
   readonly playback = inject(PlaybackService);
+  /** Instancié dès le démarrage pour appliquer l'apparence choisie (Auto / Clair / Sombre). */
+  private readonly theme = inject(ThemeService);
 
   /**
    * Déconnecte l'utilisateur.

@@ -54,7 +54,7 @@ nav a {
   transition: background-color 0.2s var(--ease);
 }
 nav a:hover { text-decoration: none; background: var(--hover); }
-nav a.active { background: var(--fill); }
+nav a.active { color: var(--acc); background: color-mix(in srgb, var(--acc) 15%, transparent); }
 nav svg { width: 18px; height: 18px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .logout { margin-top: auto; justify-content: flex-start; padding: 0.45rem 0.6rem; font-weight: 500; }

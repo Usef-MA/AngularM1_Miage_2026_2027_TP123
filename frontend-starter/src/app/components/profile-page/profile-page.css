@@ -14,7 +14,7 @@
   font-family: var(--font-display);
   font-size: 2.4rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--on-acc);
   /* Arc outrepassé (« fer à cheval ») des portes marocaines, aux couleurs de l'app. */
   background: var(--icon-gradient);
   clip-path: path("M7.7 112V56C7.7 49.3 1.9 44.8 1.9 37A46 37 0 0 1 94.1 37C94.1 44.8 88.3 49.3 88.3 56V112Z");
@@ -34,3 +34,17 @@ dd { margin: 0; color: var(--muted); text-align: right; overflow-wrap: anywhere;
 .edit { padding: 1rem; }
 .edit input { background: var(--surface); }
 .edit .error { margin: -0.6rem 0 0.8rem; }
+
+/* Apparence : contrôle segmenté ; le segment choisi a la forme d'une petite arche. */
+.segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--sidebar); border-radius: var(--radius); }
+.segmented button {
+  padding: 0.55rem 0.5rem;
+  color: var(--muted);
+  background: transparent;
+  border-radius: 999px 999px 5px 5px;
+  transition: background-color 0.28s var(--ease), color 0.28s var(--ease), box-shadow 0.28s var(--ease);
+}
+.segmented button:hover:not(:disabled) { color: var(--text); background: var(--hover); }
+.segmented button.selected,
+.segmented button.selected:hover:not(:disabled) { color: var(--acc); background: var(--surface); box-shadow: var(--shadow); }
+.hint { margin: 0.5rem 0 0 0.2rem; font-size: 0.8rem; }

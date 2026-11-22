@@ -2,6 +2,7 @@ import { Component, effect, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../shared/services/auth.service';
+import { ThemePreference, ThemeService } from '../../shared/services/theme.service';
 
 @Component({
   imports: [ReactiveFormsModule, DatePipe],
@@ -10,6 +11,12 @@ import { AuthService } from '../../shared/services/auth.service';
 })
 export class ProfilePageComponent {
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+  readonly themeOptions: readonly { value: ThemePreference; label: string }[] = [
+    { value: 'auto', label: 'Auto' },
+    { value: 'light', label: 'Clair' },
+    { value: 'dark', label: 'Sombre' },
+  ];
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2)] }),
   });
