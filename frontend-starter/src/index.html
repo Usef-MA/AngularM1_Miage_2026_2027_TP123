@@ -2,6 +2,9 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
+    <!-- Indispensable avec des routes imbriquées (/bibliotheque/aimees) : sans lui,
+         « main.js » serait cherché dans /bibliotheque/ après un F5. -->
+    <base href="/" />
     <title>Dar Sout</title>
     <meta name="description" content="Dar Sout — Ta musique a une maison." />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />

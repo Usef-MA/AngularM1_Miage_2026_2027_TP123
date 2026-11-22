@@ -1,23 +1,104 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { authGuard } from './shared/guards/auth.guard';
-import { DiscoverPageComponent } from './components/discover-page/discover-page';
-import { FriendsPageComponent } from './components/friends-page/friends-page';
-import { ToolsPageComponent } from './components/tools-page/tools-page';
-import { DjPageComponent } from './components/dj-page/dj-page';
+import { LEGACY_REDIRECTS } from './shared/navigation';
 import { LoginPageComponent } from './components/login-page/login-page';
-import { ProfilePageComponent } from './components/profile-page/profile-page';
 import { RegisterPageComponent } from './components/register-page/register-page';
-import { TracksPageComponent } from './components/tracks-page/tracks-page';
+import { SectionComponent } from './components/section/section';
+
+/*
+ * Architecture de l'information (A1 « Les pièces de la maison ») :
+ * Accueil, Bibliothèque, Studio et Halqa, plus la Recherche et le Profil.
+ * Les pages sont chargées à la demande (loadComponent) : la Table de DJ ou
+ * l'accordeur ne sont téléchargés que si on y va.
+ */
+
+/** Sous-page pas encore remplie (étape indiquée) : elle disparaîtra à la fin de la réorganisation. */
+const soon = (path: string, title: string, step: number): Route => ({
+  path,
+  title: `${title} · Dar Sout`,
+  data: { title, step },
+  loadComponent: () => import('./components/soon/soon').then((m) => m.SoonComponent),
+});
+
+/** Anciens chemins (une page par exigence du TP) redirigés vers les nouveaux. */
+const legacy: Routes = Object.entries(LEGACY_REDIRECTS).map(([path, target]) => ({ path, redirectTo: target }));
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'tracks' },
-  { path: 'login', component: LoginPageComponent },
-  { path: 'register', component: RegisterPageComponent },
-  { path: 'profile', component: ProfilePageComponent, canActivate: [authGuard] },
-  { path: 'tracks', component: TracksPageComponent, canActivate: [authGuard] },
-  { path: 'discover', component: DiscoverPageComponent, canActivate: [authGuard] },
-  { path: 'friends', component: FriendsPageComponent, canActivate: [authGuard] },
-  { path: 'tools', component: ToolsPageComponent, canActivate: [authGuard] },
-  { path: 'table', component: DjPageComponent, canActivate: [authGuard] },
-  { path: '**', redirectTo: 'tracks' },
+  { path: '', pathMatch: 'full', redirectTo: 'accueil' },
+  { path: 'login', component: LoginPageComponent, title: 'Connexion · Dar Sout' },
+  { path: 'register', component: RegisterPageComponent, title: 'Inscription · Dar Sout' },
+  {
+    path: '',
+    canActivateChild: [authGuard],
+    children: [
+      {
+        path: 'accueil',
+        title: 'Accueil · Dar Sout',
+        // Provisoire (étape 8) : l'ancienne page Découvrir, avec la salutation et les pistes récentes.
+        loadComponent: () => import('./components/discover-page/discover-page').then((m) => m.DiscoverPageComponent),
+      },
+      {
+        path: 'recherche',
+        title: 'Recherche · Dar Sout',
+        // Provisoire (étape 7) : la recherche de pistes publiques de Découvrir.
+        loadComponent: () => import('./components/discover-page/discover-page').then((m) => m.DiscoverPageComponent),
+      },
+      {
+        path: 'bibliotheque',
+        component: SectionComponent,
+        data: { room: 'bibliotheque' },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'pistes' },
+          {
+            path: 'pistes',
+            title: 'Mes pistes · Dar Sout',
+            loadComponent: () => import('./components/tracks-page/tracks-page').then((m) => m.TracksPageComponent),
+          },
+          soon('aimees', 'Aimées', 4),
+          soon('partagees', 'Partagées avec moi', 4),
+          soon('prises', 'Mes prises', 4),
+        ],
+      },
+      {
+        path: 'studio',
+        component: SectionComponent,
+        data: { room: 'studio' },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'record' },
+          soon('record', 'Record', 6),
+          {
+            path: 'outils',
+            title: 'Outils · Dar Sout',
+            loadComponent: () => import('./components/tools-page/tools-page').then((m) => m.ToolsPageComponent),
+          },
+          {
+            path: 'table',
+            title: 'Table · Dar Sout',
+            loadComponent: () => import('./components/dj-page/dj-page').then((m) => m.DjPageComponent),
+          },
+        ],
+      },
+      {
+        path: 'halqa',
+        component: SectionComponent,
+        data: { room: 'halqa' },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'gens' },
+          {
+            path: 'gens',
+            title: 'Tes gens · Dar Sout',
+            loadComponent: () => import('./components/friends-page/friends-page').then((m) => m.FriendsPageComponent),
+          },
+          soon('activite', 'Activité', 5),
+        ],
+      },
+      {
+        path: 'profil',
+        title: 'Profil · Dar Sout',
+        loadComponent: () => import('./components/profile-page/profile-page').then((m) => m.ProfilePageComponent),
+      },
+      ...legacy,
+    ],
+  },
+  { path: '**', redirectTo: 'accueil' },
 ];

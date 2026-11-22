@@ -66,4 +66,48 @@ describe('AppComponent (lecteur unique)', () => {
     fixture.componentInstance.logout();
     expect(playback.current()).toBeUndefined();
   });
+
+  it('la barre latérale montre les quatre pièces et les sous-pages de la Bibliothèque et du Studio', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const rooms = [...el.querySelectorAll('.rooms > a')].map((a) => a.textContent!.trim());
+    expect(rooms).toEqual(['Accueil', 'Bibliothèque', 'Studio', 'Halqa']);
+    const subs = [...el.querySelectorAll('.rooms .sub a')].map((a) => a.textContent!.trim());
+    expect(subs).toEqual(['Mes pistes', 'Aimées', 'Partagées avec moi', 'Mes prises', 'Record', 'Outils', 'Table']);
+    const tabs = [...el.querySelectorAll('.tabbar a')].map((a) => a.getAttribute('href'));
+    expect(tabs).toEqual(['/accueil', '/bibliotheque', '/studio', '/halqa', '/recherche']);
+    expect(el.querySelector('app-avatar-menu')).not.toBeNull();
+  });
+
+  it('la barre de recherche envoie vers /recherche?q=…', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#app-search');
+    input.value = '  Fès ';
+    fixture.nativeElement.querySelector('form[role="search"]').dispatchEvent(new Event('submit'));
+    expect(navigate).toHaveBeenCalledWith(['/recherche'], { queryParams: { q: 'Fès' } });
+  });
+
+  it('⌘K va dans la barre de recherche ; si elle est cachée (téléphone), ouvre la page Recherche', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#app-search');
+
+    // jsdom ne calcule pas la mise en page : offsetParent vaut null, comme un champ caché.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }));
+    expect(navigate).toHaveBeenCalledWith('/recherche');
+
+    Object.defineProperty(input, 'offsetParent', { configurable: true, get: () => document.body });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    expect(document.activeElement).toBe(input);
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
 });

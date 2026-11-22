@@ -1,47 +1,50 @@
 <!-- auth.token() est un signal : on l'appelle comme une fonction pour lire
      sa valeur actuelle. S'il contient un JWT, l'utilisateur est connecté :
-     on affiche l'application avec sa barre latérale (comme Apple Music).
-     Sinon, on affiche seulement la page de connexion ou d'inscription. -->
+     on affiche la maison et ses pièces. Sinon, seulement la connexion. -->
 @if (auth.token()) {
   <div class="shell">
+    <!-- Ordi : barre latérale (A1 « Les pièces de la maison »). -->
     <aside class="sidebar">
       <!-- Étoile de zellige en filigrane, à peine visible. -->
       <app-khatam class="watermark" />
-      <a class="brand" routerLink="/tracks" aria-label="Dar Sout, accueil">
+      <a class="brand" routerLink="/accueil" aria-label="Dar Sout, accueil">
         <app-lockup [size]="19" />
       </a>
 
-      <nav aria-label="Navigation principale">
-        <p class="section">Bibliothèque</p>
-        <a routerLink="/tracks" routerLinkActive="active">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
-          Mes pistes
-        </a>
-        <a routerLink="/discover" routerLinkActive="active">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>
-          Découvrir
-        </a>
-        <a routerLink="/friends" routerLinkActive="active">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><circle cx="17" cy="9" r="2.8" /><path d="M16 14.5a5.5 5.5 0 0 1 6 5.5" /></svg>
-          Amis
-        </a>
-        <a routerLink="/tools" routerLinkActive="active">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3M12 13v8M9 21h6" /></svg>
-          Outils
-        </a>
-        <a routerLink="/table" routerLinkActive="active">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></svg>
-          Table
-        </a>
-        <p class="section">Compte</p>
-        <a routerLink="/profile" routerLinkActive="active">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
-          Profil
-        </a>
+      <!-- La recherche est toujours en haut ; ⌘K (ou Ctrl+K) y amène. -->
+      <form class="search" role="search" (submit)="search($event)">
+        <app-room-icon icon="recherche" class="search-icon" />
+        <label class="visually-hidden" for="app-search">Rechercher une piste, une instru, un ami</label>
+        <input #searchBox id="app-search" type="search" name="q" placeholder="Rechercher" autocomplete="off" maxlength="100" />
+        <kbd aria-hidden="true">{{ shortcut }}</kbd>
+      </form>
+
+      <nav class="rooms" aria-label="Pièces de la maison">
+        @for (room of rooms; track room.key) {
+          <a [routerLink]="'/' + room.key" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <app-room-icon [icon]="room.key" class="icon" />
+            {{ room.label }}
+          </a>
+          @if (room.showTabsInSidebar) {
+            <div class="sub">
+              @for (tab of room.tabs; track tab.path) {
+                <a [routerLink]="'/' + room.key + '/' + tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ tab.label }}</a>
+              }
+            </div>
+          }
+        }
       </nav>
 
-      <button type="button" class="plain logout" (click)="logout()">Déconnexion</button>
+      <app-avatar-menu class="avatar" (logout)="logout()" />
     </aside>
+
+    <!-- Téléphone : petite barre en haut (logo, recherche, avatar). -->
+    <header class="topbar">
+      <a class="brand" routerLink="/accueil" aria-label="Dar Sout, accueil">
+        <app-lockup [size]="15" />
+      </a>
+      <app-avatar-menu class="top" (logout)="logout()" />
+    </header>
 
     <main class="content">
       <app-khatam class="watermark" />
@@ -61,6 +64,16 @@
         (trackAdded)="playback.trackAdded.next($event)"
       />
     }
+
+    <!-- Téléphone : barre d'onglets en bas, les quatre pièces et la recherche. -->
+    <nav class="tabbar" aria-label="Pièces de la maison">
+      @for (tab of mobileTabs; track tab.path) {
+        <a [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <app-room-icon [icon]="tab.icon" class="icon" />
+          <span>{{ tab.label }}</span>
+        </a>
+      }
+    </nav>
   </div>
 } @else {
   <main class="guest">

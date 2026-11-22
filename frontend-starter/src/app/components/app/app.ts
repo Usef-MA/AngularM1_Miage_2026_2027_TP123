@@ -1,17 +1,24 @@
-import { LockupComponent } from '../lockup/lockup';
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../shared/services/auth.service';
 import { KhatamComponent } from '../khatam/khatam';
 import { AudioPlayerComponent } from '../audio-player/audio-player';
+import { LockupComponent } from '../lockup/lockup';
+import { RoomIconComponent } from '../room-icon/room-icon';
+import { AvatarMenuComponent } from '../avatar-menu/avatar-menu';
 import { ThemeService } from '../../shared/services/theme.service';
 import { PlaybackService } from '../../shared/services/playback.service';
+import { isSearchShortcut, MOBILE_TABS, ROOMS, shortcutLabel } from '../../shared/navigation';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, KhatamComponent, AudioPlayerComponent, LockupComponent],
+  imports: [
+    RouterLink, RouterLinkActive, RouterOutlet, KhatamComponent, AudioPlayerComponent, LockupComponent,
+    RoomIconComponent, AvatarMenuComponent,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.css',
+  host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export class AppComponent {
   // inject() récupère un service déjà enregistré par Angular, sans passer
@@ -23,6 +30,36 @@ export class AppComponent {
   readonly playback = inject(PlaybackService);
   /** Instancié dès le démarrage pour appliquer l'apparence choisie (Auto / Clair / Sombre). */
   private readonly theme = inject(ThemeService);
+
+  /** Les quatre pièces de la maison (A1) et la barre d'onglets du téléphone. */
+  readonly rooms = ROOMS;
+  readonly mobileTabs = MOBILE_TABS;
+  readonly shortcut = shortcutLabel(globalThis.navigator?.platform ?? '');
+
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+
+  /** Envoie le texte tapé dans la barre du haut vers la page Recherche. */
+  search(event: Event): void {
+    event.preventDefault();
+    const input = this.searchBox()?.nativeElement;
+    const q = input?.value.trim() ?? '';
+    console.debug('[Recherche] Depuis la barre du haut :', q);
+    void this.router.navigate(['/recherche'], { queryParams: q ? { q } : {} });
+    input?.blur();
+  }
+
+  /** ⌘K / Ctrl+K : va dans la barre de recherche (ou sur la page Recherche si elle est cachée, sur téléphone). */
+  onKeydown(event: KeyboardEvent): void {
+    if (!this.auth.token() || !isSearchShortcut(event)) return;
+    event.preventDefault();
+    const input = this.searchBox()?.nativeElement;
+    if (input && input.offsetParent !== null) {
+      input.focus();
+      input.select();
+    } else {
+      void this.router.navigateByUrl('/recherche');
+    }
+  }
 
   /**
    * Déconnecte l'utilisateur.
