@@ -863,15 +863,18 @@ Mise en œuvre de la fiche `DESIGN_DAR_SOUT.md` (choix validés le 22 novembre 2
 | 4. Tempo | API : champ `bpm` (40 à 220, `null` par défaut) dans `Track`, route `PATCH /api/tracks/:id/bpm` réservée au propriétaire, documentée dans `API_CONTRACT.md` ; Angular : fonction pure `detectBpm` (enveloppe d'énergie à 100 images/s + autocorrélation, a priori autour de 100 BPM), `TempoService` qui calcule le tempo après l'upload ou à la première lecture (depuis le fichier déjà téléchargé) et l'enregistre si la piste est à moi. Essai sur les 12 musiques libres : de 67 à 145 BPM, 2 à 5 ms de calcul par piste | +10 Angular (264), +4 backend (52) |
 | 5. Écran En lecture | La lanterne laisse la place au fond **F3 « Selon le tempo »** (`backdrop.ts`) : dunes sous 90 BPM, trois anneaux de **qalam** à partir de 90 BPM (forme d'onde, rotation d'un tour en 16 battements, épaisseur de calame, couleurs opaques pré-mélangées) ; vitesse = tempo, respiration = basses (analyseur dédié, fftSize 512), couleurs = les 3 émaux de la pochette avec transition d'environ 1,5 s ; état pré-alloué, canvas limité à 2× la densité, image fixe si `prefers-reduced-motion`. Pochette découpée en **arche** avec ombre portée ; ouverture par une arche qui grandit depuis le lecteur (masque animé, 0,8 s). Tempo affiché sous le titre. Les anciens modules `lantern.ts` et `cover-art.ts` (et leurs 19 tests) sont supprimés | +13, −19 (258) |
 | 6. Salutation et micro-interactions | Salutation selon l'heure : « Sbah lkhir » avant 12 h, « Azul » (ⴰⵣⵓⵍ, en tifinagh) de 12 h à 18 h, « Msa lkhir » ensuite. **M1** : l'icône lecture se transforme en pause (deux chemins de 4 points, transition de `d`). **M2** : bouton « J'aime » (étoile khatam qui se remplit avec rebond + 8 losanges), mémorisé dans le navigateur. **M3** : reflet `soft-light` qui suit le pointeur et inclinaison ±7° sur les pochettes. **M4** : les curseurs volume, égaliseur et balance ont un bouton en étoile qui tourne avec la valeur (input natif conservé). **M5** : interrupteur public / privé à poignée en arche, `role="switch"`. Tous respectent `prefers-reduced-motion` | +8 (266) |
+| 7. Relecture | Toutes les pages revues en clair et en sombre (captures automatiques) : texture d'enduit sans raccords visibles (`stitchTiles`), curseurs natifs à la couleur d'accent (`accent-color`, plus de bleu du navigateur sur Table et Outils), segment d'apparence lisible en sombre | 266 Angular, 52 backend |
+
+**Bilan Dar Sout** : nouvelle identité complète (nom, logo, palette, polices, pochettes, écran En lecture, micro-interactions) sans changer de stack ni ajouter de bibliothèque. Toutes les nouvelles fonctions pures sont testées (thème, logo, pochettes, tempo, fond, khatam, salutation). Reste à faire plus tard : Studio Record (I1) et page Amis en halqa (I2).
 
 ## Bilan
 
 | | Début du TP4 (fin du TP3) | Fin du mini-projet |
 |---|---|---|
 | Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, Table, écran « En lecture » |
-| Routes API | 8 | 21 |
-| Tests Angular | 21 | **233** |
-| Tests backend | 2 | **48** |
+| Routes API | 8 | 22 |
+| Tests Angular | 21 | **266** |
+| Tests backend | 2 | **52** |
 
 **Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine : pochettes zellige uniques, tons sable tadelakt, lanterne, salutation en darija.
 

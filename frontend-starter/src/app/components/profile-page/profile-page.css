@@ -46,5 +46,5 @@ dd { margin: 0; color: var(--muted); text-align: right; overflow-wrap: anywhere;
 }
 .segmented button:hover:not(:disabled) { color: var(--text); background: var(--hover); }
 .segmented button.selected,
-.segmented button.selected:hover:not(:disabled) { color: var(--acc); background: var(--surface); box-shadow: var(--shadow); }
+.segmented button.selected:hover:not(:disabled) { color: var(--acc); background: color-mix(in srgb, var(--acc) 15%, var(--surface)); box-shadow: var(--shadow); }
 .hint { margin: 0.5rem 0 0 0.2rem; font-size: 0.8rem; }
