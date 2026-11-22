@@ -1,3 +1,4 @@
+import { LockupComponent } from '../lockup/lockup';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../shared/services/auth.service';
@@ -8,7 +9,7 @@ import { PlaybackService } from '../../shared/services/playback.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, KhatamComponent, AudioPlayerComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, KhatamComponent, AudioPlayerComponent, LockupComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

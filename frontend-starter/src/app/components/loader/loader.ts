@@ -1,19 +1,20 @@
 import { Component, input } from '@angular/core';
-import { KhatamComponent } from '../khatam/khatam';
+import { LogoMarkComponent } from '../logo-mark/logo-mark';
 
-/** Indicateur de chargement : une étoile de zellige qui tourne. Le texte reste lu par les lecteurs d'écran. */
+/**
+ * Indicateur de chargement : le logo Bab Agnaou animé (ses barres suivent la
+ * musique si elle joue, sinon respirent). Le texte reste lu par les lecteurs d'écran.
+ */
 @Component({
   selector: 'app-loader',
-  imports: [KhatamComponent],
+  imports: [LogoMarkComponent],
   host: { role: 'status', 'aria-live': 'polite' },
   template: `
-    <app-khatam class="spin" />
+    <app-logo-mark variant="tinted" [size]="44" [animated]="true" />
     <span class="label">{{ label() }}</span>
   `,
   styles: `
-    :host { display: flex; justify-content: center; padding: 2.4rem 0; color: var(--accent); }
-    .spin { width: 40px; height: 40px; animation: spin 2.4s linear infinite; }
-    @keyframes spin { to { rotate: 1turn; } }
+    :host { display: flex; justify-content: center; padding: 2.4rem 0; color: var(--accent); --logo-bg: var(--bg); }
     .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   `,
 })

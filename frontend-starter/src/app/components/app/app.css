@@ -31,7 +31,6 @@
   color: var(--text);
 }
 .brand:hover { text-decoration: none; }
-.brand .app-icon { width: 28px; height: 28px; box-shadow: none; }
 
 nav { display: grid; gap: 2px; }
 

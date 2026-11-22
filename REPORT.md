@@ -1,4 +1,4 @@
-# Mini-projet — Guitar Practice Cloud « Studio »
+# Mini-projet — Dar Sout (دار الصوت), ex « Guitar Practice Cloud Studio »
 
 Projet réalisé seul, à partir du prototype des TP1 à TP3 (utilisateurs, upload, lecture et suppression de pistes audio). Assistant utilisé : Claude Code.
 
@@ -858,6 +858,7 @@ Mise en œuvre de la fiche `DESIGN_DAR_SOUT.md` (choix validés le 22 novembre 2
 | Étape | Ce qui a été fait | Tests |
 |---|---|---|
 | 1. Palette P1 et apparence | Palette « Remparts de Marrakech » (brique sur neutres chauds) en clair et en sombre, le vert disparaît ; anciens noms de variables dérivés des nouveaux jetons ; `ThemeService` (Auto / Clair / Sombre, suit le système en direct, mémorisé dans `localStorage`) ; script anti-flash dans `index.html` ; contrôle segmenté en arche dans Profil > Apparence ; les canvas du lecteur se redessinent au changement de thème | +8 (241) |
+| 2. Nom, polices, logo | « Guitar Practice Cloud » devient **Dar Sout** (دار الصوت, « Ta musique a une maison. ») ; polices Instrument Sans + Aref Ruqaa ; logo **Bab Agnaou** (deux arches et trois barres d'égaliseur) en composant `logo-mark` (plein / teinté / animé), présentation horizontale `lockup` (normale dans la barre latérale, inversée sur brique à la connexion et à l'inscription) ; le chargement devient le logo animé (barres sur le spectre de la musique, sinon respiration) ; favicon SVG + PNG 16 / 32 px et `apple-touch-icon` 180 px | +5 (246) |
 
 ## Bilan
 
