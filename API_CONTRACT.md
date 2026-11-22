@@ -17,7 +17,11 @@ Le contrat HTTP ne dépend pas du choix de persistance : le backend fourni utili
 | PATCH | `/tracks/:id/visibility` | `{isPublic}` + JWT | `200 Track` (mini-projet) |
 | PATCH | `/tracks/:id/bpm` | `{bpm}` + JWT | `200 Track` (Dar Sout) |
 | GET | `/tracks/:id/audio` | JWT | flux audio (propriétaire, ou tout utilisateur si la piste est publique) |
-| DELETE | `/tracks/:id` | JWT | `204` (bonus) |
+| DELETE | `/tracks/:id` | JWT | `204` (bonus). Dar Sout : retire aussi les « J'aime » de la piste |
+| GET | `/likes?page=1&limit=5` | JWT | `Page<LikedTrack>` (Dar Sout) |
+| GET | `/likes/ids` | JWT | `200 [trackId]` (Dar Sout) |
+| PUT | `/tracks/:id/like` | JWT | `200 {trackId, liked: true}` (Dar Sout) |
+| DELETE | `/tracks/:id/like` | JWT | `204` (Dar Sout) |
 
 `Page<Track>` contient `items`, `page`, `limit`, `total` et `pages`. Formats acceptés : MP3, WAV, OGG, M4A et WebM (mini-projet : prises enregistrées au micro dans Chrome), 25 Mo maximum.
 
@@ -81,3 +85,15 @@ Toutes ces routes demandent un JWT (`401` sinon). Les identifiants invalides ré
 
 `Track` contient désormais `sharedWith` (identifiants des amis destinataires) dans les réponses destinées à son propriétaire.
 
+## Dar Sout — « J'aime » enregistrés dans le compte
+
+Les « J'aime » sont stockés dans une collection `Like` (`userId`, `trackId`, `createdAt`), avec un index unique sur le couple `(userId, trackId)` : aimer deux fois une piste ne crée pas de doublon. Les routes existantes ne changent pas ; seule `DELETE /tracks/:id` retire en plus les « J'aime » de la piste supprimée.
+
+| Méthode | Route | Corps / paramètres | Succès | Erreurs |
+|---|---|---|---|---|
+| GET | `/likes/ids` | — | `200 [trackId, …]`, les plus récemment aimées d'abord (500 au maximum). Sert à remplir les étoiles dans toute l'app | `401` |
+| GET | `/likes?page=&limit=` | pagination habituelle (`limit` 1 à 20) | `200 Page<LikedTrack>` : pistes aimées **encore accessibles** (les miennes, les publiques, celles partagées avec moi), triées par date du « J'aime ». Une piste dont le partage a été arrêté disparaît de la liste, sans erreur | `401` |
+| PUT | `/tracks/:id/like` | — | `200 { trackId, liked: true }`. Idempotent : aimer une piste déjà aimée répond pareil | `401`, `404` piste inconnue ou inaccessible |
+| DELETE | `/tracks/:id/like` | — | `204`. Idempotent : retirer un « J'aime » absent répond aussi `204` | `401`, `404` identifiant invalide |
+
+`LikedTrack` = `PublicTrack` (`id`, `title`, `ownerId`, `ownerName`, `isPublic`, `basedOn`, `bpm`, `createdAt`…) + `likedAt`. `sharedWith` n'est renvoyé que pour mes propres pistes.

@@ -1,0 +1,381 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dar Sout, cahier v3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Aref+Ruqaa:wght@400;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: page habillée en Dar Sout (P1, T3) ; chaque proposition = une maquette ordi + une maquette téléphone, puis une carte d'idées. */
+:root{
+  --bg:#FAF8F7; --surf:#FFFFFF; --sunk:#F2EDEA; --line:#E5DCD8; --ink:#1F1714; --mute:#7A6A64; --acc:#B5412C; --acc2:#C98A2E; --on:#FFFFFF;
+  --sans:'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ar:'Aref Ruqaa', 'Noto Naskh Arabic', 'Geeza Pro', serif;
+  --mono:'Geist Mono', ui-monospace, Menlo, monospace; --r:16px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#140E0C; --surf:#1F1714; --sunk:#271D19; --line:#33261F; --ink:#F5EEEA; --mute:#A8958D; --acc:#E3654B; --acc2:#E8B95A; --on:#1A0F0C; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#140E0C; --surf:#1F1714; --sunk:#271D19; --line:#33261F; --ink:#F5EEEA; --mute:#A8958D; --acc:#E3654B; --acc2:#E8B95A; --on:#1A0F0C; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:15.5px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:0 120px}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:10; background:var(--bg)}
+.wrap{max-width:1160px; margin:0 auto}
+h1,h2,h3,h4{margin:0; text-wrap:balance; letter-spacing:-0.025em; font-weight:700}
+p{margin:0} button{font:inherit; color:inherit; cursor:pointer}
+:focus-visible{outline:2px solid var(--acc); outline-offset:2px; border-radius:8px}
+[lang="ar"]{letter-spacing:0}
+.topnav{position:sticky; top:env(safe-area-inset-top, 0px); z-index:9; background:var(--bg); border-bottom:1px solid var(--line); margin:0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)))}
+.topnav .wrap{display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; padding:10px max(16px, env(safe-area-inset-left, 0px)); align-items:center}
+.topnav a{flex:none; text-decoration:none; color:var(--mute); font-size:13.5px; font-weight:500; padding:6px 11px; border-radius:999px; white-space:nowrap}
+.topnav a:hover{background:var(--sunk); color:var(--ink)}
+.topnav .brand{display:flex; align-items:center; gap:8px; color:var(--ink); font-weight:700; margin-right:8px}
+.hero{padding-block:52px 30px; display:grid; gap:14px; max-width:78ch}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.07em; text-transform:uppercase; color:var(--acc)}
+.hero h1{font-size:clamp(34px, 5vw, 58px); line-height:1.02; letter-spacing:-0.04em}
+.hero p{color:var(--mute); font-size:17px}
+.hero p b{color:var(--ink)}
+.sec{padding-block:52px 8px; border-top:1px solid var(--line)}
+.sec-head{display:grid; gap:8px; margin-bottom:24px; max-width:76ch}
+.sec-head h2{font-size:clamp(28px, 3.6vw, 40px); line-height:1.08}
+.sec-head p{color:var(--mute)}
+.opt{background:var(--surf); border:1px solid var(--line); border-radius:var(--r); padding:18px; display:grid; gap:14px; min-width:0; transition:border-color .2s, box-shadow .2s}
+.opt + .opt{margin-top:14px}
+.opt.is-picked{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc)}
+.opt-head{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.opt-head h3{font-size:21px}
+.opt-head .code{font-family:var(--mono); font-size:13px; color:var(--mute); margin-right:10px}
+.pick{border:1px solid var(--line); background:transparent; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:500; flex:none}
+.pick:hover{border-color:var(--ink)}
+.opt.is-picked .pick{background:var(--acc); color:var(--on); border-color:var(--acc)}
+.desc{color:var(--mute); font-size:14.5px; max-width:80ch}
+.desc b{color:var(--ink)}
+.duo{display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:16px; align-items:start}
+.tag{display:inline-block; font-family:var(--mono); font-size:11.5px; padding:2px 8px; border-radius:999px; background:var(--sunk); color:var(--mute); margin-right:4px}
+.tag.reco{background:var(--acc); color:var(--on)}
+
+/* fenêtre ordi */
+.mw{container-type:inline-size; min-width:0}
+.win{font-size:calc(100cqi / 60); background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:1em; overflow:hidden; display:grid; grid-template-columns:13em minmax(0,1fr); grid-template-rows:minmax(0,1fr) 4.6em; height:42em; line-height:1.35}
+.w-side{background:var(--sunk); border-right:1px solid var(--line); padding:1.3em 1em; display:flex; flex-direction:column; gap:1.1em; min-width:0}
+.w-brand{display:flex; align-items:center; gap:.6em}
+.w-brand b{display:block; font-size:1.1em} .w-brand small{display:block; font-family:var(--ar); color:var(--acc); font-size:.95em; line-height:1.3}
+.w-search{display:flex; align-items:center; gap:.5em; background:var(--surf); border:1px solid var(--line); border-radius:.6em; padding:.45em .6em; font-size:.85em; color:var(--mute)}
+.w-search kbd{margin-left:auto; font-family:var(--mono); font-size:.8em; border:1px solid var(--line); border-radius:.3em; padding:0 .3em}
+.w-nav{display:grid; gap:.15em}
+.w-nav span{display:flex; align-items:center; gap:.6em; font-size:.92em; padding:.45em .6em; border-radius:.55em; color:var(--ink)}
+.w-nav span svg{width:1.2em; height:1.2em; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+.w-nav span.on{background:color-mix(in srgb, var(--acc) 14%, transparent); color:var(--acc); font-weight:600}
+.w-nav small{font-size:.72em; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; padding:.6em .6em .2em; font-family:var(--mono)}
+.w-sub{display:grid; gap:.1em; margin-top:-.2em} .w-sub span{font-size:.82em; color:var(--mute); padding:.25em .6em .25em 2.4em}
+.w-me{margin-top:auto; display:flex; align-items:center; gap:.6em; font-size:.85em}
+.av{width:2em; height:2em; border-radius:50%; background:var(--acc); color:var(--on); display:grid; place-items:center; font-weight:700; font-size:.85em; flex:none}
+.w-main{padding:1.4em 1.8em; overflow:hidden; min-width:0; display:grid; gap:1.2em; align-content:start}
+.w-player{grid-column:1 / -1; border-top:1px solid var(--line); background:var(--sunk); display:flex; align-items:center; gap:1em; padding:0 1.4em; font-size:.85em}
+.w-player svg.cv{width:3em; height:3em; border-radius:.4em}
+.w-player b{display:block} .w-player span{color:var(--mute)}
+.pp{width:2.4em; height:2.4em; border-radius:50%; background:var(--acc); display:grid; place-items:center; margin-left:auto}
+.pp svg{width:1em; height:1em; fill:var(--on)}
+.bar{flex:1; max-width:18em; height:.3em; background:var(--line); border-radius:1em; overflow:hidden} .bar i{display:block; width:40%; height:100%; background:var(--acc)}
+.hi{font-size:.85em; color:var(--mute)} .h{font-size:1.7em; font-weight:700; letter-spacing:-0.03em; margin-top:-.2em}
+.rowt{display:flex; justify-content:space-between; align-items:baseline; font-weight:700; font-size:1.05em} .rowt span{font-weight:500; font-size:.8em; color:var(--acc)}
+.covers{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:.9em}
+.covers figure{margin:0; min-width:0} .covers svg{width:100%; aspect-ratio:1; border-radius:.5em; display:block}
+.covers figcaption{font-size:.78em; font-weight:600; margin-top:.35em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis} .covers figcaption span{display:block; font-weight:400; color:var(--mute)}
+.resume{display:grid; grid-template-columns:6.5em minmax(0,1fr) auto; gap:1.1em; align-items:center; background:var(--surf); border:1px solid var(--line); border-radius:.9em; padding:.9em}
+.resume svg.cv{width:6.5em; height:6.5em; border-radius:.6em; display:block}
+.resume small{color:var(--mute); font-size:.78em; text-transform:uppercase; letter-spacing:.06em; font-family:var(--mono)}
+.resume b{display:block; font-size:1.3em; letter-spacing:-0.02em}
+.resume .pp{width:3em; height:3em; margin:0}
+.feed{display:grid; gap:.5em}
+.feed div{display:grid; grid-template-columns:2em minmax(0,1fr) 2.6em; gap:.7em; align-items:center; font-size:.85em}
+.feed div span{color:var(--mute)} .feed svg.cv{width:2.6em; height:2.6em; border-radius:.35em}
+.two{display:grid; grid-template-columns:1.3fr 1fr; gap:1.4em; min-width:0}
+.mixes{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.9em}
+.mix{border-radius:.8em; padding:1em; color:#fff; min-height:8em; display:flex; flex-direction:column; justify-content:flex-end; position:relative; overflow:hidden}
+.mix b{font-size:1.15em; position:relative} .mix span{font-size:.78em; opacity:.85; position:relative}
+.mix svg{position:absolute; right:-1.5em; top:-1.5em; width:7em; height:7em; opacity:.35}
+.chipsr{display:flex; gap:.5em; flex-wrap:wrap}
+.chipsr span{display:inline-flex; align-items:center; gap:.4em; font-size:.82em; border:1px solid var(--line); border-radius:2em; padding:.3em .8em .3em .35em; background:var(--surf)}
+.chipsr span i{width:1.2em; height:1.2em; border-radius:50%}
+.bigsearch{display:flex; gap:.6em; align-items:center; background:var(--surf); border:1px solid var(--line); border-radius:1em; padding:.9em 1.1em; color:var(--mute); font-size:1.05em}
+.shortcuts{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.9em}
+.shortcuts div{background:var(--surf); border:1px solid var(--line); border-radius:.9em; padding:1em; display:grid; gap:.3em}
+.shortcuts div b{font-size:1.05em} .shortcuts div span{font-size:.8em; color:var(--mute)}
+.shortcuts div i{width:2.2em; height:2.2em; border-radius:.6em; background:color-mix(in srgb, var(--acc) 14%, transparent); display:grid; place-items:center}
+.shortcuts div i svg{width:1.2em; height:1.2em; fill:none; stroke:var(--acc); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+/* téléphone */
+.pw{container-type:inline-size; min-width:0; max-width:250px; justify-self:center; width:100%}
+.phone{font-size:calc(100cqi / 26); background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:2.4em; overflow:hidden; height:54em; display:grid; grid-template-rows:minmax(0,1fr) auto auto; box-shadow:0 0 0 .5em var(--sunk); line-height:1.35}
+.p-main{padding:2.6em 1.3em 1em; overflow:hidden; display:grid; gap:1em; align-content:start}
+.p-main .covers{grid-template-columns:repeat(3, minmax(0,1fr))}
+.p-mini{margin:0 .7em .5em; background:var(--surf); border:1px solid var(--line); border-radius:.9em; padding:.5em; display:flex; align-items:center; gap:.6em; font-size:.85em}
+.p-mini svg.cv{width:2.6em; height:2.6em; border-radius:.4em}
+.p-mini .pp{width:2.2em; height:2.2em}
+.p-tabs{display:grid; border-top:1px solid var(--line); background:var(--sunk); padding:.6em .3em 1.6em}
+.p-tabs span{display:grid; justify-items:center; gap:.2em; font-size:.72em; color:var(--mute)}
+.p-tabs span svg{width:1.9em; height:1.9em; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+.p-tabs span.on{color:var(--acc); font-weight:600}
+
+/* table */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); background:var(--surf)}
+table{border-collapse:collapse; width:100%; min-width:640px; font-size:14px}
+th, td{text-align:left; padding:11px 14px; border-top:1px solid var(--line); vertical-align:top}
+thead th{border-top:0; font-family:var(--mono); font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--mute); font-weight:500; background:var(--sunk)}
+td:first-child{font-weight:600; width:32%}
+td .ok{color:var(--acc); font-weight:600}
+
+/* idées */
+.ideas{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap:14px}
+.idea{background:var(--surf); border:1px solid var(--line); border-radius:var(--r); padding:16px; display:flex; flex-direction:column; gap:8px; transition:border-color .2s, box-shadow .2s}
+.idea.is-picked{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc)}
+.idea .top{display:flex; justify-content:space-between; gap:8px; align-items:center}
+.idea .top span{font-family:var(--mono); font-size:12.5px; color:var(--mute)}
+.idea h3{font-size:17.5px}
+.idea p{color:var(--mute); font-size:14px}
+.idea .meta{display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:6px}
+.dots{font-family:var(--mono); font-size:11.5px; padding:2px 8px; border-radius:999px; background:var(--sunk); color:var(--mute)}
+.dots b{color:var(--acc); font-weight:500}
+.group{font-family:var(--mono); font-size:12px; letter-spacing:.07em; text-transform:uppercase; color:var(--mute); margin:26px 0 12px}
+.group:first-child{margin-top:0}
+.road{display:grid; gap:0; counter-reset:s; padding:0; margin:0}
+.road li{list-style:none; display:grid; grid-template-columns:34px minmax(0,1fr); gap:14px; padding:14px 0; border-top:1px solid var(--line); counter-increment:s}
+.road li::before{content:counter(s); width:28px; height:28px; border-radius:50%; border:1.5px solid var(--acc); color:var(--acc); display:grid; place-items:center; font-family:var(--mono); font-size:13px}
+.road b{display:block} .road p{color:var(--mute); font-size:14.5px}
+.prompt{background:var(--sunk); border-radius:var(--r); padding:18px; font-size:14.5px; display:grid; gap:10px; margin-top:20px}
+.prompt pre{white-space:pre-wrap; margin:0; font-family:var(--mono); font-size:13px; line-height:1.6; color:var(--ink)}
+.prompt button{justify-self:start; border:0; background:var(--ink); color:var(--bg); border-radius:999px; padding:7px 14px; font-weight:600; font-size:13px}
+.picks{position:fixed; z-index:20; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom, 0px)); width:max-content; max-width:calc(100% - 32px);
+  background:var(--ink); color:var(--bg); border-radius:999px; padding:6px 6px 6px 18px; display:flex; align-items:center; gap:12px; box-shadow:0 12px 30px -10px rgba(0,0,0,.45); font-size:14px}
+.picks .lbl{font-weight:600; flex:none}
+.picks .list{font-family:var(--mono); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; opacity:.85}
+.picks button{flex:none; border:0; background:var(--bg); color:var(--ink); border-radius:999px; padding:7px 14px; font-weight:600; font-size:13px}
+@media (max-width:820px){ .duo{grid-template-columns:minmax(0,1fr)} }
+</style>
+
+<nav class="topnav" aria-label="Sections"><div class="wrap">
+  <a href="#top" class="brand" id="navBrand">Dar Sout</a>
+  <a href="#navigation">Organisation</a><a href="#tp">Le TP est couvert</a><a href="#accueil">Accueil</a><a href="#idees">Idées</a><a href="#ordre">Ordre</a>
+</div></nav>
+
+<div class="wrap">
+  <header class="hero" id="top">
+    <span class="eyebrow">Cahier v3 · organisation et idées · 22 novembre 2026</span>
+    <h1>Une maison, pas une liste d'onglets.</h1>
+    <p>Aujourd'hui, l'app a un onglet par exigence du TP : Mes pistes, Découvrir, Amis, Outils, Table, Profil. C'est le découpage du sujet, pas celui d'un musicien. Spotify et Apple Music s'organisent autour de <b>moments</b> : écouter, découvrir, créer. Voici trois façons de réorganiser Dar Sout, trois pages d'accueil, et une vingtaine d'idées. <b>Rien du TP ne disparaît</b> : la section 2 montre où chaque exigence se retrouve.</p>
+  </header>
+
+  <section class="sec" id="navigation">
+    <header class="sec-head"><span class="eyebrow">1 · Organisation</span><h2>Trois façons de ranger la maison</h2><p>Chaque proposition est montrée sur ordi (barre latérale) et sur téléphone (barre d'onglets en bas). Le lecteur reste en bas sur les deux, comme aujourd'hui.</p></header>
+    <div id="navOpts"></div>
+  </section>
+
+  <section class="sec" id="tp">
+    <header class="sec-head"><span class="eyebrow">2 · Le TP est couvert</span><h2>Où va chaque exigence du sujet</h2><p>Les routes API ne changent pas. Seuls l'emplacement et le nom des écrans changent. Le prof retrouve tout, et tu pourras expliquer ce choix dans REPORT.md.</p></header>
+    <div class="tbl"><table>
+      <thead><tr><th>Exigence du TP</th><th>Aujourd'hui</th><th>Avec A1 « Les pièces de la maison »</th></tr></thead>
+      <tbody>
+        <tr><td>Un fichier public peut être cherché et trouvé par tous</td><td>Découvrir</td><td><span class="ok">Recherche</span> (barre en haut, ⌘K) et Accueil</td></tr>
+        <tr><td>Afficher les fichiers récemment ajoutés</td><td>Découvrir</td><td><span class="ok">Accueil</span>, rangée « Récemment ajouté »</td></tr>
+        <tr><td>Fichier privé partagé avec des amis</td><td>Mes pistes</td><td><span class="ok">Bibliothèque</span>, menu « Partager » de chaque piste, et « Partagé avec moi »</td></tr>
+        <tr><td>Inviter, ajouter, supprimer des amis</td><td>Amis</td><td><span class="ok">Halqa</span>, onglet « Tes gens »</td></tr>
+        <tr><td>Voir l'activité des amis</td><td>Amis</td><td><span class="ok">Halqa</span>, onglet « Activité », plus un aperçu sur l'Accueil</td></tr>
+        <tr><td>Arrêter un partage</td><td>Mes pistes</td><td><span class="ok">Bibliothèque</span>, menu « Partager » (retirer un ami)</td></tr>
+        <tr><td>Search files</td><td>Mes pistes et Découvrir</td><td><span class="ok">Recherche unique</span> : tes pistes, les pistes publiques et les gens, au même endroit</td></tr>
+        <tr><td>Tests unitaires et REPORT.md</td><td>En place</td><td>Une mission de plus dans le rapport : « Architecture de l'information »</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="sec" id="accueil">
+    <header class="sec-head"><span class="eyebrow">3 · Accueil</span><h2>Ce que tu vois en ouvrant l'app</h2><p>La page qui manque aujourd'hui. Elle s'ouvre après la connexion, à la place de Mes pistes. Les trois versions marchent avec n'importe laquelle des organisations.</p></header>
+    <div id="homeOpts"></div>
+  </section>
+
+  <section class="sec" id="idees">
+    <header class="sec-head"><span class="eyebrow">4 · Idées</span><h2>Vingt idées, triées par famille</h2><p>Coche celles qui te parlent. L'effort va de ● (une soirée) à ●●● (plusieurs jours). « TP » veut dire que l'idée renforce une exigence du sujet ou ajoute une fonctionnalité testable à mettre dans le rapport.</p></header>
+    <div id="ideas"></div>
+  </section>
+
+  <section class="sec" id="ordre">
+    <header class="sec-head"><span class="eyebrow">5 · Ordre</span><h2>Dans quel ordre avancer</h2><p>Ma proposition, en partant de ce que Claude Code a déjà en cours.</p></header>
+    <ol class="road">
+      <li><div><b>Finir les « J'aime »</b><p>La route API et le filtre « Pistes aimées » (déjà demandés à Claude Code). Ils deviennent une rangée de la Bibliothèque.</p></div></li>
+      <li><div><b>Comptes de démo (X1)</b><p>Trois faux amis avec leurs pistes, pour tester enfin la partie Amis sans créer de comptes à la main.</p></div></li>
+      <li><div><b>Nouvelle organisation + Accueil</b><p>A1 et H1 si tu suis mes conseils. C'est le changement qui se verra le plus.</p></div></li>
+      <li><div><b>Recherche unique (⌘K)</b><p>Elle remplace les recherches éparpillées et coche « Search files » proprement.</p></div></li>
+      <li><div><b>Studio Record</b><p>La grosse pièce : enregistrement par-dessus une instru, métronome calé sur le tempo, effets, paroles. On en fera un cahier à part.</p></div></li>
+    </ol>
+    <div class="prompt">
+      <b>Quand tu auras choisi, colle ça à Claude Code (avec ta liste à la fin)</b>
+      <pre id="promptText"></pre>
+      <button type="button" id="copyPrompt">Copier le prompt</button>
+    </div>
+  </section>
+</div>
+
+<div class="picks" role="status" aria-live="polite"><span class="lbl">Mes choix</span><span class="list" id="picksList">Choisis une organisation, un accueil et des idées</span><button type="button" id="copyBtn">Copier</button></div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(s){ let h = 2166136261; for (const ch of s){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const GLAZES = [['Brique','#B5412C'],['Safran','#E0A21B'],['Cobalt de Fès','#2650A0'],['Turquoise','#2C8C99'],['Vert de Fès','#2F6B4F'],['Miel','#C98A3A'],['Aubergine','#5B2A4A'],["Rose de M'Gouna",'#C2546E']];
+function cover(title){
+  const r = rng(hash(title)), bg = r() < .62 ? '#F1EBE3' : '#1E1A1C', grout = bg === '#1E1A1C' ? '#3A3336' : '#D8CEC0';
+  const pool = GLAZES.slice(), cols = []; for (let i = 0; i < 3; i++) cols.push(pool.splice(Math.floor(r() * pool.length), 1)[0][1]);
+  let s = `<rect width="100" height="100" fill="${grout}"/>`; const g = 1.3, c = 25;
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++){ const ci = Math.floor(r() * 3), k = Math.floor(r() * 4), X = x * c + g / 2, Y = y * c + g / 2, S = c - g;
+    s += `<rect x="${X}" y="${Y}" width="${S}" height="${S}" rx=".8" fill="${bg}"/><path d="M${X} ${Y}H${X + S}A${S} ${S} 0 0 1 ${X} ${Y + S}Z" fill="${cols[ci]}" transform="rotate(${k * 90} ${x * c + c / 2} ${y * c + c / 2})"/>`; }
+  return `<svg class="cv" viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+}
+function logo(size){ const f = 'var(--on)', b = 'var(--acc)';
+  return `<span style="width:${size};height:${size};border-radius:22.5%;background:var(--acc);display:inline-grid;flex:none;overflow:hidden"><svg viewBox="0 0 100 100" style="width:100%;height:100%"><path d="M24 86V60A31 31 0 1 1 76 60V86" fill="none" stroke="${f}" stroke-width="4.5" stroke-linecap="round"/><path d="M33 86V62A21 21 0 1 1 67 62V86Z" fill="${f}"/><rect x="42" y="68" width="4.5" height="12" rx="2.25" fill="${b}"/><rect x="47.75" y="58" width="4.5" height="22" rx="2.25" fill="${b}"/><rect x="53.5" y="64" width="4.5" height="16" rx="2.25" fill="${b}"/></svg></span>`; }
+$('#navBrand').innerHTML = logo('24px') + 'Dar Sout';
+
+const I = {
+  home:'<svg viewBox="0 0 24 24"><path d="M5 20V11.5A7 7 0 0 1 19 11.5V20Z"/><path d="M10 20v-5a2 2 0 0 1 4 0v5"/></svg>',
+  lib:'<svg viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13.5 4.5l5 15"/></svg>',
+  studio:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg>',
+  halqa:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="4.5" r="1.3"/><circle cx="18.5" cy="8.3" r="1.3"/><circle cx="18.5" cy="15.7" r="1.3"/><circle cx="12" cy="19.5" r="1.3"/><circle cx="5.5" cy="15.7" r="1.3"/><circle cx="5.5" cy="8.3" r="1.3"/></svg>',
+  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+  explore:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+  me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>'
+};
+const T = ['Lila à Essaouira','Chaâbi du vendredi','Atlas en open D','Kumasi Groove','Accralate','Guembri, prise 3','Nuit à Fès','Taliouine'];
+
+/* ---------- accueils ---------- */
+function homeH1(phone){
+  const rec = (phone ? T.slice(1, 4) : T.slice(1, 6)).map(t => `<figure>${cover(t)}<figcaption>${t}<span>Public</span></figcaption></figure>`).join('');
+  return `<div><div class="hi">Msa lkhir, Youssef</div><div class="h">Accueil</div></div>
+    <div class="resume">${cover(T[0])}<div><small>Reprendre</small><b>${T[0]}</b><span class="hi">Arrêté à 1:42 · 96 BPM</span></div><span class="pp">${I.play}</span></div>
+    <div class="rowt">Récemment ajouté<span>Tout voir</span></div><div class="covers">${rec}</div>
+    ${phone ? '' : `<div class="two"><div style="display:grid;gap:.6em"><div class="rowt">De ta halqa<span>Activité</span></div><div class="feed">
+      <div><span class="av">S</span><div><b>Sanaa</b> a partagé une prise avec toi<br><span>Nuit à Fès · il y a 2 h</span></div>${cover(T[6])}</div>
+      <div><span class="av" style="background:var(--acc2)">A</span><div><b>Amine</b> a commenté à 0:48<br><span>« le break est lourd » · hier</span></div>${cover(T[3])}</div></div></div>
+      <div style="display:grid;gap:.6em"><div class="rowt">Instrus pour poser ta voix<span>Studio</span></div><div class="feed"><div><span></span><div><b>Taliouine</b><br><span>82 BPM · la mineur</span></div>${cover(T[7])}</div><div><span></span><div><b>Accralate</b><br><span>78 BPM</span></div>${cover(T[4])}</div></div></div></div>`}`;
+}
+function homeH2(phone){
+  const mixes = [['Lent', 'moins de 90 BPM', '#2650A0', T[2]], ['Entre deux', '90 à 120 BPM', '#B5412C', T[0]], ['Rapide', 'plus de 120 BPM', '#C98A3A', T[3]]].slice(0, phone ? 2 : 3)
+    .map(([a, b, c, t]) => `<div class="mix" style="background:${c}">${cover(t)}<b>Mix ${a}</b><span>${b} · généré pour toi</span></div>`).join('');
+  return `<div><div class="hi">Msa lkhir, Youssef</div><div class="h">Tes mixes</div></div>
+    <div class="mixes" style="${phone ? 'grid-template-columns:1fr 1fr' : ''}">${mixes}</div>
+    <div class="rowt">Par couleur de pochette</div>
+    <div class="chipsr">${GLAZES.slice(0, phone ? 4 : 8).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>
+    <div class="rowt">Récemment ajouté<span>Tout voir</span></div><div class="covers">${(phone ? T.slice(4, 7) : T.slice(3, 8)).map(t => `<figure>${cover(t)}<figcaption>${t}<span>Public</span></figcaption></figure>`).join('')}</div>`;
+}
+function homeH3(phone){
+  return `<div style="display:grid;gap:.4em;justify-items:start;padding-top:${phone ? '1em' : '2em'}"><div class="hi">Msa lkhir</div><div class="h" style="font-size:${phone ? '2em' : '2.6em'}">Qu'est-ce qu'on joue ce soir ?</div></div>
+    <div class="bigsearch">${I.search.replace('<svg', '<svg style="width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:1.8"')}Une piste, une instru, un ami…</div>
+    <div class="shortcuts" style="${phone ? 'grid-template-columns:1fr' : ''}">
+      <div><i>${I.play.replace('<path', '<path style="fill:var(--acc);stroke:none"')}</i><b>Reprendre</b><span>${T[0]} · 1:42</span></div>
+      <div><i>${I.studio}</i><b>Poser ma voix</b><span>Sur ta dernière instru</span></div>
+      ${phone ? '' : `<div><i>${I.halqa}</i><b>Ta halqa</b><span>2 nouveautés</span></div>`}
+    </div>
+    ${phone ? '' : `<div class="rowt">Récemment ajouté<span>Tout voir</span></div><div class="covers">${T.slice(2, 7).map(t => `<figure>${cover(t)}<figcaption>${t}<span>Public</span></figcaption></figure>`).join('')}</div>`}`;
+}
+
+/* ---------- organisations ---------- */
+const NAVS = [
+  {code:'A1', name:'Les pièces de la maison', reco:true,
+    desc:"Le nom Dar Sout veut dire « la maison du son ». L'app devient une maison avec quatre pièces : <b>Accueil</b> (ce qui est nouveau pour toi), <b>Bibliothèque</b> (tout ce que tu possèdes, aimes ou reçois), <b>Studio</b> (Record, Outils et Table de DJ réunis : c'est là qu'on fabrique), et <b>Halqa</b> (tes amis et leur activité). La recherche est toujours en haut. Le profil passe sur ton avatar. On passe de sept onglets à quatre, et chacun a un sens.",
+    side:[['home','Accueil',1],['lib','Bibliothèque',0,['Mes pistes','Aimées','Partagées avec moi','Mes prises']],['studio','Studio',0,['Record','Outils','Table']],['halqa','Halqa',0]],
+    tabs:[['home','Accueil'],['lib','Biblio'],['studio','Studio'],['halqa','Halqa'],['search','Chercher']]},
+  {code:'A2', name:'Comme Apple Music',
+    desc:"La structure que tout le monde connaît : <b>Accueil</b>, <b>Explorer</b> (l'ancien Découvrir, avec les mixes et les couleurs), <b>Bibliothèque</b> et <b>Studio</b>. Les amis deviennent une rangée de l'Accueil et un onglet de la Bibliothèque. Très clair, mais moins personnel : on perd l'idée de la halqa.",
+    side:[['home','Accueil',1],['explore','Explorer',0],['lib','Bibliothèque',0,['Pistes','Aimées','Amis']],['studio','Studio',0]],
+    tabs:[['home','Accueil'],['explore','Explorer'],['lib','Biblio'],['studio','Studio'],['search','Chercher']]},
+  {code:'A3', name:'Écouter, créer, moi',
+    desc:"Le plus minimal : trois pièces seulement. <b>Écouter</b> regroupe l'accueil, la découverte et ta bibliothèque. <b>Créer</b> est le studio. <b>Moi</b> regroupe le profil, les amis et l'activité. Très épuré, mais chaque pièce devient longue, et les amis sont un peu cachés.",
+    side:[['home','Écouter',1],['studio','Créer',0],['me','Moi',0,['Profil','Amis','Activité']]],
+    tabs:[['home','Écouter'],['studio','Créer'],['search','Chercher'],['me','Moi']]}
+];
+function side(n){ return n.side.map(([ic, label, on, sub]) => `<span class="${on ? 'on' : ''}">${I[ic]}${label}</span>` + (sub ? `<div class="w-sub">${sub.map(s => `<span>${s}</span>`).join('')}</div>` : '')).join(''); }
+function win(n, main){
+  return `<div class="mw"><div class="win" role="img" aria-label="Maquette ordi ${n.code}">
+    <aside class="w-side"><div class="w-brand">${logo('2.3em')}<div><b>Dar Sout</b><small lang="ar">دار الصوت</small></div></div>
+      <div class="w-search">${I.search.replace('<svg', '<svg style="width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8"')}Rechercher<kbd>⌘K</kbd></div>
+      <nav class="w-nav">${side(n)}</nav><div class="w-me"><span class="av">Y</span>Youssef</div></aside>
+    <main class="w-main">${main}</main>
+    <footer class="w-player">${cover(T[0])}<div><b>${T[0]}</b><span>Démo libre</span></div><div class="bar"><i></i></div><span class="pp">${I.play}</span></footer></div></div>`;
+}
+function phone(n, main){
+  return `<div class="pw"><div class="phone" role="img" aria-label="Maquette téléphone ${n.code}"><main class="p-main">${main}</main>
+    <div class="p-mini">${cover(T[0])}<div style="flex:1;min-width:0"><b>${T[0]}</b></div><span class="pp">${I.play}</span></div>
+    <nav class="p-tabs" style="grid-template-columns:repeat(${n.tabs.length}, 1fr)">${n.tabs.map(([ic, l], i) => `<span class="${i === 0 ? 'on' : ''}">${I[ic]}${l}</span>`).join('')}</nav></div></div>`;
+}
+const HOMES = [
+  {code:'H1', name:'Reprendre et découvrir', reco:true, fn:homeH1, desc:"En haut, une grande carte « Reprendre » pour relancer le dernier morceau. Ensuite « Récemment ajouté » (exigence du TP), puis deux colonnes : ce qui se passe dans ta halqa, et des instrus prêtes pour le Studio. C'est l'équilibre de Spotify, avec ta touche."},
+  {code:'H2', name:'Mixes par tempo et par couleur', fn:homeH2, desc:"Ton app connaît maintenant le tempo et les couleurs de chaque piste, et aucune autre app ne range la musique comme ça. L'accueil propose des <b>mixes générés par tempo</b> (lent, entre deux, rapide) et une navigation <b>par couleur d'émail</b> : « montre-moi tout ce qui est Safran ». Très original."},
+  {code:'H3', name:'Une question, trois raccourcis', fn:homeH3, desc:"Le plus épuré : une question selon l'heure, une grande barre de recherche et trois raccourcis (Reprendre, Poser ma voix, Ta halqa). Le reste en dessous. Très Apple, très calme."}
+];
+
+const st = {picks:{}, ideas:new Set()};
+try { const s = JSON.parse(localStorage.getItem('darsout-v3') || 'null'); if (s){ st.picks = s.picks || {}; st.ideas = new Set(s.ideas || []); } } catch(e){}
+function save(){ try { localStorage.setItem('darsout-v3', JSON.stringify({picks:st.picks, ideas:[...st.ideas]})); } catch(e){} }
+
+function optHTML(cat, o, body){ return `<article class="opt" data-cat="${cat}" data-code="${o.code}"><div class="opt-head"><div><span class="code">${o.code}</span>${o.reco ? '<span class="tag reco">Mon conseil</span>' : ''}<h3 style="margin-top:4px">${o.name}</h3></div><button class="pick" type="button" data-cat="${cat}" data-code="${o.code}">Choisir</button></div><p class="desc">${o.desc}</p>${body}</article>`; }
+$('#navOpts').innerHTML = NAVS.map(n => optHTML('A', n, `<div class="duo">${win(n, homeH1(false))}${phone(n, homeH1(true))}</div>`)).join('');
+$('#homeOpts').innerHTML = HOMES.map(h => optHTML('H', h, `<div class="duo">${win(NAVS[0], h.fn(false))}${phone(NAVS[0], h.fn(true))}</div>`)).join('');
+
+/* ---------- idées ---------- */
+const IDEAS = [
+  ['Pour tester et pour le TP', [
+    ['X1','Comptes de démo', "Un script crée trois faux amis (Sanaa, Amine, Karim) avec leurs pistes, leurs partages et leurs commentaires. Tu peux enfin tester la halqa tout seul, et le prof aussi.", 1, true],
+    ['X2','Recherche unique ⌘K', "Une seule fenêtre de recherche, au clavier : tes pistes, les pistes publiques et les gens, avec les résultats groupés. Elle coche « Search files » proprement.", 2, true],
+    ['X3','Pistes aimées', "Déjà demandé à Claude Code : les étoiles enregistrées dans ton compte, et une rangée « Aimées » dans la Bibliothèque.", 1, true],
+    ['X4','Notifications', "Une petite cloche : demande d'ami reçue, piste partagée avec toi, nouveau commentaire. Le fil d'activité existe déjà, il suffit d'y ajouter « lu / non lu ».", 2, true]
+  ]],
+  ['Écouter autrement', [
+    ['X5','Mixes par tempo', "Puisque chaque piste a son BPM, l'app fabrique des mixes « lent / entre deux / rapide », enchaînés du plus lent au plus rapide.", 1, true],
+    ['X6','Explorer par couleur', "Choisis un émail (Safran, Cobalt, Brique…) et vois toutes les pistes dont la pochette le contient. Une façon de chercher que personne n'a.", 1, true],
+    ['X7','Commentaires sur la forme d\'onde', "Les commentaires horodatés existent déjà : affiche-les comme de petits losanges posés sur la forme d'onde, et le texte apparaît quand la lecture passe dessus, comme sur SoundCloud.", 2, true],
+    ['X8','File d\'attente et lecture aléatoire', "« Lire ensuite », « Ajouter à la file », aléatoire et répétition. Le minimum de toute app de musique, et il manque.", 2, false],
+    ['X9','Ton année en musique', "Une page de fin d'année à la Spotify Wrapped : minutes écoutées, tempo moyen, couleur dominante de tes pochettes, ami le plus actif. Très partageable.", 2, false]
+  ]],
+  ['Créer (le Studio)', [
+    ['X10','Record par-dessus une instru', "L'idée I1 : « Poser ma voix » ouvre le Studio avec l'instru chargée. Tu enregistres plusieurs prises au micro, au casque, et tu les gardes comme des « prises » de l'instru (le champ basedOn existe déjà).", 3, true],
+    ['X11','Métronome calé sur l\'instru', "Le métronome des Outils prend automatiquement le tempo détecté de l'instru, avec un décompte de 4 temps avant d'enregistrer.", 1, true],
+    ['X12','Accordeur avant la prise', "L'accordeur des Outils écoute ta guitare au micro et t'indique si chaque corde est trop haute ou trop basse. Dans le Studio, il s'affiche juste avant d'enregistrer.", 1, false],
+    ['X13','Effets aux noms d\'ici', "Lhwa (autotune), Tadelakt (compresseur), Hammam (réverbe), Écho de l'Atlas (delay), Sahara (saturation). Tous faisables en WebAudio, sans bibliothèque. L'autotune est le plus dur.", 3, true],
+    ['X14','Paroles synchronisées', "Tu écris tes paroles dans le Studio et tu tapes sur une touche à chaque ligne pendant la lecture. Ensuite, l'écran En lecture les affiche ligne par ligne, comme dans Apple Music. Parfait pour « signer » tes sons.", 2, true],
+    ['X15','Exporter ta prise', "Mélange l'instru et ta voix avec ses effets en un seul fichier WAV, calculé dans le navigateur (OfflineAudioContext), puis enregistre-le comme nouvelle piste.", 2, true],
+    ['X16','Versions d\'une instru', "Sur la page d'une instru, toutes les prises posées dessus, par toi ou par ta halqa, rangées comme un arbre de versions.", 2, true]
+  ]],
+  ['La halqa (social)', [
+    ['X17','Défi de la semaine', "Une instru est mise en avant chaque semaine : chacun pose sa prise dessus, la halqa écoute et met des étoiles. C'est le cœur du côté social.", 2, false],
+    ['X18','Profil d\'artiste', "Une page publique par utilisateur : son nom d'artiste, ses pistes publiques, ses prises, une pochette de profil en carreaux tirée de son nom.", 2, true],
+    ['X19','Écoute ensemble', "Toute la halqa écoute la même piste en même temps, avec des réactions en direct. Il faut des WebSockets : c'est le plus ambitieux de la liste.", 3, false],
+    ['X20','Carte postale de partage', "Pour partager une piste, l'app génère une image : la pochette en arche, le titre et دار الصوت. Prête pour une story Instagram.", 1, false]
+  ]]
+];
+$('#ideas').innerHTML = IDEAS.map(([g, list]) => `<div class="group">${g}</div><div class="ideas">${list.map(([c, n, d, e, tp]) => `<article class="idea" data-idea="${c}"><div class="top"><span>${c}</span><button class="pick" type="button" data-idea="${c}">Choisir</button></div><h3>${n}</h3><p>${d}</p><div class="meta"><span class="dots">Effort <b>${'●'.repeat(e)}</b>${'○'.repeat(3 - e)}</span>${tp ? '<span class="dots">TP</span>' : ''}</div></article>`).join('')}</div>`).join('');
+
+const PROMPT = `Lis DESIGN_DAR_SOUT.md et docs/design/dar-sout-v3.html (cahier v3 : nouvelle organisation de l'app, page d'accueil et idées). J'ai choisi les options listées ci-dessous.
+1. Propose-moi d'abord un plan : écrans à créer, renommer ou fusionner, routes Angular, routes API éventuelles, tests à écrire. Les exigences du TP4 doivent toutes rester accessibles (tableau de la section 2 du cahier). Ne change pas les routes API existantes.
+2. Attends ma validation, puis réalise le plan étape par étape, un commit par étape, avec les tests verts à chaque fois et une mission « Architecture de l'information » dans REPORT.md.
+Mes choix :`;
+function listTxt(){ return [st.picks.A, st.picks.H].filter(Boolean).concat([...st.ideas].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)))); }
+function sync(){
+  document.querySelectorAll('.opt').forEach(el => { const on = st.picks[el.dataset.cat] === el.dataset.code; el.classList.toggle('is-picked', on); const b = el.querySelector('.pick'); b.textContent = on ? 'Choisi' : 'Choisir'; b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('.idea').forEach(el => { const on = st.ideas.has(el.dataset.idea); el.classList.toggle('is-picked', on); const b = el.querySelector('.pick'); b.textContent = on ? 'Choisi' : 'Choisir'; b.setAttribute('aria-pressed', on); });
+  const l = listTxt(); $('#picksList').textContent = l.length ? l.join(' · ') : 'Choisis une organisation, un accueil et des idées';
+  $('#promptText').textContent = PROMPT + ' ' + (l.length ? l.join(', ') : '(à compléter)');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.pick'); if (!b) return;
+  if (b.dataset.idea){ const c = b.dataset.idea; st.ideas.has(c) ? st.ideas.delete(c) : st.ideas.add(c); }
+  else { const c = b.dataset.cat; st.picks[c] === b.dataset.code ? delete st.picks[c] : st.picks[c] = b.dataset.code; }
+  save(); sync();
+});
+function copy(txt, btn, label){ const done = () => { btn.textContent = 'Copié'; setTimeout(() => btn.textContent = label, 1600); };
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(x){} ta.remove(); done(); };
+  try { navigator.clipboard.writeText(txt).then(done, fb); } catch(x){ fb(); } }
+$('#copyBtn').addEventListener('click', e => copy('Mes choix v3 : ' + (listTxt().join(', ') || 'aucun'), e.currentTarget, 'Copier'));
+$('#copyPrompt').addEventListener('click', e => copy($('#promptText').textContent, e.currentTarget, 'Copier le prompt'));
+sync();
+})();
+</script>
+
+</body></html>

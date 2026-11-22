@@ -10,6 +10,8 @@ import mongoose from "mongoose";
 import { User } from "./models/User.js";
 import { Track } from "./models/Track.js";
 import { accessFilter, registerSocialRoutes } from "./social.js";
+import { registerLikeRoutes } from "./likes.js";
+import { Like } from "./models/Like.js";
 import {
   parsePagination,
   normalizeSearch,
@@ -590,6 +592,14 @@ export function createApp() {
         return res.status(404).json({ message: "Piste inconnue" });
       }
 
+      // Dar Sout : les « J'aime » d'une piste supprimée n'ont plus de sens.
+      try {
+        const { deletedCount } = await Like.deleteMany({ trackId: track._id });
+        if (deletedCount) console.log(`[tracks] ${deletedCount} « J'aime » retiré(s) avec la piste ${track.id}`);
+      } catch (error) {
+        console.error(`[tracks] « J'aime » de la piste ${track.id} non retirés`, error);
+      }
+
       const audioPath = path.join(UPLOADS, track.storedName);
       try {
         await fsPromises.unlink(audioPath);
@@ -612,6 +622,8 @@ export function createApp() {
 
   // Mission 9 : amis, partage privé, commentaires horodatés, fil d'activité.
   registerSocialRoutes(app, auth);
+  // Dar Sout : « J'aime » enregistrés dans le compte.
+  registerLikeRoutes(app, auth);
 
   /** Gestionnaire central des erreurs connues de l'application. */
   app.use((error, _req, res, next) => {

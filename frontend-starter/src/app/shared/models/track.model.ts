@@ -24,3 +24,10 @@ export interface PublicTrack extends Track {
   ownerName: string;
   isPublic: true;
 }
+
+/** Piste aimée renvoyée par GET /api/likes (Dar Sout) : avec la date du « J'aime ». */
+export interface LikedTrack extends Track {
+  ownerId: string;
+  ownerName: string;
+  likedAt: string;
+}
