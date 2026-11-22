@@ -1,0 +1,101 @@
+<header class="head">
+  <h1>Recherche</h1>
+  <p class="muted">Ta bibliothèque, les pistes publiques et les gens, au même endroit.</p>
+</header>
+
+<div class="search" role="search">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+  <label class="visually-hidden" for="page-search">Rechercher une piste, une instru, un ami</label>
+  <input id="page-search" type="search" [formControl]="search" placeholder="Une piste, une instru, un ami…" maxlength="100" autocomplete="off" />
+  @if (search.value) {
+    <button type="button" class="clear" (click)="clear()" aria-label="Effacer la recherche">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (!query()) {
+  <!-- Exigence du TP « afficher les fichiers récemment ajoutés » : champ vide = toutes les pistes publiques, plus récentes d'abord. -->
+  <section aria-labelledby="recent-title">
+    <div class="section-head">
+      <div>
+        <h2 id="recent-title">Récemment ajouté</h2>
+        <p class="muted">Toutes les pistes publiques de la maison, des plus récentes aux plus anciennes.</p>
+      </div>
+      <span class="muted num" aria-live="polite">{{ total() }} {{ total() > 1 ? 'pistes publiques' : 'piste publique' }}</span>
+    </div>
+    @if (publicItems().length) {
+      <app-track-grid [items]="publicItems()" label="Pistes publiques récemment ajoutées" />
+    } @else if (!loading() && !error()) {
+      <p class="muted">Aucune piste publique pour l’instant. Rends une de tes pistes publique depuis <a routerLink="/bibliotheque/pistes">Mes pistes</a>.</p>
+    }
+  </section>
+} @else {
+  <!-- Ma bibliothèque : mes pistes et celles partagées avec moi, cherchées dans le navigateur (sans accents). -->
+  @if (myItems().length) {
+    <section aria-labelledby="mine-title">
+      <div class="section-head">
+        <h2 id="mine-title">Dans ta bibliothèque</h2>
+        <span class="muted num">{{ myItems().length }}</span>
+      </div>
+      <app-track-grid [items]="myItems()" label="Tes pistes" />
+    </section>
+  }
+
+  @if (publicItems().length) {
+    <section aria-labelledby="public-title">
+      <div class="section-head">
+        <h2 id="public-title">Pistes publiques</h2>
+        <span class="muted num" aria-live="polite">{{ publicCount() }}</span>
+      </div>
+      <app-track-grid [items]="publicItems()" label="Pistes publiques" />
+    </section>
+  }
+
+  @if (people().length) {
+    <section aria-labelledby="people-title">
+      <div class="section-head">
+        <h2 id="people-title">Gens</h2>
+        <span class="muted num">{{ people().length }}</span>
+      </div>
+      <ul class="people">
+        @for (user of people(); track user.id) {
+          <li>
+            <span class="arch" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+            <span class="who">{{ user.name }}</span>
+            @if (user.status === 'none' || user.status === 'incoming') {
+              @if (user.status === 'incoming') { <span class="muted rel">{{ relation(user.status) }}</span> }
+              <button type="button" class="secondary" (click)="join(user)" [disabled]="busyId() === user.id">
+                {{ user.status === 'incoming' ? 'Accepter' : 'Inviter' }}
+              </button>
+            } @else {
+              <span class="rel">{{ relation(user.status) }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @else if (query().length < peopleMin) {
+    <p class="muted hint">Tape au moins {{ peopleMin }} lettres pour chercher aussi des gens.</p>
+  }
+
+  @if (nothing()) {
+    <div class="nothing">
+      <p class="empty-title">Aucun résultat pour « {{ query() }} »</p>
+      <p class="muted">Ni dans ta bibliothèque, ni dans les pistes publiques, ni parmi les gens.</p>
+    </div>
+  }
+}
+
+@if (loading()) {
+  <app-loader label="Recherche…" />
+}
+@if (hasMore() && !loading()) {
+  <div class="more">
+    <button type="button" class="secondary" (click)="more()">Afficher plus</button>
+  </div>
+}

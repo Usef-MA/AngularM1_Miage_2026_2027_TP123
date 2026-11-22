@@ -32,8 +32,7 @@ export const routes: Routes = [
       {
         path: 'recherche',
         title: 'Recherche · Dar Sout',
-        // Provisoire (étape 7) : la recherche de pistes publiques de Découvrir.
-        loadComponent: () => import('./components/discover-page/discover-page').then((m) => m.DiscoverPageComponent),
+        loadComponent: () => import('./components/search-page/search-page').then((m) => m.SearchPageComponent),
       },
       {
         path: 'bibliotheque',

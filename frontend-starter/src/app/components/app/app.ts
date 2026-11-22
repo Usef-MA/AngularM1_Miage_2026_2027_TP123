@@ -45,7 +45,11 @@ export class AppComponent {
     const q = input?.value.trim() ?? '';
     console.debug('[Recherche] Depuis la barre du haut :', q);
     void this.router.navigate(['/recherche'], { queryParams: q ? { q } : {} });
-    input?.blur();
+    // La page Recherche affiche le texte dans son propre champ : celui du haut se vide.
+    if (input) {
+      input.value = '';
+      input.blur();
+    }
   }
 
   /** ⌘K / Ctrl+K : va dans la barre de recherche (ou sur la page Recherche si elle est cachée, sur téléphone). */
