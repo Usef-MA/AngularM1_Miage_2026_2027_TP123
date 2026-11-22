@@ -111,25 +111,16 @@
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M19 8v6M16 11h6" /></svg>
           </button>
-          <!-- Interrupteur public / privé : globe = publique, cadenas = privée. -->
+          <!-- Interrupteur public / privé (M5) : poignée en arche, role="switch". -->
           <button
-            type="button"
-            class="icon visibility"
-            [class.is-public]="track.isPublic"
+            appArchSwitch
+            class="visibility"
+            [checked]="track.isPublic === true"
             (click)="toggleVisibility(track)"
             [disabled]="togglingId() !== undefined || deletingId() === track.id"
-            [attr.aria-pressed]="track.isPublic === true"
-            [attr.aria-label]="(track.isPublic ? 'Rendre privée ' : 'Rendre publique ') + track.title"
+            [attr.aria-label]="'Publique : ' + track.title"
             [title]="track.isPublic ? 'Publique — cliquer pour rendre privée' : 'Privée — cliquer pour partager'"
-          >
-            @if (togglingId() === track.id) {
-              <span>…</span>
-            } @else if (track.isPublic) {
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" /></svg>
-            } @else {
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-            }
-          </button>
+          ></button>
           <button
             type="button"
             class="icon play"

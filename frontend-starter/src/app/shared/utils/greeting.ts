@@ -1,20 +1,25 @@
-/** Salutation en darija (marocain) selon l'heure, en lettres latines et en arabe. */
+/**
+ * Salutation selon l'heure (Dar Sout) : en darija le matin et le soir,
+ * en amazigh l'après-midi. En lettres latines, puis dans l'écriture d'origine
+ * (arabe, ou tifinagh pour l'amazigh).
+ */
 export interface Greeting {
-  darija: string;
-  arabic: string;
+  latin: string;
+  script: string;
+  /** Langue de `script` : arabe (ar) ou amazigh standard en tifinagh (zgh). */
+  lang: 'ar' | 'zgh';
+  dir: 'rtl' | 'ltr';
 }
 
 /**
- * - 5 h – 12 h : « Sbah l'khir » (bonjour, littéralement « matin de bien ») ;
- * - 12 h – 18 h : « Salam » ;
- * - 18 h – 23 h : « Msa l'khir » (bonsoir) ;
- * - 23 h – 5 h : « Tsbah 3la khir » (bonne nuit).
+ * - avant 12 h : « Sbah lkhir » (bonjour, littéralement « matin de bien ») ;
+ * - de 12 h à 18 h : « Azul » (salut, en amazigh) ;
+ * - à partir de 18 h : « Msa lkhir » (bonsoir).
  */
 export function greetingFor(hour: number): Greeting {
-  if (hour >= 5 && hour < 12) return { darija: "Sbah l'khir", arabic: 'صباح الخير' };
-  if (hour >= 12 && hour < 18) return { darija: 'Salam', arabic: 'السلام' };
-  if (hour >= 18 && hour < 23) return { darija: "Msa l'khir", arabic: 'مساء الخير' };
-  return { darija: 'Tsbah 3la khir', arabic: 'تصبح على خير' };
+  if (hour < 12) return { latin: 'Sbah lkhir', script: 'صباح الخير', lang: 'ar', dir: 'rtl' };
+  if (hour < 18) return { latin: 'Azul', script: 'ⴰⵣⵓⵍ', lang: 'zgh', dir: 'ltr' };
+  return { latin: 'Msa lkhir', script: 'مساء الخير', lang: 'ar', dir: 'rtl' };
 }
 
 /** Premier mot du nom (« Youssef Ben… » → « Youssef ») ; vide si le nom est absent. */

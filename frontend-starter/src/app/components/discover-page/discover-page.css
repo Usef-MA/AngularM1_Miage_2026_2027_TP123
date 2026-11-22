@@ -2,7 +2,8 @@
 
 .page-head .muted { margin-top: 0.35rem; }
 /* L'arabe, sous la salutation, aligné à gauche comme le titre. */
-.arabic { margin-top: 0.15rem; font-size: 1.05rem; color: var(--accent); text-align: left; }
+.script { margin-top: 0.15rem; font-family: var(--font-ar); font-size: 1.15rem; color: var(--accent); text-align: left; }
+.script:lang(zgh) { font-family: "Noto Sans Tifinagh", var(--font-sans); letter-spacing: 0.08em; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

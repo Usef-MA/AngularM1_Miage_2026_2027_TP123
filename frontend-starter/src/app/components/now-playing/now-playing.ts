@@ -14,6 +14,8 @@ import {
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { backdropMode, createBackdropState, drawBackdrop, setTargets, stepBackdrop } from '../../shared/utils/backdrop';
 import { tileCover } from '../../shared/utils/cover-tiles';
+import { PlayIconComponent } from '../play-icon/play-icon';
+import { LikeButtonComponent } from '../like-button/like-button';
 import { CoverComponent } from '../cover/cover';
 import { formatTime } from '../audio-player/format-time';
 
@@ -27,7 +29,7 @@ import { formatTime } from '../audio-player/format-time';
  */
 @Component({
   selector: 'app-now-playing',
-  imports: [CoverComponent],
+  imports: [CoverComponent, PlayIconComponent, LikeButtonComponent],
   templateUrl: './now-playing.html',
   styleUrl: './now-playing.css',
   host: {

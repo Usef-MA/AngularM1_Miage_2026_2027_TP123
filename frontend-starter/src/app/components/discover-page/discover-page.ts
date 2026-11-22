@@ -49,7 +49,7 @@ export class DiscoverPageComponent implements OnDestroy {
   /** Crédits des musiques libres (licences CC BY / BY-SA : citation obligatoire). */
   readonly credits = MUSIC_CREDITS;
 
-  /** Salutation en darija selon l'heure d'ouverture de la page, avec le prénom. */
+  /** Salutation selon l'heure d'ouverture de la page (darija ou amazigh), avec le prénom. */
   readonly greeting = greetingFor(new Date().getHours());
   readonly name = computed(() => firstName(this.auth.currentUser()?.name));
 

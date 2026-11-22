@@ -38,13 +38,15 @@
 
 .art { width: 48px; height: 48px; }
 
-.now { min-width: 0; font-size: 0.85rem; }
+.now { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.2rem; align-items: center; min-width: 0; font-size: 0.85rem; }
+.now > p { grid-column: 1; min-width: 0; }
+.now .like { grid-column: 2; grid-row: 1 / span 2; }
 .now-title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .now .error { font-size: 0.8rem; }
 
 /* Bouton lecture / pause */
 .toggle { width: 42px; height: 42px; padding: 0; border-radius: 50%; }
-.toggle svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.toggle app-play-icon { width: 22px; height: 22px; }
 
 .timeline { display: flex; align-items: center; gap: 0.6rem; font-size: 0.75rem; color: var(--muted); }
 .timeline .num { min-width: 2.6rem; }
@@ -211,6 +213,35 @@ input[type="range"]::-moz-range-thumb {
 }
 input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb { transform: scale(1.15); }
 input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1.5px var(--accent); }
+
+/* M4 : curseurs volume, égaliseur et balance. Le bouton est une étoile à
+   8 branches qui tourne avec la valeur (--rot, calculée en TypeScript) ;
+   l'<input type="range"> natif reste dessous pour le clavier et les lecteurs d'écran. */
+input.star::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  background: var(--acc);
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-mask: var(--khatam) center / contain no-repeat;
+  mask: var(--khatam) center / contain no-repeat;
+  transform: rotate(var(--rot, 0deg));
+  transition: transform 0.25s var(--ease);
+}
+input.star::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--acc);
+  border-radius: 0;
+  box-shadow: none;
+  mask: var(--khatam) center / contain no-repeat;
+  transform: rotate(var(--rot, 0deg));
+}
+input.star:hover:not(:disabled)::-webkit-slider-thumb { transform: rotate(var(--rot, 0deg)) scale(1.15); }
+input.star:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 4px; }
+input.star:focus-visible::-webkit-slider-thumb { box-shadow: none; }
+input.vertical.star::-webkit-slider-thumb { margin-top: 0; margin-left: -7px; }
 
 /* Slider rempli à gauche jusqu'à la position (--p, calculée en TypeScript). */
 input.filled { --track: linear-gradient(to right, var(--accent) var(--p, 0%), var(--fill-strong) var(--p, 0%)); }

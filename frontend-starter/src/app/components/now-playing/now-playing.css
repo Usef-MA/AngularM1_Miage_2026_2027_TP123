@@ -95,7 +95,10 @@
   box-shadow: 0 6px 24px color-mix(in srgb, var(--np-acc) 35%, transparent);
 }
 .play:hover:not(:disabled) { background: color-mix(in srgb, var(--np-ink) 85%, #ffffff); }
-.play svg { width: 28px; height: 28px; fill: currentColor; stroke: none; }
+.play app-play-icon { width: 30px; height: 30px; }
+.buttons { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.2rem; }
+.buttons .like { justify-self: start; --muted: var(--np-mute); --text: var(--np-ink); --fill: color-mix(in srgb, var(--np-ink) 12%, transparent); --acc: var(--np-acc); }
+.spacer { width: 38px; }
 
 :host :focus-visible { outline-color: var(--np-acc); }
 

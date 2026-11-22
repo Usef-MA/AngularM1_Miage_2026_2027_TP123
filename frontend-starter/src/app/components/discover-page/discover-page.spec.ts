@@ -71,15 +71,15 @@ describe('DiscoverPageComponent', () => {
     expect(el.querySelector('.cover app-cover canvas')).not.toBeNull();
   });
 
-  it('salue en darija avec le prénom', () => {
+  it('salue en darija ou en amazigh avec le prénom', () => {
     TestBed.inject(AuthService).currentUser.set({ id: 'me', name: 'Youssef B', email: 'y@x.fr', createdAt: '' });
     const fixture = TestBed.createComponent(DiscoverPageComponent);
     pending().flush(page([]));
     fixture.detectChanges();
     const h1 = fixture.nativeElement.querySelector('h1').textContent;
-    expect(h1).toContain(fixture.componentInstance.greeting.darija);
+    expect(h1).toContain(fixture.componentInstance.greeting.latin);
     expect(h1).toContain(', Youssef');
-    expect(fixture.nativeElement.querySelector('.arabic').getAttribute('lang')).toBe('ar');
+    expect(fixture.nativeElement.querySelector('.script').getAttribute('lang')).toBe(fixture.componentInstance.greeting.lang);
   });
 
   it('seule la pochette de la piste en cours est « vivante », et chaque pochette a le reflet', () => {

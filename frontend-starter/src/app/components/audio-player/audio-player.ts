@@ -15,6 +15,9 @@ import {
 import { ThemeService } from '../../shared/services/theme.service';
 import { AudioEngineService, Band, EQ_LIMIT, EqSettings } from '../../shared/services/audio-engine.service';
 import { tileCover } from '../../shared/utils/cover-tiles';
+import { PlayIconComponent } from '../play-icon/play-icon';
+import { LikeButtonComponent } from '../like-button/like-button';
+import { starAngle } from '../../shared/utils/khatam';
 import { CoverComponent } from '../cover/cover';
 import { NowPlayingComponent } from '../now-playing/now-playing';
 import { formatTime } from './format-time';
@@ -85,7 +88,7 @@ function prepare(canvas: HTMLCanvasElement | undefined) {
  */
 @Component({
   selector: 'app-audio-player',
-  imports: [CoverComponent, NowPlayingComponent, DecimalPipe, NgTemplateOutlet],
+  imports: [CoverComponent, NowPlayingComponent, DecimalPipe, NgTemplateOutlet, PlayIconComponent, LikeButtonComponent],
   templateUrl: './audio-player.html',
   styleUrl: './audio-player.css',
   host: { '(window:resize)': 'redraw()' },
@@ -296,6 +299,8 @@ export class AudioPlayerComponent implements OnDestroy {
   });
 
   readonly formatTime = formatTime;
+  /** M4 : angle de l'étoile des curseurs (volume, égaliseur, balance). */
+  readonly starAngle = starAngle;
 
   /**
    * Halo derrière le lecteur, fait des trois émaux de la pochette de la piste

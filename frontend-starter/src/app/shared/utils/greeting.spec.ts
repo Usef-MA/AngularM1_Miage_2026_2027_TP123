@@ -1,23 +1,22 @@
 import { firstName, greetingFor } from './greeting';
 
-describe('greeting (salutation en darija)', () => {
+describe('greeting (salutation en darija ou en amazigh)', () => {
   it.each([
-    [5, "Sbah l'khir"],
-    [11, "Sbah l'khir"],
-    [12, 'Salam'],
-    [17, 'Salam'],
-    [18, "Msa l'khir"],
-    [22, "Msa l'khir"],
-    [23, 'Tsbah 3la khir'],
-    [0, 'Tsbah 3la khir'],
-    [4, 'Tsbah 3la khir'],
+    [0, 'Sbah lkhir'],
+    [5, 'Sbah lkhir'],
+    [11, 'Sbah lkhir'],
+    [12, 'Azul'],
+    [17, 'Azul'],
+    [18, 'Msa lkhir'],
+    [23, 'Msa lkhir'],
   ])('à %ih : « %s »', (hour, expected) => {
-    expect(greetingFor(hour).darija).toBe(expected);
+    expect(greetingFor(hour).latin).toBe(expected);
   });
 
-  it("donne aussi l'écriture arabe", () => {
-    expect(greetingFor(9).arabic).toBe('صباح الخير');
-    expect(greetingFor(20).arabic).toBe('مساء الخير');
+  it('écriture d’origine : arabe le matin et le soir, tifinagh l’après-midi', () => {
+    expect(greetingFor(9)).toMatchObject({ script: 'صباح الخير', lang: 'ar', dir: 'rtl' });
+    expect(greetingFor(14)).toMatchObject({ script: 'ⴰⵣⵓⵍ', lang: 'zgh', dir: 'ltr' });
+    expect(greetingFor(20)).toMatchObject({ script: 'مساء الخير', lang: 'ar', dir: 'rtl' });
   });
 
   it('firstName garde le premier mot du nom', () => {

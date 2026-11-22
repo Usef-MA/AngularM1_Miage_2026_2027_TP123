@@ -98,7 +98,6 @@ button.icon:hover:not(:disabled) { background: var(--fill); }
 button.play { color: var(--accent); }
 button.play svg { fill: currentColor; stroke: none; }
 button.delete:hover:not(:disabled) { color: var(--danger); }
-button.visibility.is-public { color: var(--accent); }
 button.share.is-shared { color: var(--accent); }
 button.share:hover:not(:disabled) { color: var(--accent); }
 .badge.shared { color: var(--majorelle); background: color-mix(in srgb, var(--majorelle) 12%, transparent); }
@@ -129,7 +128,6 @@ button.share:hover:not(:disabled) { color: var(--accent); }
 .share-row:hover { background: var(--hover); }
 .share-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-button.visibility:hover:not(:disabled) { color: var(--accent); }
 /* Le bouton supprimer reste discret tant qu'on ne survole pas la ligne. */
 .track:not(:hover) button.delete:not(:focus-visible) { opacity: 0; }
 

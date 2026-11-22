@@ -1,7 +1,7 @@
 <header class="page-head">
-  <!-- Salutation en darija selon l'heure (« Sbah l'khir » le matin…). -->
-  <h1>{{ greeting.darija }}@if (name()) {, {{ name() }}}</h1>
-  <p class="arabic" lang="ar" dir="rtl">{{ greeting.arabic }}</p>
+  <!-- Salutation selon l'heure : darija le matin et le soir, amazigh l'après-midi. -->
+  <h1>{{ greeting.latin }}@if (name()) {, {{ name() }}}</h1>
+  <p class="script" [attr.lang]="greeting.lang" [attr.dir]="greeting.dir">{{ greeting.script }}</p>
   <p class="muted">Découvrez les pistes partagées par la communauté.</p>
 </header>
 

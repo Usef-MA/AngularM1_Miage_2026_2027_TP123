@@ -63,7 +63,7 @@ describe('TracksPageComponent — lecture', () => {
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('button.visibility') as HTMLButtonElement;
-    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(button.getAttribute('aria-checked')).toBe('false');
     button.click();
 
     const request = http.expectOne('/api/tracks/t1/visibility');
@@ -78,7 +78,7 @@ describe('TracksPageComponent — lecture', () => {
 
     expect(page.tracks()[0].isPublic).toBe(true);
     expect(fixture.nativeElement.querySelector('.badge')?.textContent).toContain('Publique');
-    expect(fixture.nativeElement.querySelector('button.visibility').getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('button.visibility').getAttribute('aria-checked')).toBe('true');
     http.match((r) => r.url.endsWith('/comments')).forEach((r) => r.flush([])); // commentaires (Mission 9)
     http.verify();
   });

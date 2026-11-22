@@ -25,11 +25,12 @@
               <span class="db num">{{ formatDb(engine.eq()[band.id]) }}</span>
               <input
                 type="range"
-                class="vertical"
+                class="vertical star"
                 [min]="-eqLimit"
                 [max]="eqLimit"
                 step="1"
                 [value]="engine.eq()[band.id]"
+                [style.--rot]="starAngle(engine.eq()[band.id], -eqLimit, eqLimit) + 'deg'"
                 (input)="engine.setBand(band.id, value($event))"
                 [attr.aria-label]="band.label"
                 [attr.aria-valuetext]="formatDb(engine.eq()[band.id])"
@@ -49,11 +50,12 @@
             <span class="side">G</span>
             <input
               type="range"
-              class="centered"
+              class="centered star"
               min="-1"
               max="1"
               step="0.05"
               [value]="engine.balance()"
+              [style.--rot]="starAngle(engine.balance(), -1, 1) + 'deg'"
               (input)="engine.setBalance(value($event))"
               (dblclick)="engine.setBalance(0)"
               [attr.aria-valuetext]="formatBalance(engine.balance())"
@@ -278,6 +280,9 @@
       } @else {
         <p class="muted">{{ engine.playing() ? 'En lecture' : 'En pause' }}</p>
       }
+      @if (seed()) {
+        <app-like-button class="like" [trackId]="seed()" [title]="title()" />
+      }
     </div>
 
     <button
@@ -287,11 +292,7 @@
       [disabled]="!src()"
       [attr.aria-label]="engine.playing() ? 'Pause' : 'Lecture'"
     >
-      @if (engine.playing()) {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
-      } @else {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
-      }
+      <app-play-icon [playing]="engine.playing()" />
     </button>
 
     <div class="timeline">
@@ -326,11 +327,12 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
       <input
         type="range"
-        class="filled"
+        class="filled star"
         min="0"
         max="1"
         step="0.01"
         [value]="engine.volume()"
+        [style.--rot]="starAngle(engine.volume(), 0, 1) + 'deg'"
         [style.--p]="engine.volume() * 100 + '%'"
         (input)="engine.setVolume(value($event))"
         aria-label="Volume"

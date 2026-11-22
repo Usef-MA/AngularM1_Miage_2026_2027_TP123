@@ -10,6 +10,7 @@ import { TempoService } from '../../shared/services/tempo.service';
 import { TrackService } from '../../shared/services/track.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { PlaybackService } from '../../shared/services/playback.service';
+import { ArchSwitchComponent } from '../arch-switch/arch-switch';
 import { CoverComponent } from '../cover/cover';
 import { KhatamComponent } from '../khatam/khatam';
 import { LoaderComponent } from '../loader/loader';
@@ -33,7 +34,7 @@ const FORMATS: Record<string, string> = {
 };
 
 @Component({
-  imports: [ReactiveFormsModule, DatePipe, CoverComponent, KhatamComponent, LoaderComponent],
+  imports: [ReactiveFormsModule, DatePipe, CoverComponent, KhatamComponent, LoaderComponent, ArchSwitchComponent],
   templateUrl: './tracks-page.html',
   styleUrl: './tracks-page.css',
 })

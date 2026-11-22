@@ -30,8 +30,8 @@ describe('ShineDirective (reflet d’émail)', () => {
   it('place la lumière sous le pointeur', () => {
     const { el, move } = setup();
     move(150, 75); // 25 % en largeur, 25 % en hauteur
-    expect(el.style.getPropertyValue('--mx')).toBe('25%');
-    expect(el.style.getPropertyValue('--my')).toBe('25%');
+    expect(el.style.getPropertyValue('--gx')).toBe('25%');
+    expect(el.style.getPropertyValue('--gy')).toBe('25%');
   });
 
   it("incline vers le pointeur, au maximum de ±5°, et revient à plat en sortant", () => {
@@ -40,7 +40,7 @@ describe('ShineDirective (reflet d’émail)', () => {
     expect(el.style.getPropertyValue('--ry')).toBe(`${SHINE_TILT.toFixed(2)}deg`);
     expect(el.style.getPropertyValue('--rx')).toBe(`${SHINE_TILT.toFixed(2)}deg`);
     move(9999, 9999); // hors de l'élément : valeurs bornées
-    expect(el.style.getPropertyValue('--mx')).toBe('100%');
+    expect(el.style.getPropertyValue('--gx')).toBe('100%');
     el.dispatchEvent(new Event('pointerleave'));
     expect(el.style.getPropertyValue('--rx')).toBe('0deg');
     expect(el.style.getPropertyValue('--ry')).toBe('0deg');
