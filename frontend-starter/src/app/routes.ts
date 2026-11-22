@@ -54,9 +54,21 @@ export const routes: Routes = [
             title: 'Mes pistes · Dar Sout',
             loadComponent: () => import('./components/tracks-page/tracks-page').then((m) => m.TracksPageComponent),
           },
-          soon('aimees', 'Aimées', 4),
-          soon('partagees', 'Partagées avec moi', 4),
-          soon('prises', 'Mes prises', 4),
+          {
+            path: 'aimees',
+            title: 'Aimées · Dar Sout',
+            loadComponent: () => import('./components/liked-page/liked-page').then((m) => m.LikedPageComponent),
+          },
+          {
+            path: 'partagees',
+            title: 'Partagées avec moi · Dar Sout',
+            loadComponent: () => import('./components/shared-page/shared-page').then((m) => m.SharedPageComponent),
+          },
+          {
+            path: 'prises',
+            title: 'Mes prises · Dar Sout',
+            loadComponent: () => import('./components/takes-page/takes-page').then((m) => m.TakesPageComponent),
+          },
         ],
       },
       {

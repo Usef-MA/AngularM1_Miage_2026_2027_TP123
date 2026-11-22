@@ -14,7 +14,7 @@ import { Room, roomByKey } from '../../shared/navigation';
   template: `
     <nav class="tabs" [attr.aria-label]="room.label">
       @for (tab of room.tabs; track tab.path) {
-        <a [routerLink]="tab.path" routerLinkActive="on" ariaCurrentWhenActive="page">{{ tab.label }}</a>
+        <a #link [routerLink]="tab.path" routerLinkActive="on" ariaCurrentWhenActive="page" (isActiveChange)="$event && reveal(link)">{{ tab.label }}</a>
       }
     </nav>
     <router-outlet />
@@ -37,7 +37,7 @@ import { Room, roomByKey } from '../../shared/navigation';
     .tabs a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
     /* Téléphone : une seule rangée qui défile de côté, sans barre visible. */
     @media (max-width: 820px) {
-      .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -1rem 1.4rem; padding: 0 1rem; scrollbar-width: none; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -1rem 1.4rem; padding: 0 1rem; scroll-padding-inline: 1rem; scrollbar-width: none; }
       .tabs::-webkit-scrollbar { display: none; }
       .tabs a { flex: none; white-space: nowrap; }
     }
@@ -45,5 +45,10 @@ import { Room, roomByKey } from '../../shared/navigation';
   `,
 })
 export class SectionComponent {
+  /** Téléphone : la rangée défile de côté, l'onglet actif doit rester visible. */
+  reveal(link: HTMLElement): void {
+    link.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
   readonly room: Room = roomByKey(inject(ActivatedRoute).snapshot.data['room']) ?? { key: 'accueil', label: '', short: '', showTabsInSidebar: false, tabs: [] };
 }
