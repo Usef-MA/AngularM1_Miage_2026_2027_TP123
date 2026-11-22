@@ -46,13 +46,21 @@
 .close:hover:not(:disabled) { background: color-mix(in srgb, var(--np-ink) 20%, transparent); }
 .close svg { width: 22px; height: 22px; }
 
-.stage { position: relative; display: grid; place-items: center; width: 100%; }
+.stage { width: 100%; }
 
-/* L'ombre est sur le parent : sur l'élément découpé, elle serait coupée avec lui. */
-.arch-shadow { filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.55)); }
+/* Pochette centrée sur le centre des anneaux du qalam (50 %, 43 % de la hauteur),
+   comme dans le cahier. L'ombre est sur le parent : sur l'élément découpé, elle
+   serait coupée avec lui. */
+.arch-shadow {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  translate: -50% -50%;
+  filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.55));
+}
 .arch {
   position: relative;
-  height: calc(var(--R) * 1.62);
+  height: calc(var(--R) * 1.8); /* comme le cahier : l’arche remplit presque le premier anneau */
   aspect-ratio: 100 / 124;
   overflow: hidden;
   clip-path: url(#np-arch);

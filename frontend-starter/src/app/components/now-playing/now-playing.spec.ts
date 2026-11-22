@@ -59,12 +59,17 @@ describe('NowPlayingComponent (écran En lecture)', () => {
     expect(engine.seek).toHaveBeenCalledWith(42);
   });
 
-  it('chaque image lit les basses et la forme d’onde du moteur', () => {
+  it('pendant la lecture, chaque image lit les basses et la forme d’onde ; en pause, fond synthétique au tempo', () => {
     const fixture = open();
     const read = vi.spyOn(engine, 'readBackdrop').mockReturnValue(true);
     fixture.componentInstance.tick(1000);
+    expect(read).not.toHaveBeenCalled(); // en pause : rien à lire
+
+    engine.playing.set(true);
     fixture.componentInstance.tick(1016);
+    fixture.componentInstance.tick(1032);
     expect(read).toHaveBeenCalledTimes(2);
+    engine.playing.set(false);
   });
 
   it('signale au moteur qu’il est ouvert, puis fermé', () => {

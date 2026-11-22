@@ -61,7 +61,6 @@ export class NowPlayingComponent implements OnDestroy {
 
   // Pas « required » : les effets peuvent s'exécuter avant que la vue existe.
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('backdrop');
-  private readonly arch = viewChild<ElementRef<HTMLElement>>('arch');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
   private readonly reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   private readonly state = createBackdropState();
@@ -77,21 +76,21 @@ export class NowPlayingComponent implements OnDestroy {
       this.closeButton().nativeElement.focus();
       this.resize();
     });
-    // Nouveau morceau : nouvelles couleurs (transition de ~1,5 s si le fond est animé).
+    // Nouveau morceau : nouvelles couleurs, avec un fondu de ~1,5 s (immédiat à l'ouverture
+    // ou si l'on a demandé moins d'animations).
     effect(() => {
       const colors = this.colors();
       this.state.bpm = this.bpm();
       untracked(() => {
-        setTargets(this.state, colors, this.first || this.reduced || !this.frame);
+        setTargets(this.state, colors, this.first || this.reduced);
         this.first = false;
-        if (!this.frame) this.paint();
+        if (this.reduced) this.still();
       });
     });
-    // Le fond ne s'anime que pendant la lecture (et jamais si l'on a demandé moins d'animations).
-    effect(() => {
-      const playing = this.engine.playing();
-      untracked(() => (playing && !this.reduced ? this.start() : this.stop()));
-    });
+    // Comme dans le cahier, le fond vit tant que l'écran est ouvert : sur la musique
+    // pendant la lecture, au tempo (respiration synthétique) en pause.
+    // Avec « moins d'animations » : une seule image fixe, refaite au changement de piste.
+    if (!this.reduced) this.start();
   }
 
   value(event: Event): number {
@@ -100,14 +99,15 @@ export class NowPlayingComponent implements OnDestroy {
 
   /** Une image : basses et forme d'onde → respiration et anneaux, temps → phase (en battements). */
   tick(now: number): void {
-    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+    const dt = this.last ? (now - this.last) / 1000 : 0;
     this.last = now;
-    const live = this.engine.readBackdrop(this.state.freq, this.state.wave);
+    // Données réelles seulement pendant la lecture, sinon onde et respiration synthétiques.
+    const live = this.engine.playing() && this.engine.readBackdrop(this.state.freq, this.state.wave);
     stepBackdrop(this.state, dt, live);
     this.paint();
   }
 
-  /** Taille du canvas (densité limitée à 2) et centre de la pochette, recalculés au redimensionnement. */
+  /** Taille du canvas (densité limitée à 2), recalculée au redimensionnement. */
   resize(): void {
     const canvas = this.canvas()?.nativeElement;
     if (!canvas) return;
@@ -118,11 +118,8 @@ export class NowPlayingComponent implements OnDestroy {
       canvas.width = width;
       canvas.height = height;
     }
-    const box = this.arch()?.nativeElement.getBoundingClientRect();
-    const origin = canvas.getBoundingClientRect();
-    this.state.cx = box ? (box.left + box.width / 2 - origin.left) * this.dpr : 0;
-    this.state.cy = box ? (box.top + box.height * 0.55 - origin.top) * this.dpr : 0;
-    this.paint();
+    if (this.reduced) this.still();
+    else this.paint();
   }
 
   paint(): void {
@@ -147,13 +144,10 @@ export class NowPlayingComponent implements OnDestroy {
     this.frame = requestAnimationFrame(loop);
   }
 
-  /** En pause : on arrête la boucle, le fond reste affiché, immobile. */
-  private stop(): void {
-    if (!this.frame) return;
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
-    this.last = 0;
-    this.state.pulse = 0;
+  /** Image fixe (prefers-reduced-motion) : la même que le cahier, frame(1,4). */
+  private still(): void {
+    this.state.phase = 0;
+    stepBackdrop(this.state, 1.4, false);
     this.paint();
   }
 }
