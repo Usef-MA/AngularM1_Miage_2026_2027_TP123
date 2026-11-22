@@ -410,5 +410,5 @@
 </div>
 
 @if (nowPlaying()) {
-  <app-now-playing [title]="title()" [seed]="seed()" (closed)="nowPlaying.set(false)" />
+  <app-now-playing [title]="title()" [seed]="seed()" [bpm]="bpm()" (closed)="nowPlaying.set(false)" />
 }

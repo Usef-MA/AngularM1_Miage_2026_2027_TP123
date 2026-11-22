@@ -1,49 +1,73 @@
-/* Écran volontairement sombre dans les deux thèmes : c'est une pièce éclairée
-   par une lanterne. Les couleurs sont donc fixes ici. */
+/* Écran toujours sombre, dans les deux thèmes : ses couleurs sont les jetons --np-*. */
 :host {
+  --R: calc(min(100vw, 100vh) * 0.27); /* rayon du premier anneau de qalam */
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
-  place-items: center;
-  color: #f3ede4;
-  background: #120d0a; /* remplacé par la couleur de la pièce (thème du morceau) */
-  transition: background-color 0.6s var(--ease);
-  animation: open 0.45s var(--ease);
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  color: var(--np-ink);
+  background: var(--np-bg);
+  /* Ouverture : une arche qui grandit depuis le lecteur, en bas de l'écran. */
+  animation: arch-open 0.8s cubic-bezier(0.2, 0.75, 0.15, 1);
 }
-@keyframes open { from { opacity: 0; transform: scale(1.03); } }
+@keyframes arch-open {
+  from {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 124'%3E%3Cpath d='M10 124V64A40 40 0 1 1 90 64V124Z'/%3E%3C/svg%3E");
+    mask-repeat: no-repeat;
+    mask-position: 50% 100%;
+    mask-size: 0%;
+  }
+  to {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 124'%3E%3Cpath d='M10 124V64A40 40 0 1 1 90 64V124Z'/%3E%3C/svg%3E");
+    mask-repeat: no-repeat;
+    mask-position: 50% 100%;
+    mask-size: 340%;
+  }
+}
 
-.lantern { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.backdrop { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.defs { position: absolute; }
 
 .close {
   position: absolute;
+  z-index: 1;
   top: max(1rem, env(safe-area-inset-top, 0px));
   left: 1rem;
   width: 44px;
   height: 44px;
   padding: 0;
-  color: #f3ede4;
-  background: #ffffff1f;
+  color: var(--np-ink);
+  background: color-mix(in srgb, var(--np-ink) 12%, transparent);
   backdrop-filter: blur(12px);
   border-radius: 50%;
 }
-.close:hover:not(:disabled) { background: #ffffff33; }
+.close:hover:not(:disabled) { background: color-mix(in srgb, var(--np-ink) 20%, transparent); }
 .close svg { width: 22px; height: 22px; }
 
-.center {
+.stage { position: relative; display: grid; place-items: center; width: 100%; }
+
+/* L'ombre est sur le parent : sur l'élément découpé, elle serait coupée avec lui. */
+.arch-shadow { filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.55)); }
+.arch {
+  position: relative;
+  height: calc(var(--R) * 1.62);
+  aspect-ratio: 100 / 124;
+  overflow: hidden;
+  clip-path: url(#np-arch);
+}
+/* Pochette carrée, à la hauteur de l'arche, centrée : l'arche en garde le milieu. */
+.big-cover { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 1; translate: -50% 0; }
+
+.controls {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 1.1rem;
+  gap: 0.9rem;
   width: min(420px, calc(100vw - 2rem));
+  padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px));
   text-align: center;
-}
-
-.big-cover {
-  width: min(320px, 70vw, 42vh);
-  aspect-ratio: 1;
-  border-radius: 14px;
-  box-shadow: 0 20px 60px #000000b3, 0 0 0 1px #ffffff14;
 }
 
 .title {
@@ -51,27 +75,28 @@
   overflow: hidden;
   font-size: 1.5rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-shadow: 0 2px 16px #000000;
+  text-shadow: 0 2px 16px var(--np-bg);
 }
+.tempo { margin-top: -0.6rem; font-size: 0.8rem; color: var(--np-mute); }
 
-.progress { display: flex; align-items: center; gap: 0.7rem; width: 100%; font-size: 0.78rem; color: #f3ede4b3; }
-.progress input { flex: 1; --track: #ffffff33; accent-color: #ffcf8a; }
+.progress { display: flex; align-items: center; gap: 0.7rem; width: 100%; font-size: 0.78rem; color: var(--np-mute); }
+.progress input { flex: 1; --track: color-mix(in srgb, var(--np-ink) 20%, transparent); accent-color: var(--np-acc); }
 
 .play {
   width: 64px;
   height: 64px;
   padding: 0;
-  color: #1f1b18;
-  background: #f3ede4;
+  color: var(--np-bg);
+  background: var(--np-ink);
   border-radius: 50%;
-  box-shadow: 0 6px 24px #ffbe6e59;
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--np-acc) 35%, transparent);
 }
-.play:hover:not(:disabled) { background: #ffffff; }
+.play:hover:not(:disabled) { background: color-mix(in srgb, var(--np-ink) 85%, #ffffff); }
 .play svg { width: 28px; height: 28px; fill: currentColor; stroke: none; }
 
-:host :focus-visible { outline-color: #ffcf8a; }
+:host :focus-visible { outline-color: var(--np-acc); }
 
 @media (prefers-reduced-motion: reduce) { :host { animation: none; } }

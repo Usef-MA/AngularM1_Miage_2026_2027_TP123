@@ -157,6 +157,8 @@ export class AudioPlayerComponent implements OnDestroy {
   readonly title = input('');
   /** Identifiant de la piste : sa pochette zellige et les couleurs du halo. */
   readonly seed = input('');
+  /** Dar Sout : tempo du morceau, pour le fond de l'écran En lecture. */
+  readonly bpm = input<number | null>(null);
   /** La page est en train de télécharger la piste. */
   readonly loading = input(false);
   /** Erreur de téléchargement à afficher (piste introuvable, réseau…). */

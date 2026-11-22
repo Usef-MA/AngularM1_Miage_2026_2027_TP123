@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { NowPlayingComponent } from './now-playing';
-import { lanternThemeFor } from '../../shared/utils/lantern';
-import { zelligeFor } from '../../shared/utils/cover-art';
+import { tileCover } from '../../shared/utils/cover-tiles';
 
 describe('NowPlayingComponent (écran En lecture)', () => {
   let engine: AudioEngineService;
@@ -60,11 +59,12 @@ describe('NowPlayingComponent (écran En lecture)', () => {
     expect(engine.seek).toHaveBeenCalledWith(42);
   });
 
-  it('chaque image lit le volume des vu-mètres', () => {
+  it('chaque image lit les basses et la forme d’onde du moteur', () => {
     const fixture = open();
-    const levels = vi.spyOn(engine, 'readLevels').mockReturnValue([0.8, 0.6]);
+    const read = vi.spyOn(engine, 'readBackdrop').mockReturnValue(true);
     fixture.componentInstance.tick(1000);
-    expect(levels).toHaveBeenCalled();
+    fixture.componentInstance.tick(1016);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('signale au moteur qu’il est ouvert, puis fermé', () => {
@@ -74,15 +74,33 @@ describe('NowPlayingComponent (écran En lecture)', () => {
     expect(engine.immersive()).toBe(false);
   });
 
-  it('le fond prend la couleur de la pochette du morceau, et change avec lui', () => {
+  it('le fond prend les couleurs de la pochette, et change avec le morceau', () => {
+    const fixture = open();
+    expect(fixture.componentInstance.colors()).toEqual(tileCover('Gnaoua Groove en Ré').colors.map((c) => c.hex));
+    fixture.componentRef.setInput('title', 'Chaâbi du soir');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.colors()).toEqual(tileCover('Chaâbi du soir').colors.map((c) => c.hex));
+  });
+
+  it('dunes sous 90 BPM, qalam au-dessus ou sans tempo, affiché sous le titre', () => {
     const fixture = open();
     const host: HTMLElement = fixture.nativeElement;
-    const expected = lanternThemeFor(zelligeFor('t1').palette).room;
-    expect(fixture.componentInstance.theme().room).toBe(expected);
-    expect(host.style.background).toContain(expected.replace(/, /g, ', '));
+    expect(host.dataset['mode']).toBe('qalam');
+    expect(host.querySelector('.tempo')?.textContent).toContain('analyse');
 
-    fixture.componentRef.setInput('seed', 'autre-piste');
+    fixture.componentRef.setInput('bpm', 74);
     fixture.detectChanges();
-    expect(fixture.componentInstance.theme().room).toBe(lanternThemeFor(zelligeFor('autre-piste').palette).room);
+    expect(host.dataset['mode']).toBe('dunes');
+    expect(host.querySelector('.tempo')?.textContent).toContain('74 BPM · Dunes');
+
+    fixture.componentRef.setInput('bpm', 124);
+    fixture.detectChanges();
+    expect(host.dataset['mode']).toBe('qalam');
+  });
+
+  it('la pochette est découpée en arche', () => {
+    const host: HTMLElement = open().nativeElement;
+    expect(host.querySelector('.arch app-cover')).not.toBeNull();
+    expect(host.querySelector('clipPath#np-arch path')?.getAttribute('d')).toContain('A0.4');
   });
 });

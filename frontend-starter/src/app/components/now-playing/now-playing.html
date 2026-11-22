@@ -1,16 +1,36 @@
-<!-- La lumière de la lanterne, dessinée dans un canvas plein écran. -->
-<canvas #lantern class="lantern" aria-hidden="true"></canvas>
+<!-- Fond F3 « Selon le tempo » : dunes ou qalam, dessiné dans un canvas plein écran. -->
+<canvas #backdrop class="backdrop" aria-hidden="true"></canvas>
+
+<!-- Découpe en arche outrepassée de la pochette (coordonnées 0 à 1 de la boîte). -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <clipPath id="np-arch" clipPathUnits="objectBoundingBox">
+    <path d="M0.1 1V0.516A0.4 0.32258 0 1 1 0.9 0.516V1Z" />
+  </clipPath>
+</svg>
 
 <button #close type="button" class="close" (click)="closed.emit()" aria-label="Fermer l'écran En lecture">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
 </button>
 
-<div class="center">
-  @if (seed()) {
-    <app-cover class="big-cover" [seed]="title()" [scrim]="false" [live]="true" [immersive]="true" />
-  }
+<div class="stage">
+  <div class="arch-shadow">
+    <div #arch class="arch">
+      @if (seed()) {
+        <app-cover class="big-cover" [seed]="title()" [scrim]="false" [live]="true" [immersive]="true" />
+      }
+    </div>
+  </div>
+</div>
 
+<div class="controls">
   <h2 class="title">{{ title() }}</h2>
+  <p class="tempo num">
+    @if (bpm(); as value) {
+      {{ value }} BPM · {{ mode() === 'dunes' ? 'Dunes' : 'Qalam' }}
+    } @else {
+      Tempo en cours d'analyse…
+    }
+  </p>
 
   <div class="progress">
     <span class="num">{{ formatTime(engine.currentTime()) }}</span>

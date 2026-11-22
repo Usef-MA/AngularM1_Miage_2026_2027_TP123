@@ -8,23 +8,21 @@ import {
   input,
   OnDestroy,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { drawLantern, LanternTheme, lanternThemeFor, lanternResolution, makeStarSprite, WARM_LANTERN } from '../../shared/utils/lantern';
-import { zelligeFor } from '../../shared/utils/cover-art';
+import { backdropMode, createBackdropState, drawBackdrop, setTargets, stepBackdrop } from '../../shared/utils/backdrop';
+import { tileCover } from '../../shared/utils/cover-tiles';
 import { CoverComponent } from '../cover/cover';
 import { formatTime } from '../audio-player/format-time';
 
-/** Vitesse de rotation de la lanterne (radians par seconde). */
-const ROTATION_SPEED = 0.05;
-/** Retombée de la lumière à chaque image : elle s'allume vite et s'éteint doucement. */
-const LIGHT_FALL = 0.03;
-
 /**
- * Mission 8 — écran « En lecture » en plein écran.
- * La pochette zellige vivante au centre, dans la lumière d'une lanterne
- * ajourée qui pulse avec la musique. Échap ou le bouton « Fermer » le ferme.
+ * Écran « En lecture » en plein écran (Mission 8, refait pour Dar Sout).
+ *
+ * La pochette, découpée en arche, au-dessus d'un fond F3 « Selon le tempo » :
+ * dunes sous 90 BPM, anneaux de qalam à partir de 90 BPM. Le fond avance au
+ * tempo du morceau, respire avec les basses et prend les couleurs de la pochette.
  * C'est une boîte de dialogue : le focus va sur « Fermer » à l'ouverture.
  */
 @Component({
@@ -33,12 +31,12 @@ const LIGHT_FALL = 0.03;
   templateUrl: './now-playing.html',
   styleUrl: './now-playing.css',
   host: {
-    '[style.background]': 'theme().room',
     role: 'dialog',
     'aria-modal': 'true',
     'aria-label': 'En lecture',
+    '[attr.data-mode]': 'mode()',
     '(document:keydown.escape)': 'closed.emit()',
-    '(window:resize)': 'paint()',
+    '(window:resize)': 'resize()',
   },
 })
 export class NowPlayingComponent implements OnDestroy {
@@ -46,6 +44,8 @@ export class NowPlayingComponent implements OnDestroy {
 
   readonly title = input('');
   readonly seed = input('');
+  /** Tempo du morceau (null tant qu'il n'est pas connu : qalam). */
+  readonly bpm = input<number | null>(null);
   readonly closed = output<void>();
 
   readonly formatTime = formatTime;
@@ -53,35 +53,42 @@ export class NowPlayingComponent implements OnDestroy {
     const duration = this.engine.duration();
     return duration ? (100 * this.engine.currentTime()) / duration : 0;
   });
+  readonly mode = computed(() => backdropMode(this.bpm()));
+  /** Les 3 émaux de la pochette : couleurs du fond. */
+  readonly colors = computed(() => tileCover(this.title()).colors.map((color) => color.hex));
 
-  // Pas « required » : l'effet de couleur peut s'exécuter avant que la vue existe.
-  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('lantern');
+  // Pas « required » : les effets peuvent s'exécuter avant que la vue existe.
+  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('backdrop');
+  private readonly arch = viewChild<ElementRef<HTMLElement>>('arch');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
+  private readonly reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  private readonly state = createBackdropState();
   private frame = 0;
-  /** Couleurs de la pièce, tirées de la pochette zellige du morceau. */
-  readonly theme = computed<LanternTheme>(() => (this.seed() ? lanternThemeFor(zelligeFor(this.seed()).palette) : WARM_LANTERN));
-  /** L'étoile de lumière, redessinée seulement quand le morceau (donc la couleur) change. */
-  private readonly sprite = computed(() => makeStarSprite(document, this.theme().light));
-  private light = 0;
-  private rotation = 0;
   private last = 0;
+  private first = true;
+  private dpr = 1;
 
   constructor() {
     // Les pochettes cachées sous l'écran arrêtent de s'animer pendant qu'il est ouvert.
     this.engine.immersive.set(true);
     afterNextRender(() => {
       this.closeButton().nativeElement.focus();
-      this.paint();
+      this.resize();
     });
-    // Nouveau morceau : on repeint tout de suite avec ses couleurs.
+    // Nouveau morceau : nouvelles couleurs (transition de ~1,5 s si le fond est animé).
     effect(() => {
-      this.theme();
-      this.paint();
+      const colors = this.colors();
+      this.state.bpm = this.bpm();
+      untracked(() => {
+        setTargets(this.state, colors, this.first || this.reduced || !this.frame);
+        this.first = false;
+        if (!this.frame) this.paint();
+      });
     });
-    // La lanterne ne s'anime que pendant la lecture ; en pause, elle reste allumée, immobile.
+    // Le fond ne s'anime que pendant la lecture (et jamais si l'on a demandé moins d'animations).
     effect(() => {
-      if (this.engine.playing()) this.start();
-      else this.stop();
+      const playing = this.engine.playing();
+      untracked(() => (playing && !this.reduced ? this.start() : this.stop()));
     });
   }
 
@@ -89,28 +96,38 @@ export class NowPlayingComponent implements OnDestroy {
     return Number((event.target as HTMLInputElement).value);
   }
 
-  /** Une image : volume moyen G/D → lumière, temps écoulé → rotation. */
+  /** Une image : basses et forme d'onde → respiration et anneaux, temps → phase (en battements). */
   tick(now: number): void {
-    const [left, right] = this.engine.readLevels();
-    this.light = Math.max((left + right) / 2, this.light - LIGHT_FALL);
-    if (this.last) this.rotation += ((now - this.last) / 1000) * ROTATION_SPEED;
+    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
     this.last = now;
+    const live = this.engine.readBackdrop(this.state.freq, this.state.wave);
+    stepBackdrop(this.state, dt, live);
+    this.paint();
+  }
+
+  /** Taille du canvas (densité limitée à 2) et centre de la pochette, recalculés au redimensionnement. */
+  resize(): void {
+    const canvas = this.canvas()?.nativeElement;
+    if (!canvas) return;
+    this.dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    const width = Math.round(canvas.clientWidth * this.dpr);
+    const height = Math.round(canvas.clientHeight * this.dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const box = this.arch()?.nativeElement.getBoundingClientRect();
+    const origin = canvas.getBoundingClientRect();
+    this.state.cx = box ? (box.left + box.width / 2 - origin.left) * this.dpr : 0;
+    this.state.cy = box ? (box.top + box.height * 0.55 - origin.top) * this.dpr : 0;
     this.paint();
   }
 
   paint(): void {
     const canvas = this.canvas()?.nativeElement;
     const context = canvas?.getContext('2d');
-    if (!canvas) return;
-    if (!context) return;
-    // Basse résolution volontaire : de la lumière floue, agrandie par le navigateur.
-    const { width, height } = lanternResolution(canvas.clientWidth, canvas.clientHeight);
-    if (!width || !height) return;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    drawLantern(context, width, height, this.light, this.rotation, this.sprite(), this.theme());
+    if (!canvas || !context || !canvas.width || !canvas.height) return;
+    drawBackdrop(context, canvas.width, canvas.height, this.state, this.dpr);
   }
 
   ngOnDestroy(): void {
@@ -128,12 +145,13 @@ export class NowPlayingComponent implements OnDestroy {
     this.frame = requestAnimationFrame(loop);
   }
 
+  /** En pause : on arrête la boucle, le fond reste affiché, immobile. */
   private stop(): void {
     if (!this.frame) return;
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.last = 0;
-    this.light = 0;
+    this.state.pulse = 0;
     this.paint();
   }
 }

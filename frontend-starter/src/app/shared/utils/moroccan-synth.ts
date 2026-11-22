@@ -1,4 +1,4 @@
-import { seededRandom } from './cover-art';
+import { mulberry32 } from './cover-tiles';
 
 /*
  * Instruments marocains synthétisés avec la WebAudio API (aucun fichier son,
@@ -27,7 +27,7 @@ import { seededRandom } from './cover-art';
 export function pluckBuffer(sampleRate: number, frequency: number, duration: number, damping = 0.996, seed = 1): Float32Array<ArrayBuffer> {
   const length = Math.max(1, Math.floor(sampleRate * duration));
   const period = Math.max(2, Math.round(sampleRate / frequency));
-  const random = seededRandom(seed);
+  const random = mulberry32(seed);
   const ring = Float32Array.from({ length: period }, () => random() * 2 - 1);
   const out = new Float32Array(length);
   for (let i = 0; i < length; i++) {
@@ -41,7 +41,7 @@ export function pluckBuffer(sampleRate: number, frequency: number, duration: num
 
 /** Bruit blanc reproductible (pour les frappes, les qraqeb et la réverbe). */
 export function noiseBuffer(length: number, seed = 7): Float32Array<ArrayBuffer> {
-  const random = seededRandom(seed);
+  const random = mulberry32(seed);
   return Float32Array.from({ length }, () => random() * 2 - 1);
 }
 

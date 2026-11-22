@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { computeWaveform, levelFromSamples, spectrumBars } from '../utils/audio-analysis';
 import { clampRate, Loop, loopTarget, makeLoop, nextTrainerRate } from '../utils/practice';
+import { BACKDROP_FFT } from '../utils/backdrop';
 
 export type Band = 'bass' | 'mid' | 'treble';
 export type EqSettings = Record<Band, number>;
@@ -32,6 +33,8 @@ interface Graph {
   meters: [AnalyserNode, AnalyserNode];
   /** Analyseur des fréquences pour le spectre. */
   spectrum: AnalyserNode;
+  /** Dar Sout : petit analyseur (fftSize 512) pour le fond de l'écran En lecture. */
+  backdrop: AnalyserNode;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -282,6 +285,17 @@ export class AudioEngineService {
     }) as [number, number];
   }
 
+  /**
+   * Remplit les tampons du fond En lecture (spectre en octets et forme d'onde),
+   * sans rien allouer. Faux si aucune piste n'a encore été branchée.
+   */
+  readBackdrop(freq: Uint8Array<ArrayBuffer>, wave: Uint8Array<ArrayBuffer>): boolean {
+    if (!this.graph) return false;
+    this.graph.backdrop.getByteFrequencyData(freq);
+    this.graph.backdrop.getByteTimeDomainData(wave);
+    return true;
+  }
+
   /** Hauteur (entre 0 et 1) de `count` barres de spectre. */
   readSpectrum(count: number): number[] {
     if (!this.graph) return new Array<number>(count).fill(0);
@@ -353,6 +367,11 @@ export class AudioEngineService {
     spectrum.maxDecibels = -10;
     gain.connect(spectrum);
 
-    return (this.graph = { context, filters, panner, gain, meters: [left, right], spectrum });
+    const backdrop = context.createAnalyser();
+    backdrop.fftSize = BACKDROP_FFT;
+    backdrop.smoothingTimeConstant = 0.6;
+    gain.connect(backdrop);
+
+    return (this.graph = { context, filters, panner, gain, meters: [left, right], spectrum, backdrop });
   }
 }

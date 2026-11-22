@@ -55,6 +55,7 @@
         [src]="playback.audioUrl()"
         [title]="track.title"
         [seed]="track.id"
+        [bpm]="playback.bpm()"
         [loading]="playback.loading()"
         [error]="playback.error()"
         (trackAdded)="playback.trackAdded.next($event)"

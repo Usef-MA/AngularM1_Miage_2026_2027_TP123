@@ -24,6 +24,12 @@ class FakeNode {
   getFloatTimeDomainData(data: Float32Array) {
     data.fill(this.level);
   }
+  getByteFrequencyData(data: Uint8Array) {
+    data.fill(Math.round(this.level * 255));
+  }
+  getByteTimeDomainData(data: Uint8Array) {
+    data.fill(128);
+  }
 }
 
 class FakeAudioContext {
@@ -101,11 +107,23 @@ describe('AudioEngineService', () => {
     engine.load('blob:piste-1');
 
     const context = FakeAudioContext.instances[0];
-    const [left, right, spectrum] = context.analysers;
-    // Le volume part vers les haut-parleurs, le séparateur G/D et l'analyseur du spectre.
-    expect(context.gain?.outputs.map((node) => node.kind)).toEqual(['destination', 'splitter', 'analyser']);
+    const [left, right, spectrum, backdrop] = context.analysers;
+    // Le volume part vers les haut-parleurs, le séparateur G/D, le spectre et le fond En lecture.
+    expect(context.gain?.outputs.map((node) => node.kind)).toEqual(['destination', 'splitter', 'analyser', 'analyser']);
     expect(context.gain?.outputs[2]).toBe(spectrum);
+    expect(context.gain?.outputs[3]).toBe(backdrop);
     expect(context.splitter?.outputs).toEqual([left, right]);
+  });
+
+  it('readBackdrop() remplit les tampons du fond En lecture (faux avant la première piste)', () => {
+    const freq = new Uint8Array(256);
+    const wave = new Uint8Array(512);
+    expect(engine.readBackdrop(freq, wave)).toBe(false);
+    engine.load('blob:piste-1');
+    FakeAudioContext.instances[0].analysers[3].level = 1;
+    expect(engine.readBackdrop(freq, wave)).toBe(true);
+    expect(freq[3]).toBe(255);
+    expect(wave[10]).toBe(128);
   });
 
   it('readLevels() renvoie le niveau de chaque canal (0 avant la première piste)', () => {

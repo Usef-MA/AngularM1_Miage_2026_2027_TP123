@@ -23,6 +23,9 @@
   --acc2: #c98a2e;
   --on-acc: #ffffff;
   --np-bg: #0d0a09;           /* fond de l'écran En lecture, toujours sombre */
+  --np-ink: #f5eeea;
+  --np-mute: #a8958d;
+  --np-acc: #e3654b;
   --danger: #d92d20;
   --success: #2f7d4f;
   --glass: #faf8f7cc;         /* barres translucides (lecteur, barre du haut) */
