@@ -1,20 +1,17 @@
-import { afterRenderEffect, Component, effect, ElementRef, inject, input, OnDestroy, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, ElementRef, inject, input, OnDestroy, viewChild } from '@angular/core';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { drawZellige, zelligeFor } from '../../shared/utils/cover-art';
+import { drawTileCover, tileCover } from '../../shared/utils/cover-tiles';
 
-/** Vitesse de rotation des étoiles pendant la lecture (radians par seconde). */
-const SPIN_SPEED = 0.25;
 /** Retombée de la respiration à chaque image : monte vite, redescend doucement. */
 const PULSE_FALL = 0.06;
 
 /**
- * Pochette « zellige » d'une piste. Le composant prend la taille que lui
- * donne son parent (CSS) et dessine le carreau à la résolution réelle de
- * l'écran. Il redessine si la graine change ou si sa taille change.
+ * Pochette « carreaux de zellige » (C2b) d'une piste, tirée de son titre.
+ * Le composant prend la taille que lui donne son parent (CSS) et dessine à
+ * la résolution réelle de l'écran. Il redessine si le titre ou la taille change.
  *
- * Avec `live`, la pochette « vit » pendant la lecture : ses étoiles
- * respirent avec le volume mesuré par les vu-mètres du moteur audio et
- * tournent doucement.
+ * Avec `live`, la pochette « vit » pendant la lecture : ses quarts de cercle
+ * respirent avec le volume mesuré par les vu-mètres du moteur audio.
  */
 @Component({
   selector: 'app-cover',
@@ -27,8 +24,11 @@ const PULSE_FALL = 0.06;
 export class CoverComponent implements OnDestroy {
   private readonly engine = inject(AudioEngineService);
 
-  /** Identifiant de la piste : il détermine le motif et les couleurs. */
+  /** Titre de la piste : il détermine les carreaux et leurs couleurs. */
   readonly seed = input.required<string>();
+  /** Les 3 émaux de la pochette (réutilisés par le halo du lecteur et l'écran En lecture). */
+  readonly cover = computed(() => tileCover(this.seed()));
+  readonly colors = computed(() => this.cover().colors);
   /** Assombrit le bas du carreau pour un titre écrit par-dessus. */
   readonly scrim = input(true);
   /** Pochette de la piste en cours : elle s'anime pendant la lecture. */
@@ -40,8 +40,6 @@ export class CoverComponent implements OnDestroy {
   private observer?: ResizeObserver;
   private frame = 0;
   private pulse = 0;
-  private spin = 0;
-  private last = 0;
 
   constructor() {
     afterRenderEffect(() => this.draw(this.seed(), this.scrim()));
@@ -60,15 +58,13 @@ export class CoverComponent implements OnDestroy {
     if (!context) return;
     const size = Math.max(1, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1)));
     if (canvas.width !== size) canvas.width = canvas.height = size;
-    drawZellige(context, size, zelligeFor(seed), scrim, this.pulse, this.spin);
+    drawTileCover(context, size, seed === this.seed() ? this.cover() : tileCover(seed), scrim, this.pulse);
   }
 
-  /** Une image d'animation : volume moyen G/D → respiration, temps écoulé → rotation. */
-  tick(now: number): void {
+  /** Une image d'animation : volume moyen G/D → respiration. */
+  tick(_now: number): void {
     const [left, right] = this.engine.readLevels();
     this.pulse = Math.max((left + right) / 2, this.pulse - PULSE_FALL);
-    if (this.last) this.spin += ((now - this.last) / 1000) * SPIN_SPEED;
-    this.last = now;
     this.draw(this.seed(), this.scrim());
   }
 
@@ -86,12 +82,11 @@ export class CoverComponent implements OnDestroy {
     this.frame = requestAnimationFrame(loop);
   }
 
-  /** En pause, les étoiles reviennent au repos mais gardent leur angle. */
+  /** En pause, les carreaux reviennent au repos. */
   private stop(): void {
     if (!this.frame) return;
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-    this.last = 0;
     this.pulse = 0;
     this.draw(this.seed(), this.scrim());
   }

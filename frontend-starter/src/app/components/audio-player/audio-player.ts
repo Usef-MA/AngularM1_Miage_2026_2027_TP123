@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { ThemeService } from '../../shared/services/theme.service';
 import { AudioEngineService, Band, EQ_LIMIT, EqSettings } from '../../shared/services/audio-engine.service';
-import { zelligeFor } from '../../shared/utils/cover-art';
+import { tileCover } from '../../shared/utils/cover-tiles';
 import { CoverComponent } from '../cover/cover';
 import { NowPlayingComponent } from '../now-playing/now-playing';
 import { formatTime } from './format-time';
@@ -296,13 +296,12 @@ export class AudioPlayerComponent implements OnDestroy {
   readonly formatTime = formatTime;
 
   /**
-   * Halo derrière le lecteur, fait des trois couleurs du carreau de la piste
+   * Halo derrière le lecteur, fait des trois émaux de la pochette de la piste
    * (comme Apple Music avec la pochette d'album). Vide sans piste.
    */
   readonly glow = computed(() => {
-    const seed = this.seed();
-    if (!seed) return '';
-    const { a, b, c } = zelligeFor(seed).palette;
+    if (!this.seed()) return '';
+    const [a, b, c] = tileCover(this.title()).colors.map((color) => color.hex);
     return (
       `radial-gradient(circle at 12% 50%, ${a}, transparent 55%), ` +
       `radial-gradient(circle at 55% 40%, ${b}, transparent 55%), ` +

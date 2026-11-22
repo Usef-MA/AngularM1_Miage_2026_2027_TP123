@@ -29,14 +29,14 @@ export function seededRandom(seed: number): () => number {
 
 /** Couleurs marocaines : vert de Fès, bleu Majorelle, terre de Marrakech, safran, chaux, nuit. */
 export const MOROCCO = {
-  fes: '#0b7d6e',
-  fesDark: '#095e53',
-  majorelle: '#2446c8',
-  terracotta: '#c4572e',
-  safran: '#e0a030',
-  craie: '#f4ede1',
+  fes: '#2f6b4f',
+  fesDark: '#24533d',
+  majorelle: '#2650a0',
+  terracotta: '#b5412c',
+  safran: '#e0a21b',
+  craie: '#f1ebe3',
   nuit: '#14213d',
-  menthe: '#3ccfb4',
+  menthe: '#2c8c99',
 } as const;
 
 /** bg = fond, a / b / c = couleurs du motif, de la plus grande à la plus petite pièce. */

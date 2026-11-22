@@ -64,7 +64,7 @@
       @for (item of feed(); track item.type + item.at + item.track.id) {
         <li class="event" [class.playing]="currentTrack()?.id === item.track.id">
           <button type="button" class="mini-cover" (click)="play(item.track)" [attr.aria-label]="(isPlaying(item.track.id) ? 'Mettre en pause ' : 'Écouter ') + item.track.title">
-            <app-cover [seed]="item.track.id" [scrim]="false" [live]="currentTrack()?.id === item.track.id" />
+            <app-cover [seed]="item.track.title" [scrim]="false" [live]="currentTrack()?.id === item.track.id" />
           </button>
           <div class="what">
             <p><strong>{{ item.user.name }}</strong> {{ describe(item) }}</p>
@@ -118,7 +118,7 @@
       @for (track of shared(); track track.id) {
         <li class="tile" [class.playing]="currentTrack()?.id === track.id">
           <button type="button" class="cover" appShine (click)="play(track)" [attr.aria-label]="(isPlaying(track.id) ? 'Mettre en pause ' : 'Lire ') + track.title">
-            <app-cover [seed]="track.id" [live]="currentTrack()?.id === track.id" />
+            <app-cover [seed]="track.title" [live]="currentTrack()?.id === track.id" />
             <span class="cover-title" aria-hidden="true">{{ track.title }}</span>
           </button>
           <h3 class="tile-title">{{ track.title }}</h3>

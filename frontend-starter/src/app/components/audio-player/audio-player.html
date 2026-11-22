@@ -260,7 +260,7 @@
   <!-- Barre de lecture -->
   <div class="bar">
     @if (seed()) {
-      <app-cover class="art" aria-hidden="true" [seed]="seed()" [scrim]="false" [live]="true" />
+      <app-cover class="art" aria-hidden="true" [seed]="title()" [scrim]="false" [live]="true" />
     } @else {
       <span class="art" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M19 3v11.5a2.5 2.5 0 1 1-2-2.45V7.1l-7 1.4v8a2.5 2.5 0 1 1-2-2.45V5.5z" /></svg>

@@ -99,7 +99,7 @@ describe('lantern (lumière de lanterne)', () => {
   it('lanternThemeFor : pièce très sombre de la couleur du carreau, lumière chaude teintée, lueurs des deux autres couleurs', () => {
     const palette = { bg: MOROCCO.majorelle, a: MOROCCO.craie, b: MOROCCO.safran, c: MOROCCO.fes };
     const theme = lanternThemeFor(palette);
-    expect(theme.room).toBe('rgb(4, 8, 24)'); // bleu Majorelle à 12 %
+    expect(theme.room).toBe('rgb(5, 10, 19)'); // cobalt de Fès à 12 %
     expect(theme.light).toEqual(mix(MOROCCO.craie, '#ffd9a0', 0.5));
     expect(theme.accents).toEqual([hexToRgb(MOROCCO.safran), hexToRgb(MOROCCO.fes)]);
   });

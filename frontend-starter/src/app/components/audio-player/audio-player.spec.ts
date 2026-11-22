@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { RecorderService } from '../../shared/services/recorder.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
-import { zelligeFor } from '../../shared/utils/cover-art';
+import { tileCover } from '../../shared/utils/cover-tiles';
 import { AudioPlayerComponent, formatTime, PRESETS } from './audio-player';
 
 describe('AudioPlayerComponent', () => {
@@ -139,7 +139,7 @@ describe('AudioPlayerComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.bar app-cover')).not.toBeNull();
     const glow = el.querySelector('.glow') as HTMLElement;
-    const { a, b, c } = zelligeFor('t1').palette;
+    const [a, b, c] = tileCover(fixture.componentInstance.title()).colors.map((color) => color.hex);
     for (const color of [a, b, c]) expect(fixture.componentInstance.glow()).toContain(color);
     expect(glow.style.background).toContain('radial-gradient');
   });

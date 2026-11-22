@@ -859,6 +859,7 @@ Mise en œuvre de la fiche `DESIGN_DAR_SOUT.md` (choix validés le 22 novembre 2
 |---|---|---|
 | 1. Palette P1 et apparence | Palette « Remparts de Marrakech » (brique sur neutres chauds) en clair et en sombre, le vert disparaît ; anciens noms de variables dérivés des nouveaux jetons ; `ThemeService` (Auto / Clair / Sombre, suit le système en direct, mémorisé dans `localStorage`) ; script anti-flash dans `index.html` ; contrôle segmenté en arche dans Profil > Apparence ; les canvas du lecteur se redessinent au changement de thème | +8 (241) |
 | 2. Nom, polices, logo | « Guitar Practice Cloud » devient **Dar Sout** (دار الصوت, « Ta musique a une maison. ») ; polices Instrument Sans + Aref Ruqaa ; logo **Bab Agnaou** (deux arches et trois barres d'égaliseur) en composant `logo-mark` (plein / teinté / animé), présentation horizontale `lockup` (normale dans la barre latérale, inversée sur brique à la connexion et à l'inscription) ; le chargement devient le logo animé (barres sur le spectre de la musique, sinon respiration) ; favicon SVG + PNG 16 / 32 px et `apple-touch-icon` 180 px | +5 (246) |
+| 3. Pochettes C2b | Fonction pure `cover-tiles.ts` : titre → FNV-1a → mulberry32 → fond chaux ou manganèse, 3 émaux du nuancier (brique, safran, cobalt de Fès, turquoise, vert de Fès, miel, aubergine, rose de M'Gouna), 16 carreaux à quart de cercle orienté ; variante à joints ; même titre = même pochette partout (listes, Découvrir, Amis, lecteur) ; le halo du lecteur prend les 3 émaux ; la pochette vivante respire avec le volume | +8 (254) |
 
 ## Bilan
 

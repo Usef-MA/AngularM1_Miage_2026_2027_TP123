@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { zelligeFor } from '../../shared/utils/cover-art';
+import { JOINTS, tileCover } from '../../shared/utils/cover-tiles';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { CoverComponent } from './cover';
 
@@ -8,7 +8,7 @@ function fakeContext() {
   const rects: { args: number[]; color: unknown }[] = [];
   const gradient = { addColorStop: () => undefined };
   const ctx: Record<string, unknown> = {};
-  for (const name of ['save', 'restore', 'translate', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke', 'arc']) {
+  for (const name of ['save', 'restore', 'translate', 'rotate', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke', 'arc', 'arcTo', 'clip']) {
     ctx[name] = () => undefined;
   }
   ctx['fillRect'] = (...args: number[]) => rects.push({ args, color: ctx['fillStyle'] });
@@ -27,12 +27,13 @@ describe('CoverComponent', () => {
     return fixture;
   }
 
-  it('dessine le carreau de la piste : fond à la couleur de sa palette', () => {
+  it('dessine les carreaux de la piste : joint à la couleur de son fond (C2b)', () => {
     const { ctx, rects } = fakeContext();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
     const fixture = render('piste-1');
     expect(fixture.nativeElement.querySelector('canvas')).not.toBeNull();
-    expect(rects[0].color).toBe(zelligeFor('piste-1').palette.bg);
+    expect(rects[0].color).toBe(JOINTS[tileCover('piste-1').background.hex]);
+    expect(fixture.componentInstance.colors()).toEqual(tileCover('piste-1').colors);
   });
 
   it("sans ombre (petites pochettes), le bas n'est pas assombri", () => {
