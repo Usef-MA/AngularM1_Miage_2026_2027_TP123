@@ -2,6 +2,8 @@
 
 Youssef Bouroudane, M1 MIAGE, Technologies Web 2026-2027. Projet fait seul, avec Claude Code comme assistant.
 
+Vidéo de démonstration : https://drive.google.com/file/d/1ayCoA76o63pODz7c54ih92FwkccRr4_4/view?usp=sharing
+
 Dar Sout veut dire « la maison du son ». C'est une application web pour écouter, travailler, enregistrer et partager de la musique, avec une identité marocaine. Elle part du prototype des TP1 à TP3 (comptes, upload, lecture et suppression de pistes audio) et garde la même base technique : Angular 22 côté navigateur, Express 5 et MongoDB Atlas côté serveur.
 
 Le sujet demandait de discuter avec l'assistant des fonctionnalités, des interfaces, de l'implémentation et du découpage, puis d'ajouter des tests et de tout raconter ici. Le rapport suit cet ordre. La partie 5 raconte le travail dans l'ordre où je l'ai fait, avec les erreurs et les retours en arrière, parce que le projet a beaucoup changé en route.

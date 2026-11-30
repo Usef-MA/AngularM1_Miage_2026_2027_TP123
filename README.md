@@ -1,20 +1,67 @@
-# Dar Sout (دار الصوت) — ex « Guitar Practice Cloud », package étudiant
+# Dar Sout (دار الصوت)
 
-Application de musique : écouter, travailler, enregistrer et partager des pistes audio
-(Angular 22 + Express 5 + MongoDB Atlas). Ce dépôt contient les TP1 à TP3 puis le
-**mini-projet du TP4**, décrit dans [REPORT.md](REPORT.md) (fonctionnalités, choix
-techniques, missions, tests, captures d'écran et tableau « demande du sujet → où la trouver »).
+**« Ta musique a une maison. »** Dar Sout veut dire « la maison du son » en darija.
+C'est une application web pour écouter, travailler, enregistrer et partager de la musique,
+avec une identité marocaine. Mini-projet du TP4 (M1 MIAGE, Technologies Web), construit sur le
+prototype des TP1 à TP3. Angular 22, Express 5, MongoDB Atlas, et la WebAudio API pour tout le son.
+
+🎬 **Vidéo de démonstration : [voir la vidéo sur Google Drive](https://drive.google.com/file/d/1ayCoA76o63pODz7c54ih92FwkccRr4_4/view?usp=sharing)**
+
+![Accueil de Dar Sout, ciel du soir](screenshots/tp4/01-accueil.png)
+
+## Ce qu'on peut faire
+
+- **Écouter** avec un vrai lecteur studio : forme d'onde cliquable, vu-mètres stéréo, spectre animé,
+  égaliseur 3 bandes et balance. Le lecteur reste en place quand on change de page.
+- **Travailler** un morceau : boucle A-B, ralenti sans changer la note, entraîneur de vitesse,
+  accordeur au micro et métronome.
+- **Poser sa voix** sur une instru dans une petite session studio, comme dans un logiciel de musique.
+- **Partager** : pistes privées par défaut, publiques en un clic ou partagées avec ses amis,
+  et un partage qu'on peut arrêter. Les amis forment la **Halqa**, avec leur activité et des
+  commentaires placés à un moment précis de la piste.
+- **Chercher** partout depuis une seule barre (⌘K) : sa bibliothèque, les pistes publiques et les gens,
+  avec les **fichiers récemment ajoutés** quand le champ est vide.
+- Importer, renommer, télécharger et supprimer ses fichiers audio.
+
+## Les points les plus originaux
+
+1. **La session studio.** On choisit une instru, un décompte de quatre temps est joué à la darbouka,
+   puis seul le micro est enregistré. La voix apparaît sous l'instru, calée automatiquement sur le beat
+   (la latence du micro est mesurée). On peut ajouter une piste de percussions marocaines au tempo de
+   l'instru, mettre des effets (réverbération « Riad », écho, voix radio) sur toute la voix ou seulement
+   sur un passage sélectionné à la souris, puis enregistrer le mix ou le télécharger en WAV.
+   Une affiche PNG de la prise peut être générée pour la partager.
+2. **Un ciel de médina qui suit l'heure réelle**, en haut de l'Accueil et derrière la connexion :
+   aube rose, journée, coucher violet et safran, nuit étoilée avec la lune au-dessus de la Koutoubia.
+   Le soir, les fenêtres de la ville s'allument une par une, et pendant la lecture le soleil ou la
+   lune pulse avec la musique.
+3. **Des instruments marocains synthétisés**, sans aucun fichier son : darbouka, bendir, qraqeb,
+   guembri et oud (algorithme de Karplus-Strong), ghaïta, youyou. Ils servent à la **Table**
+   (une boîte à rythmes avec les rythmes Gnaoua, Chaâbi, Maqsum et Malfuf), au décompte et aux percus du studio.
+4. **Des pochettes en zellige uniques** pour chaque piste, calculées à partir du titre : même titre,
+   même pochette partout, sans stocker d'image.
+5. **Un écran « En lecture » qui change selon le tempo** : des dunes sous 90 BPM, des anneaux de
+   calligraphie au-dessus, aux couleurs de la pochette. Le tempo est détecté par l'application elle-même.
+6. **Une interface pensée comme une maison** avec quatre pièces (Accueil, Bibliothèque, Studio, Halqa),
+   une salutation en darija ou en amazigh selon l'heure, et un thème clair ou sombre.
+
+Tout le son passe par la WebAudio API sans bibliothèque audio, et toute la musique est libre de droits
+(voir [CREDITS.md](CREDITS.md)) ou fabriquée par le code.
 
 ## Pour le rendu du TP4
 
+- vidéo de démonstration : [voir la vidéo sur Google Drive](https://drive.google.com/file/d/1ayCoA76o63pODz7c54ih92FwkccRr4_4/view?usp=sharing) ;
 - rapport : [REPORT.md](REPORT.md), qui commence par un tableau « demande du sujet → où la voir » ;
 - captures d'écran : [`screenshots/tp4/`](screenshots/tp4/) ;
-- tests : `npm test` dans `backend/` (74) et dans `frontend-starter/` (383) ;
-- après la connexion, l'app s'ouvre sur l'**Accueil** ; les pièces sont Bibliothèque,
-  Studio et Halqa (amis), la recherche est en haut (⌘K / Ctrl+K) ;
-- le ciel de l'Accueil et de la connexion suit l'heure réelle ; pour le voir à une autre
-  heure, ajouter `?heure=6`, `?heure=12`, `?heure=18` ou `?heure=22` à l'adresse ;
+- tests : `npm test` dans `backend/` (74) et dans `frontend-starter/` (383), tous verts ;
+- le ciel suit l'heure réelle ; pour le voir à une autre heure, ajouter `?heure=6`, `?heure=12`,
+  `?heure=18` ou `?heure=22` à l'adresse ;
 - pour la session studio, un casque est conseillé (sinon le micro capte les haut-parleurs).
+
+| | |
+|---|---|
+| ![Session studio](screenshots/tp4/13-studio-session.png) Session studio | ![Connexion la nuit](screenshots/tp4/17-connexion-nuit.png) Connexion, la nuit |
+| ![Mes pistes](screenshots/tp4/04-mes-pistes.png) Mes pistes | ![Halqa](screenshots/tp4/06-halqa-gens.png) La Halqa |
 
 ## Prérequis
 
