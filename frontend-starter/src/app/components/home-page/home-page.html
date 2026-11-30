@@ -61,9 +61,9 @@
               <strong>{{ instru.track.title }}</strong>
               <span class="muted">{{ instruLine(instru) }}</span>
             </div>
-            <button type="button" class="mic" (click)="record(instru.track)" [attr.aria-label]="'Poser ma voix sur ' + instru.track.title" title="Poser ma voix">
+            <a class="mic" [routerLink]="['/studio/record', instru.track.id]" [queryParams]="{ title: instru.track.title, bpm: instru.track.bpm || null }" [attr.aria-label]="'Ouvrir le studio sur ' + instru.track.title" title="Poser ma voix (studio)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
-            </button>
+            </a>
             <span class="art"><app-cover [seed]="instru.track.title" [scrim]="false" /></span>
           </li>
         }

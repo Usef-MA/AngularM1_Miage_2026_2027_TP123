@@ -60,8 +60,7 @@ describe('HomePageComponent (Accueil H1 « Reprendre et découvrir »)', () => {
     expect([...el.querySelectorAll('.row-head a')].some((a) => a.getAttribute('href') === '/halqa/activite')).toBe(true);
   });
 
-  it('« Instrus » : sans les prises, tempo d’abord ; le micro lance l’instru et ouvre l’enregistrement', async () => {
-    const record = vi.spyOn(TestBed.inject(PlaybackService), 'record').mockImplementation(() => undefined);
+  it('« Instrus » : sans les prises, tempo d’abord ; le micro ouvre le studio sur l’instru', async () => {
     const fixture = await load(
       [track('a', 'Taliouine', { bpm: 82 })],
       [],
@@ -70,8 +69,7 @@ describe('HomePageComponent (Accueil H1 « Reprendre et découvrir »)', () => {
     );
     const el: HTMLElement = fixture.nativeElement;
     expect(texts(el, '.instrus strong')).toEqual(['Nuit à Fès', 'Taliouine']);
-    el.querySelector<HTMLButtonElement>('.instrus .mic')!.click();
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({ id: 's', title: 'Nuit à Fès', bpm: 96 }));
+    expect(el.querySelector('.instrus .mic')!.getAttribute('href')).toBe('/studio/record/s?title=Nuit%20%C3%A0%20F%C3%A8s&bpm=96');
   });
 
   it('carte « Reprendre » : la dernière piste et sa position ; le bouton reprend la lecture', async () => {

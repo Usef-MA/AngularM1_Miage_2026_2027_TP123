@@ -1,0 +1,206 @@
+<a class="back" routerLink="/studio/record">← Toutes les instrus</a>
+
+<header class="head">
+  <span class="art"><app-cover [seed]="title()" [scrim]="false" /></span>
+  <div>
+    <p class="eyebrow">Session studio</p>
+    <h1>{{ title() }}</h1>
+    <p class="muted">{{ tempo() ? tempo() + ' BPM' : 'Tempo inconnu' }} · {{ formatTime(studio.instruDuration()) }}</p>
+  </div>
+</header>
+
+@if (studio.state() === 'error') {
+  <p class="error" role="alert">{{ studio.error() }}</p>
+} @else {
+  <!-- Transport : enregistrer, écouter, temps. -->
+  <section class="transport" aria-label="Transport">
+    <button
+      type="button"
+      class="rec"
+      [class.on]="recording()"
+      (click)="toggleRecord()"
+      [disabled]="studio.state() === 'loading' || saving()"
+      [attr.aria-label]="recording() ? 'Arrêter l\'enregistrement' : 'Enregistrer ma voix'"
+    >
+      <span class="dot" aria-hidden="true"></span>
+      {{ recording() ? 'Stop' : studio.hasVoice ? 'Refaire la prise' : 'Enregistrer' }}
+    </button>
+    <button
+      type="button"
+      class="play"
+      (click)="togglePlay()"
+      [disabled]="studio.state() !== 'ready'"
+      [attr.aria-label]="studio.playing() ? 'Pause' : 'Écouter le mix'"
+    >
+      @if (studio.playing() && !recording()) {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
+      }
+    </button>
+    <span class="time num">{{ formatTime(studio.position()) }} <span class="muted">/ {{ formatTime(studio.instruDuration()) }}</span></span>
+
+    <span class="spacer"></span>
+
+    <label class="switch">
+      <input type="checkbox" role="switch" [checked]="studio.monitoring()" (change)="studio.setMonitoring(checked($event))" [disabled]="recording()" />
+      <span><strong>M'entendre</strong><small class="muted">Seulement avec un casque</small></span>
+    </label>
+    <label class="switch">
+      <input type="checkbox" role="switch" [checked]="studio.guitarInput()" (change)="studio.setGuitarInput(checked($event))" [disabled]="recording()" />
+      <span><strong>Guitare branchée</strong><small class="muted">Carte son, son brut</small></span>
+    </label>
+    <span class="meter" aria-hidden="true"><span [style.transform]="'scaleX(' + studio.inputLevel() + ')'"></span></span>
+  </section>
+
+  @if (studio.error()) {
+    <p class="error" role="alert">{{ studio.error() }}</p>
+  }
+
+  <!-- Timeline : piste instru + piste voix, tête de lecture commune. -->
+  <section class="timeline" aria-label="Pistes">
+    @if (studio.state() === 'countdown') {
+      <div class="countdown" role="status" aria-live="assertive">{{ studio.countdown() }}</div>
+    }
+
+    <div class="lane">
+      <div class="lane-head">
+        <strong>Instru</strong>
+        <label class="mini">
+          <span class="visually-hidden">Volume de l'instru</span>
+          <input type="range" class="filled" min="0" max="1.2" step="0.01" [value]="instruVolume()" [style.--p]="(instruVolume() / 1.2) * 100 + '%'" (input)="instruVolume.set(num($event))" (change)="apply()" />
+          <span class="num muted">{{ percent(instruVolume()) }}</span>
+        </label>
+      </div>
+      <div class="track instru" #instruTrack (click)="seekAt($event, instruTrack)">
+        @if (studio.state() === 'loading') {
+          <span class="placeholder muted">Chargement de l'instru…</span>
+        }
+        <div class="wave">
+          @for (bar of studio.instruWave(); track $index) {
+            <span [style.height.%]="8 + bar * 92"></span>
+          }
+        </div>
+        <span class="head-line" [style.left.%]="playhead()" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="lane-head">
+        <strong>Voix</strong>
+        <label class="mini">
+          <span class="visually-hidden">Volume de la voix</span>
+          <input type="range" class="filled" min="0" max="1.5" step="0.01" [value]="voiceVolume()" [style.--p]="(voiceVolume() / 1.5) * 100 + '%'" (input)="voiceVolume.set(num($event))" (change)="apply()" [disabled]="!studio.hasVoice" />
+          <span class="num muted">{{ percent(voiceVolume()) }}</span>
+        </label>
+      </div>
+      <div
+        class="track voice"
+        #voiceTrack
+        [class.empty]="!studio.voiceWave().length"
+        (pointerdown)="dragStart($event, voiceTrack)"
+        (pointermove)="dragMove($event)"
+        (pointerup)="dragEnd($event)"
+      >
+        @if (studio.voiceWave().length) {
+          <div class="wave voice-wave" [class.fx]="hasFx()" [style.left.%]="voiceBox().left" [style.width.%]="voiceBox().width">
+            @for (bar of studio.voiceWave(); track $index) {
+              <span [style.height.%]="8 + bar * 92"></span>
+            }
+          </div>
+          @if (selectionBox(); as box) {
+            <span class="selection" [style.left.%]="box.left" [style.width.%]="box.width" aria-hidden="true"></span>
+          }
+        } @else if (studio.state() === 'recording') {
+          <span class="placeholder rec-live"><span class="dot" aria-hidden="true"></span> Enregistrement… chante ou joue !</span>
+        } @else {
+          <span class="placeholder muted"><span>Appuie sur <strong>● Enregistrer</strong> : 4 temps de décompte, puis l'instru part et ta voix s'enregistre ici.</span></span>
+        }
+        <span class="head-line" [style.left.%]="playhead()" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    @if (studio.voiceWave().length) {
+      <p class="hint muted">
+        @if (selection(); as s) {
+          Passage sélectionné : <strong class="num">{{ formatTime(s.start) }} → {{ formatTime(s.end) }}</strong>
+          <button type="button" class="plain" (click)="clearSelection()">Effacer la sélection</button>
+        } @else {
+          Astuce : <strong>glisse</strong> sur ta voix pour sélectionner un passage et ne mettre les effets que dessus.
+        }
+      </p>
+    }
+  </section>
+
+  @if (studio.hasVoice) {
+    <!-- Effets et réglages de la voix. -->
+    <section class="panel" aria-labelledby="fx-title">
+      <header class="panel-head">
+        <h2 id="fx-title">Effets sur ta voix</h2>
+        <div class="segmented" role="group" aria-label="Appliquer les effets sur">
+          <button type="button" [class.active]="scope() === 'all' || !selection()" [attr.aria-pressed]="scope() === 'all' || !selection()" (click)="setScope('all')">Toute la voix</button>
+          <button type="button" [class.active]="scope() === 'selection' && !!selection()" [attr.aria-pressed]="scope() === 'selection' && !!selection()" (click)="setScope('selection')" [disabled]="!selection()">La sélection</button>
+        </div>
+      </header>
+
+      <div class="presets" role="group" aria-label="Préréglages">
+        @for (p of presets; track p.id) {
+          <button type="button" class="chip" [class.active]="preset() === p.id" [attr.aria-pressed]="preset() === p.id" (click)="usePreset(p.id)">{{ p.label }}</button>
+        }
+        @if (!preset()) {
+          <span class="chip active perso">Perso</span>
+        }
+      </div>
+
+      <div class="knobs">
+        <label class="knob">
+          <span>Réverb « Riad » <span class="num muted">{{ percent(fx().reverb) }}</span></span>
+          <input type="range" class="filled" min="0" max="1" step="0.01" [value]="fx().reverb" [style.--p]="fx().reverb * 100 + '%'" (input)="setFx('reverb', num($event))" (change)="apply()" />
+        </label>
+        <label class="knob">
+          <span>Écho <span class="num muted">{{ percent(fx().echo) }}</span></span>
+          <input type="range" class="filled" min="0" max="1" step="0.01" [value]="fx().echo" [style.--p]="fx().echo * 100 + '%'" (input)="setFx('echo', num($event))" (change)="apply()" />
+        </label>
+        <label class="knob">
+          <span>Ampli guitare <span class="num muted">{{ fx().drive ? percent(fx().drive) : 'coupé' }}</span></span>
+          <input type="range" class="filled" min="0" max="1" step="0.01" [value]="fx().drive" [style.--p]="fx().drive * 100 + '%'" (input)="setFx('drive', num($event))" (change)="apply()" />
+        </label>
+        <label class="switch">
+          <input type="checkbox" role="switch" [checked]="fx().radio" (change)="setFx('radio', checked($event)); apply()" />
+          <span><strong>Voix radio</strong><small class="muted">Son « téléphone »</small></span>
+        </label>
+      </div>
+
+      <h3 class="sub">Placement</h3>
+      <div class="knobs">
+        <label class="knob">
+          <span>Panoramique <span class="num muted">{{ panLabel(voicePan()) }}</span></span>
+          <input type="range" min="-1" max="1" step="0.01" [value]="voicePan()" (input)="voicePan.set(num($event))" (change)="apply()" />
+        </label>
+        <label class="knob">
+          <span>Calage de la voix <span class="num muted">{{ offsetMs() > 0 ? '+' : '' }}{{ offsetMs() }} ms</span></span>
+          <input type="range" min="-500" max="500" step="5" [value]="offsetMs()" (input)="offsetMs.set(num($event))" (change)="apply()" />
+        </label>
+      </div>
+      <p class="hint muted">Le calage est réglé automatiquement après la prise (retard du micro). Si ta voix arrive un poil en retard sur le beat, tire vers la gauche.</p>
+    </section>
+
+    <!-- Finir : enregistrer ou télécharger le mix. -->
+    <section class="finish" aria-label="Finir">
+      <button type="button" (click)="save()" [disabled]="saving() || recording()">
+        {{ saving() ? (progress() ? progress() + ' %' : 'Mixage…') : 'Enregistrer dans Mes prises' }}
+      </button>
+      <button type="button" class="secondary" (click)="download()" [disabled]="saving() || recording()">Télécharger le mix (.wav)</button>
+      @if (message()) {
+        <p class="success" role="status">{{ message() }} <a routerLink="/bibliotheque/prises">Voir Mes prises</a></p>
+      }
+      @if (saveError()) {
+        <p class="error" role="alert">{{ saveError() }}</p>
+      }
+    </section>
+  }
+
+  <aside class="more muted">
+    Besoin de caler ton tempo ? <a routerLink="/studio/outils">Métronome et accordeur</a> · Envie de percus marocaines par-dessus ? <a routerLink="/studio/table">La Table</a>
+  </aside>
+}

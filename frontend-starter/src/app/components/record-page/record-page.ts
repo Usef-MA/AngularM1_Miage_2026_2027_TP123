@@ -11,11 +11,10 @@ import { CoverComponent } from '../cover/cover';
 import { LoaderComponent } from '../loader/loader';
 
 /**
- * Studio > Record, version simple (le vrai studio I1 aura son propre cahier) :
- * on choisit une instru parmi ses pistes, les pistes publiques et celles
- * partagées avec soi ; « Poser ma voix » la lance dans le lecteur et ouvre son
- * panneau « Enregistrer » (Mission 7 : micro, ampli virtuel, envoi de la prise
- * liée à l'instru par `basedOn`). La prise se range dans Bibliothèque > Mes prises.
+ * Studio > Record : on choisit une instru parmi ses pistes, les pistes
+ * publiques et celles partagées avec soi ; « Poser ma voix » ouvre la session
+ * studio sur cette instru (StudioSessionComponent : voix, effets, mix). Le mix
+ * se range dans Bibliothèque > Mes prises (lié à l'instru par `basedOn`).
  */
 @Component({
   imports: [CoverComponent, LoaderComponent, RouterLink],
@@ -53,11 +52,5 @@ export class RecordPageComponent {
     this.tracks.set(items);
     this.loading.set(false);
     console.debug('[Record]', this.instrus().length, 'instru(s)');
-  }
-
-  /** Lance l'instru et ouvre le panneau d'enregistrement du lecteur. */
-  record(track: Track): void {
-    console.log('[Record] Poser ma voix sur', track.title);
-    this.playback.record({ id: track.id, title: track.title, bpm: track.bpm ?? null, ownerId: track.ownerId });
   }
 }

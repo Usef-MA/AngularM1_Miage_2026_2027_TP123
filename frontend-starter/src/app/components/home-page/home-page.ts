@@ -103,8 +103,4 @@ export class HomePageComponent {
     const last = this.last();
     if (last) this.playback.resume(last);
   }
-
-  record(track: Track): void {
-    this.playback.record({ id: track.id, title: track.title, bpm: track.bpm ?? null, ownerId: track.ownerId });
-  }
 }

@@ -1,12 +1,12 @@
 <header class="head">
   <h1>Record</h1>
-  <p class="muted">Choisis une instru, mets ton casque, et pose ta voix ou ta guitare par-dessus.</p>
+  <p class="muted">Ton petit studio : choisis une instru, pose ta voix dessus, ajoute des effets, et garde ton mix.</p>
 </header>
 
 <ol class="steps" aria-label="Comment ça marche">
   <li><span class="n" aria-hidden="true">1</span><span><strong>Choisis une instru</strong> ci-dessous.</span></li>
-  <li><span class="n" aria-hidden="true">2</span><span><strong>Le lecteur s’ouvre</strong> avec le panneau Enregistrer : micro, ampli, prise.</span></li>
-  <li><span class="n" aria-hidden="true">3</span><span><strong>Ta prise se range</strong> dans <a routerLink="/bibliotheque/prises">Mes prises</a>.</span></li>
+  <li><span class="n" aria-hidden="true">2</span><span><strong>Enregistre ta voix</strong> : décompte, l’instru part, seul ton micro est enregistré.</span></li>
+  <li><span class="n" aria-hidden="true">3</span><span><strong>Mets des effets</strong> (réverb, écho…) sur toute ta voix ou un passage, puis garde le mix dans <a routerLink="/bibliotheque/prises">Mes prises</a>.</span></li>
 </ol>
 
 <h2 class="list-title">Instrus</h2>
@@ -23,10 +23,10 @@
           <span class="title">{{ instru.track.title }}</span>
           <span class="muted">{{ line(instru) }}</span>
         </span>
-        <button type="button" class="secondary" (click)="record(instru.track)" [attr.aria-label]="'Poser ma voix sur ' + instru.track.title">
+        <a class="go" [routerLink]="['/studio/record', instru.track.id]" [queryParams]="{ title: instru.track.title, bpm: instru.track.bpm || null }" [attr.aria-label]="'Ouvrir le studio sur ' + instru.track.title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
           Poser ma voix
-        </button>
+        </a>
       </li>
     }
   </ul>

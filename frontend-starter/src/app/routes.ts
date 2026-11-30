@@ -73,6 +73,12 @@ export const routes: Routes = [
             loadComponent: () => import('./components/record-page/record-page').then((m) => m.RecordPageComponent),
           },
           {
+            // Rendu : session studio sur une instru (voix, effets, mix).
+            path: 'record/:id',
+            title: 'Session studio · Dar Sout',
+            loadComponent: () => import('./components/studio-session/studio-session').then((m) => m.StudioSessionComponent),
+          },
+          {
             path: 'outils',
             title: 'Outils · Dar Sout',
             loadComponent: () => import('./components/tools-page/tools-page').then((m) => m.ToolsPageComponent),

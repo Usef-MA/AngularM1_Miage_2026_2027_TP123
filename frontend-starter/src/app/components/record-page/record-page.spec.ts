@@ -44,11 +44,9 @@ describe('RecordPageComponent (Studio > Record)', () => {
     expect(fixture.nativeElement.querySelector('.instrus .muted').textContent).toContain('Sanaa · 96 BPM');
   });
 
-  it('« Poser ma voix » lance l’instru et ouvre le panneau d’enregistrement', async () => {
-    const record = vi.spyOn(TestBed.inject(PlaybackService), 'record').mockImplementation(() => undefined);
+  it('« Poser ma voix » ouvre la session studio sur l’instru (titre et tempo dans l’adresse)', async () => {
     const fixture = await load([], [t('b', 'Taliouine', { ownerId: 'o', ownerName: 'Sanaa', bpm: 82 })]);
-    fixture.nativeElement.querySelector('.instrus button').click();
-    expect(record).toHaveBeenCalledWith({ id: 'b', title: 'Taliouine', bpm: 82, ownerId: 'o' });
+    expect(fixture.nativeElement.querySelector('.instrus .go').getAttribute('href')).toBe('/studio/record/b?title=Taliouine&bpm=82');
   });
 
   it('une source en panne n’empêche pas d’afficher les autres', async () => {
