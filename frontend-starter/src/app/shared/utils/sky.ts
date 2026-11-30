@@ -68,3 +68,29 @@ export function skyHour(search: string, now: Date): number {
   const n = value === null || value.trim() === '' ? NaN : Number(value);
   return Number.isInteger(n) && n >= 0 && n <= 23 ? n : now.getHours();
 }
+
+/** Retombée de la pulsation à chaque image : monte d'un coup, redescend doucement. */
+export const PULSE_FALL = 0.035;
+
+/**
+ * Le ciel vit avec la musique : l'astre pulse avec le volume (moyenne G/D des
+ * vu-mètres). Monte tout de suite sur un coup, redescend lentement.
+ */
+export function skyPulse(previous: number, left: number, right: number, fall = PULSE_FALL): number {
+  const level = Math.min(1, Math.max(0, (left + right) / 2));
+  return Math.max(level, previous - fall, 0);
+}
+
+/** Clé de session : l'ouverture « la ville s'allume » ne se joue qu'une fois par visite. */
+export const INTRO_KEY = 'darsout-intro-vue';
+
+/** Vrai la première fois de la session (et le note) ; faux si déjà vue ou si le stockage est bloqué. */
+export function takeIntro(storage: Pick<Storage, 'getItem' | 'setItem'> | undefined): boolean {
+  try {
+    if (!storage || storage.getItem(INTRO_KEY)) return false;
+    storage.setItem(INTRO_KEY, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}

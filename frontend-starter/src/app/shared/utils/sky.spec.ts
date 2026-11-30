@@ -1,4 +1,4 @@
-import { momentWord, skyFor, skyHour, starField } from './sky';
+import { momentWord, skyFor, skyHour, skyPulse, starField, takeIntro } from './sky';
 
 describe('ciel de la médina', () => {
   it('skyFor : aube, jour, coucher et nuit selon l\'heure', () => {
@@ -32,5 +32,22 @@ describe('ciel de la médina', () => {
     expect(skyHour('', now)).toBe(18);
     expect(skyHour('?heure=25', now)).toBe(18);
     expect(skyHour('?heure=', now)).toBe(18);
+  });
+
+  it('skyPulse : monte d\'un coup avec le volume, redescend doucement', () => {
+    expect(skyPulse(0, 0.8, 0.6)).toBeCloseTo(0.7);
+    expect(skyPulse(0.7, 0, 0)).toBeCloseTo(0.665);
+    expect(skyPulse(0.01, 0, 0)).toBe(0);
+    expect(skyPulse(0, 3, 3)).toBe(1);
+  });
+
+  it('takeIntro : une seule fois par session, et jamais si le stockage est bloqué', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    expect(takeIntro(storage)).toBe(true);
+    expect(takeIntro(storage)).toBe(false);
+    const blocked = { getItem: () => { throw new Error('bloqué'); }, setItem: () => undefined };
+    expect(takeIntro(blocked)).toBe(false);
+    expect(takeIntro(undefined)).toBe(false);
   });
 });

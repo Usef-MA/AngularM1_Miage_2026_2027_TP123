@@ -78,7 +78,7 @@
 } @else {
   <main class="guest" [attr.data-phase]="sky.phase" [style.--sky-top]="sky.top" [style.--sky-middle]="sky.middle" [style.--sky-horizon]="sky.horizon">
     <!-- Le même ciel que l'Accueil, en plein écran, derrière la carte de connexion. -->
-    <app-medina-sky class="backdrop" [hour]="hour" />
+    <app-medina-sky class="backdrop" [hour]="hour" [intro]="true" />
     <router-outlet />
   </main>
 }
