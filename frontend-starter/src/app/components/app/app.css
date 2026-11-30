@@ -105,12 +105,16 @@
 
 /* Visiteur non connecté : la carte de connexion au centre de l'écran. */
 .guest {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 100vh;
-  padding: 2rem 1.2rem;
+  padding: 2rem 1.2rem 22vh;
   background: var(--sidebar);
+  isolation: isolate;
 }
+.guest .backdrop { --city-h: 26vh; position: fixed; inset: 0; z-index: -1; border-radius: 0; }
+@media (max-width: 820px) { .guest .backdrop { --city-h: 15vh; } .guest { padding-bottom: 14vh; } }
 
 /* Téléphone : plus de barre latérale. Une petite barre en haut, et une barre
    d'onglets en bas (les quatre pièces et la recherche), comme dans le cahier. */

@@ -77,6 +77,8 @@
   </div>
 } @else {
   <main class="guest">
+    <!-- Le même ciel que l'Accueil, en plein écran, derrière la carte de connexion. -->
+    <app-medina-sky class="backdrop" [hour]="hour" />
     <router-outlet />
   </main>
 }

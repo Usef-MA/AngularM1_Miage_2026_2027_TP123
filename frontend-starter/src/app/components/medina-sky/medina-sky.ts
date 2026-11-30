@@ -26,7 +26,7 @@ const FRONDS = [-165, -130, -95, -55, -20, 15];
         }
       }
       <span class="body" [class.moon]="sky().body.kind === 'lune'" [style.left.%]="sky().body.x" [style.top.%]="sky().body.y"></span>
-      <svg class="city" viewBox="0 0 1200 140" preserveAspectRatio="xMidYMax slice">
+      <svg class="city" viewBox="0 0 1200 140" preserveAspectRatio="xMaxYMax slice">
         <!-- Ville du fond, plus pâle. -->
         <g class="far" [attr.fill]="sky().city">
           <rect x="30" y="88" width="70" height="52" /><rect x="120" y="80" width="60" height="60" /><rect x="200" y="94" width="80" height="46" />
@@ -86,14 +86,14 @@ const FRONDS = [-165, -130, -95, -55, -20, 15];
       width: 36px; height: 36px; margin: -18px 0 0 -18px; background: transparent;
       box-shadow: inset -9px 4px 0 0 #F3E9CF, 0 0 40px 6px #F3E9CF22;
     }
-    .city { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 118px; }
+    .city { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: var(--city-h, 118px); }
     .far { opacity: 0.45; }
     /* Pas de fin liseré entre deux maisons voisines. */
     .city rect { shape-rendering: crispEdges; }
     .content { position: relative; }
     @keyframes twinkle { from { opacity: 0.25; } to { opacity: 0.95; } }
     @media (prefers-reduced-motion: reduce) { .star { animation: none; } }
-    @media (max-width: 820px) { :host { border-radius: 18px; } .city { height: 92px; } }
+    @media (max-width: 820px) { :host { border-radius: 18px; } .city { height: var(--city-h, 92px); } }
   `,
   host: {
     '[style.--sky-top]': 'sky().top',
