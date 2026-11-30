@@ -314,3 +314,35 @@ describe("GET /api/tracks/:id/audio", () => {
     assert.equal(findOne.mock.callCount(), 0);
   });
 });
+
+describe("PATCH /api/tracks/:id/title (renommer)", () => {
+  const patch = (id, body) => call(`/api/tracks/${id}/title`, { method: "PATCH", body: JSON.stringify(body) });
+
+  test("400 si le titre est absent, vide, pas une chaîne ou trop long", async () => {
+    const update = mock.method(Track, "findOneAndUpdate");
+    for (const body of [{}, { title: "" }, { title: "   " }, { title: 42 }, { title: "x".repeat(121) }]) {
+      assert.equal((await patch(TRACK_ID, body)).status, 400);
+    }
+    assert.equal(update.mock.callCount(), 0);
+  });
+
+  test("404 si l'identifiant est invalide ou si la piste n'est pas à moi", async () => {
+    assert.equal((await patch("pas-un-id", { title: "Essaouira" })).status, 404);
+    mock.method(Track, "findOneAndUpdate", async () => null);
+    assert.equal((await patch(TRACK_ID, { title: "Essaouira" })).status, 404);
+  });
+
+  test("200 : titre nettoyé, seul le propriétaire peut renommer", async () => {
+    const doc = new Track({
+      _id: TRACK_ID, ownerId: USER_ID, title: "Essaouira, au port",
+      originalName: "e.mp3", storedName: "x.mp3", mimeType: "audio/mpeg", size: 42,
+    });
+    const update = mock.method(Track, "findOneAndUpdate", async () => doc);
+    const r = await patch(TRACK_ID, { title: "  Essaouira, au port  " });
+    assert.equal(r.status, 200);
+    const [filter, change] = update.mock.calls[0].arguments;
+    assert.deepEqual(filter, { _id: TRACK_ID, ownerId: USER_ID });
+    assert.deepEqual(change, { $set: { title: "Essaouira, au port" } });
+    assert.equal((await r.json()).title, "Essaouira, au port");
+  });
+});

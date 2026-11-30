@@ -31,6 +31,11 @@ export class TrackService {
 
   /** `basedOn` (Mission 7) : piste par-dessus laquelle une prise a été enregistrée. */
   /** Dar Sout : enregistre le tempo détecté par le navigateur (propriétaire seulement). */
+  /** Renomme une de mes pistes. */
+  rename(id: string, title: string) {
+    return this.http.patch<Track>(`/api/tracks/${id}/title`, { title });
+  }
+
   setBpm(id: string, bpm: number) {
     return this.http.patch<Track>(`/api/tracks/${id}/bpm`, { bpm });
   }

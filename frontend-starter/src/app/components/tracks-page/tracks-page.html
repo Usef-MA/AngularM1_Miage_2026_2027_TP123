@@ -80,6 +80,22 @@
         <app-cover class="art" [seed]="track.title" [scrim]="false" />
 
         <div class="track-info">
+          @if (editingId() === track.id) {
+            <form class="rename" (submit)="$event.preventDefault(); saveTitle(track)">
+              <input
+                #titleInput
+                class="rename-input"
+                [value]="track.title"
+                maxlength="120"
+                [attr.aria-label]="'Nouveau titre pour ' + track.title"
+                (input)="draftTitle.set(titleInput.value)"
+                (keydown.escape)="cancelRename()"
+                [disabled]="renaming()"
+              />
+              <button type="submit" class="small" [disabled]="renaming() || !draftTitle().trim()">OK</button>
+              <button type="button" class="small secondary" (click)="cancelRename()" [disabled]="renaming()">Annuler</button>
+            </form>
+          } @else {
           <h3>
             {{ track.title }}
             @if (track.isPublic) {
@@ -92,6 +108,7 @@
               <span class="badge take">Prise</span>
             }
           </h3>
+          }
           <p class="file-name">{{ track.originalName }}</p>
         </div>
 
@@ -100,6 +117,17 @@
         <time class="col muted num" [attr.datetime]="track.createdAt">{{ track.createdAt | date: 'dd/MM/yy' }}</time>
 
         <div class="actions">
+          <!-- Renommer la piste. -->
+          <button
+            type="button"
+            class="icon rename-btn"
+            (click)="startRename(track)"
+            [disabled]="editingId() === track.id || deletingId() === track.id"
+            [attr.aria-label]="'Renommer ' + track.title"
+            title="Renommer"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+          </button>
           <!-- Mission 9 : partager avec des amis. -->
           <button
             type="button"

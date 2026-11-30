@@ -139,4 +139,41 @@ describe('TracksPageComponent — lecture', () => {
     put.flush({ ...track, sharedWith: [] });
     http.verify();
   });
+
+  it('renommer : le crayon ouvre un champ, Entrée envoie le nouveau titre et met la ligne à jour', () => {
+    const fixture = TestBed.createComponent(TracksPageComponent);
+    const page = fixture.componentInstance;
+    http.expectOne((r) => r.url === '/api/tracks').flush({ items: [track], page: 1, limit: 5, total: 1, pages: 1 });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    (el.querySelector('.rename-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const input = el.querySelector('.rename-input') as HTMLInputElement;
+    expect(input.value).toBe('Blues en La');
+    input.value = '  Blues en La (live)  ';
+    input.dispatchEvent(new Event('input'));
+    (el.querySelector('.rename') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const req = http.expectOne('/api/tracks/t1/title');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ title: 'Blues en La (live)' });
+    req.flush({ ...track, title: 'Blues en La (live)' });
+    fixture.detectChanges();
+    expect(page.editingId()).toBeUndefined();
+    expect(el.querySelector('.track-info h3')?.textContent).toContain('Blues en La (live)');
+  });
+
+  it('renommer : Échap annule sans rien envoyer', () => {
+    const fixture = TestBed.createComponent(TracksPageComponent);
+    http.expectOne((r) => r.url === '/api/tracks').flush({ items: [track], page: 1, limit: 5, total: 1, pages: 1 });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('.rename-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    el.querySelector('.rename-input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(el.querySelector('.rename-input')).toBeNull();
+    http.expectNone('/api/tracks/t1/title');
+  });
 });

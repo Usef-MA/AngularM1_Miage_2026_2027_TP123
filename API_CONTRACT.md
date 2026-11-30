@@ -16,6 +16,7 @@ Le contrat HTTP ne dépend pas du choix de persistance : le backend fourni utili
 | GET | `/tracks/public?q=&page=1&limit=5` | JWT | `Page<PublicTrack>` (mini-projet) |
 | PATCH | `/tracks/:id/visibility` | `{isPublic}` + JWT | `200 Track` (mini-projet) |
 | PATCH | `/tracks/:id/bpm` | `{bpm}` + JWT | `200 Track` (Dar Sout) |
+| PATCH | `/tracks/:id/title` | `{title}` + JWT | `200 Track` (renommer ; 1 à 120 caractères, `400` sinon, `404` si pas ma piste) |
 | GET | `/tracks/:id/audio` | JWT | flux audio (propriétaire, ou tout utilisateur si la piste est publique) |
 | DELETE | `/tracks/:id` | JWT | `204` (bonus). Dar Sout : retire aussi les « J'aime » de la piste |
 | GET | `/likes?page=1&limit=5` | JWT | `Page<LikedTrack>` (Dar Sout) |

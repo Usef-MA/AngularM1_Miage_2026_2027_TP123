@@ -155,6 +155,8 @@ const upload = multer({
 /** Bornes du tempo accepté par PATCH /api/tracks/:id/bpm. */
 export const MIN_BPM = 40;
 export const MAX_BPM = 220;
+/** Longueur maximale d'un titre de piste (PATCH /api/tracks/:id/title). */
+export const MAX_TITLE = 120;
 
 export function createApp() {
   const app = express();
@@ -448,6 +450,38 @@ export function createApp() {
    * Dar Sout : enregistre le tempo d'une piste, calculé par le navigateur
    * (décodage + autocorrélation). Seul le propriétaire peut le modifier.
    */
+  /** Renommer une de mes pistes (le « U » du CRUD des pistes). */
+  app.patch("/api/tracks/:id/title", auth, async (req, res, next) => {
+    try {
+      const value = req.body?.title;
+      const title = typeof value === "string" ? value.trim() : "";
+      if (!title || title.length > MAX_TITLE) {
+        console.warn(`[tracks] Titre invalide pour ${req.params.id}`);
+        return res.status(400).json({ message: `Le titre doit faire entre 1 et ${MAX_TITLE} caractères` });
+      }
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        console.warn(`[tracks] Identifiant invalide : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      const track = await Track.findOneAndUpdate(
+        { _id: req.params.id, ownerId: req.auth.sub },
+        { $set: { title } },
+        { new: true, runValidators: true },
+      );
+      if (!track) {
+        console.warn(`[tracks] Titre non modifiable : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      console.log(`[tracks] Piste ${track.id} renommée`);
+      res.json(track.toPublic());
+    } catch (error) {
+      console.error("[tracks] Erreur de renommage", error);
+      next(error);
+    }
+  });
+
   app.patch("/api/tracks/:id/bpm", auth, async (req, res, next) => {
     try {
       const value = req.body?.bpm;

@@ -220,6 +220,47 @@ export class TracksPageComponent {
    * ou la repasse en privé. La ligne n'est modifiée qu'après la réponse du
    * serveur : l'icône affichée correspond toujours à l'état réel.
    */
+  /** Renommer : la ligne passe en champ de saisie (Entrée = enregistrer, Échap = annuler). */
+  readonly editingId = signal<string | undefined>(undefined);
+  readonly draftTitle = signal('');
+  readonly renaming = signal(false);
+
+  startRename(track: Track): void {
+    this.editingId.set(track.id);
+    this.draftTitle.set(track.title);
+    // Le champ apparaît au prochain rendu : on le sélectionne pour taper directement.
+    setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>('.rename-input');
+      input?.focus();
+      input?.select();
+    });
+  }
+
+  cancelRename(): void {
+    this.editingId.set(undefined);
+  }
+
+  saveTitle(track: Track): void {
+    const title = this.draftTitle().trim();
+    if (this.renaming() || !title) return;
+    if (title === track.title) return this.cancelRename();
+    this.renaming.set(true);
+    this.service
+      .rename(track.id, title)
+      .pipe(finalize(() => this.renaming.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.tracks.update((list) => list.map((item) => (item.id === track.id ? { ...item, title: updated.title } : item)));
+          this.editingId.set(undefined);
+          this.notify(`Piste renommée : « ${updated.title} ».`);
+        },
+        error: (error: HttpErrorResponse) => {
+          console.error('[TracksPage] Renommage impossible', error);
+          this.notify(error.error?.message ?? 'Le renommage a échoué, réessaie.');
+        },
+      });
+  }
+
   toggleVisibility(track: Track): void {
     if (this.togglingId()) return;
     const isPublic = !track.isPublic;
