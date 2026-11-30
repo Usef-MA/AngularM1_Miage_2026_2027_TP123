@@ -43,6 +43,32 @@ describe('AudioPlayerComponent', () => {
     expect(engine.load).toHaveBeenNthCalledWith(2, 'blob:piste-2');
   });
 
+  it('« Télécharger » enregistre la piste en cours sous son titre avec la bonne extension', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ blob: async () => ({ type: 'audio/mpeg' }) } as unknown as Response);
+    const saved: { href: string; download: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push({ href: this.href, download: this.download });
+    });
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.componentRef.setInput('src', 'blob:http://localhost/piste-1');
+    fixture.componentRef.setInput('title', 'Nuit à Fès');
+    fixture.detectChanges();
+
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.tool.download')!;
+    expect(button.disabled).toBe(false);
+    await fixture.componentInstance.download();
+
+    expect(saved).toEqual([{ href: 'blob:http://localhost/piste-1', download: 'Nuit à Fès.mp3' }]);
+    vi.restoreAllMocks();
+  });
+
+  it('« Télécharger » est désactivé tant qu\'aucune piste n\'est chargée', () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.tool.download')!;
+    expect(button.disabled).toBe(true);
+  });
+
   it('calcule la forme d\'onde de la nouvelle piste', async () => {
     const fixture = TestBed.createComponent(AudioPlayerComponent);
     fixture.componentRef.setInput('src', 'blob:piste-1');

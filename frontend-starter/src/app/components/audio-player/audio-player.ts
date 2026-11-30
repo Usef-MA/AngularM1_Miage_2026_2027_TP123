@@ -27,6 +27,7 @@ import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RecorderService } from '../../shared/services/recorder.service';
 import { TrackService } from '../../shared/services/track.service';
 import { Track } from '../../shared/models/track.model';
+import { downloadName, saveBlobUrl } from '../../shared/utils/download';
 import { AMP_MODELS, AmpModel, takeTitle } from '../../shared/utils/amp';
 import { SocialService } from '../../shared/services/social.service';
 import { AuthService } from '../../shared/services/auth.service';
@@ -195,6 +196,31 @@ export class AudioPlayerComponent implements OnDestroy {
     if (a !== null) return `A posé à ${formatTime(a)}. Laisse jouer jusqu'à la fin du passage, puis B.`;
     return 'Pose A au début du passage, puis B à la fin : il tournera en boucle.';
   });
+
+  /** Rendu : vrai pendant la préparation du téléchargement (évite le double clic). */
+  readonly downloading = signal(false);
+
+  /**
+   * Télécharge la piste en cours. L'audio est déjà dans le navigateur (URL de blob
+   * chargée avec le jeton), donc pas de nouvel appel au serveur : on relit juste
+   * son type pour donner la bonne extension au fichier.
+   */
+  async download(): Promise<void> {
+    const src = this.src();
+    if (!src || this.downloading()) return;
+    this.downloading.set(true);
+    try {
+      let type = '';
+      try {
+        type = (await (await fetch(src)).blob()).type;
+      } catch {
+        // Type inconnu : le fichier est quand même téléchargé, sans extension.
+      }
+      saveBlobUrl(src, downloadName(this.title(), type));
+    } finally {
+      this.downloading.set(false);
+    }
+  }
 
   /** Ouvre un panneau (Studio, Pratique ou Enregistrer) et ferme les autres. */
   togglePanel(panel: 'studio' | 'practice' | 'record' | 'comments'): void {
