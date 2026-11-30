@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { ToolsPageComponent } from './tools-page';
 
@@ -28,6 +29,7 @@ describe('ToolsPageComponent', () => {
   let engine: AudioEngineService;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     engine = TestBed.inject(AudioEngineService);
     vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
     vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);

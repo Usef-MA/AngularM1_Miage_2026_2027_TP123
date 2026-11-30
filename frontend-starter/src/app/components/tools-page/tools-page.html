@@ -1,12 +1,13 @@
 <header class="page-head">
   <h1>Outils</h1>
-  <p class="muted">Accorde ta guitare et travaille en rythme.</p>
+  <p class="muted">Les deux outils de base d'un musicien, avant d'enregistrer dans le <a routerLink="/studio/record">Studio</a>.</p>
 </header>
 
 <div class="cards">
   <!-- Accordeur -->
   <section class="card tuner" aria-labelledby="tuner-title" [class.tuned]="tuned()">
     <h2 id="tuner-title">Accordeur</h2>
+    <p class="use muted">Joue une corde (guitare, oud, guembri…) : l'aiguille dit si la note est trop grave ou trop aiguë. Utile avant une prise, sinon ta guitare sonne faux sur l'instru.</p>
 
     <div class="gauge" aria-hidden="true">
       <svg viewBox="-110 -105 220 120">
@@ -60,6 +61,7 @@
   <!-- Métronome -->
   <section class="card metronome" aria-labelledby="metronome-title">
     <h2 id="metronome-title">Métronome</h2>
+    <p class="use muted">Un clic régulier pour t'entraîner à jouer ou rapper en rythme. Commence lentement, puis monte le tempo jusqu'à celui de l'instru.</p>
 
     <div class="dots" aria-hidden="true">
       @for (beat of beats(); track beat) {

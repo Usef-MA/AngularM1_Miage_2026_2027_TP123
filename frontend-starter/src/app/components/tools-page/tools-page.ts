@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
@@ -14,7 +15,7 @@ const NEEDLE_SMOOTHING = 0.25;
  * Les deux utilisent l'AudioContext du moteur audio de l'application.
  */
 @Component({
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, RouterLink],
   templateUrl: './tools-page.html',
   styleUrl: './tools-page.css',
 })

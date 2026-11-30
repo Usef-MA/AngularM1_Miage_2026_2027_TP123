@@ -4,6 +4,8 @@
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.4rem; margin-top: 2rem; }
 .card { display: grid; justify-items: center; align-content: start; gap: 1rem; padding: 1.6rem 1.4rem; text-align: center; background: var(--sidebar) var(--plaster); border-radius: 18px; }
 .card h2 { justify-self: start; font-size: 1.1rem; }
+.use { justify-self: start; max-width: 46ch; margin: -0.3rem 0 0; font-size: 0.85rem; line-height: 1.45; text-align: left; }
+.page-head a { color: var(--accent); font-weight: 600; }
 
 /* ---- Accordeur ---- */
 .gauge { width: min(260px, 100%); }
