@@ -1,4 +1,4 @@
-import { AMP_MODELS, baseType, distortionCurve, makeupGain, pickRecordingType, takeFileName, takeTitle, toneFrequency } from './amp';
+import { AMP_MODELS, baseType, isGuitarModel, micConstraints, distortionCurve, makeupGain, pickRecordingType, takeFileName, takeTitle, toneFrequency } from './amp';
 
 describe('amp (simulateur d’ampli)', () => {
   it('distortionCurve : courbe en S, symétrique, de -1 à 1', () => {
@@ -44,5 +44,17 @@ describe('amp (simulateur d’ampli)', () => {
     expect(takeFileName('audio/webm;codecs=opus')).toBe('prise.webm');
     expect(takeFileName('audio/mp4')).toBe('prise.m4a');
     expect(takeTitle('Blues en La', new Date(2026, 10, 19, 14, 5))).toBe('Prise — Blues en La (19/11 14:05)');
+  });
+});
+
+describe('voix ou guitare (rendu : plus de larsen)', () => {
+  it('la voix garde l\'annulation d\'écho, la guitare la coupe', () => {
+    expect(micConstraints('voice')).toEqual({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
+    expect(micConstraints('crunch')).toEqual({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
+  });
+
+  it('seuls Clean, Crunch et Disto sont des sons d\'ampli guitare', () => {
+    expect(isGuitarModel('voice')).toBe(false);
+    expect((['clean', 'crunch', 'disto'] as const).every(isGuitarModel)).toBe(true);
   });
 });

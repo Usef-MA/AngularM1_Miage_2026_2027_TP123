@@ -326,8 +326,9 @@ describe('AudioPlayerComponent', () => {
       const el: HTMLElement = fixture.nativeElement;
 
       const models = Array.from(el.querySelectorAll('.amp-models button')).map((b) => b.textContent?.trim());
-      expect(models).toEqual(['Clean', 'Crunch', 'Disto']);
-      (el.querySelectorAll('.amp-models button')[2] as HTMLButtonElement).click();
+      expect(models).toEqual(['Voix', 'Clean', 'Crunch', 'Disto']);
+      expect(el.querySelector('.knob')).toBeNull(); // pas de réglages d'ampli pour la voix
+      (el.querySelectorAll('.amp-models button')[3] as HTMLButtonElement).click();
       expect(setModel).toHaveBeenCalledWith('disto');
 
       (el.querySelector('.rec') as HTMLButtonElement).click();

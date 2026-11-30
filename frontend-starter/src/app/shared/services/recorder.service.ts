@@ -6,7 +6,9 @@ import {
   AmpSettings,
   baseType,
   distortionCurve,
+  isGuitarModel,
   makeupGain,
+  micConstraints,
   pickRecordingType,
   takeFileName,
   toneFrequency,
@@ -53,10 +55,14 @@ export class RecorderService {
 
   readonly state = signal<RecorderState>('idle');
   readonly error = signal('');
-  readonly model = signal<AmpModel>('crunch');
-  readonly settings = signal<AmpSettings>({ ...AMP_MODELS.crunch.settings });
-  /** Entendre sa guitare dans le casque pendant qu'on joue. */
-  readonly monitoring = signal(true);
+  /** Rendu : la voix par défaut (micro propre), l'ampli guitare est une option. */
+  readonly model = signal<AmpModel>('voice');
+  readonly settings = signal<AmpSettings>({ ...AMP_MODELS.voice.settings });
+  /**
+   * S'entendre dans le casque pendant qu'on joue. Coupé par défaut : sans casque,
+   * le micro capte les haut-parleurs et le son « crie » (larsen).
+   */
+  readonly monitoring = signal(false);
   /** Durée de la prise en cours, en secondes. */
   readonly elapsed = signal(0);
   /** URL locale de la dernière prise, pour l'écouter avant de l'envoyer. */
@@ -75,10 +81,8 @@ export class RecorderService {
     this.state.set('asking');
     this.error.set('');
     try {
-      // Les traitements « téléphone » du navigateur abîment le son d'une guitare : on les coupe.
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      });
+      // Voix : annulation d'écho gardée (pas de larsen). Guitare : traitements coupés.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(this.model()) });
       this.graph = this.build(stream);
       this.applySettings();
       this.state.set('ready');
@@ -94,7 +98,14 @@ export class RecorderService {
   }
 
   setModel(model: AmpModel): void {
+    const switchesKind = isGuitarModel(model) !== isGuitarModel(this.model());
     this.model.set(model);
+    if (switchesKind && this.graph) {
+      // Passage voix ↔ guitare : on change les traitements du micro sans le rouvrir.
+      for (const track of this.graph.stream.getAudioTracks()) {
+        track.applyConstraints(micConstraints(model)).catch((error) => console.warn('[Recorder] Réglages du micro refusés', error));
+      }
+    }
     this.settings.set({ ...AMP_MODELS[model].settings });
     this.applySettings();
   }
@@ -227,10 +238,22 @@ export class RecorderService {
   private applySettings(): void {
     if (!this.graph) return;
     const { drive, tone } = this.settings();
-    this.graph.drive.gain.value = 1 + drive * 30;
-    this.graph.shaper.curve = distortionCurve(drive);
-    this.graph.tone.frequency.value = toneFrequency(tone);
-    this.graph.level.gain.value = makeupGain(drive);
+    if (!isGuitarModel(this.model())) {
+      // Voix : signal propre, on retire seulement le grondement sous 80 Hz.
+      this.graph.drive.gain.value = 1;
+      this.graph.shaper.curve = null;
+      this.graph.tone.frequency.value = 18000;
+      this.graph.cabLow.frequency.value = 80;
+      this.graph.cabHigh.frequency.value = 18000;
+      this.graph.level.gain.value = 1;
+    } else {
+      this.graph.drive.gain.value = 1 + drive * 30;
+      this.graph.shaper.curve = distortionCurve(drive);
+      this.graph.tone.frequency.value = toneFrequency(tone);
+      this.graph.cabLow.frequency.value = 90;
+      this.graph.cabHigh.frequency.value = 5500;
+      this.graph.level.gain.value = makeupGain(drive);
+    }
     this.graph.monitor.gain.value = this.monitoring() ? 1 : 0;
   }
 }

@@ -61,7 +61,7 @@ describe('RecorderService (jouer par-dessus)', () => {
   let engine: AudioEngineService;
   let context: FakeContext;
   let musicOut: FakeNode;
-  const micTrack = { stop: vi.fn() };
+  const micTrack = { stop: vi.fn(), applyConstraints: vi.fn().mockResolvedValue(undefined) };
 
   beforeEach(() => {
     context = new FakeContext();
@@ -70,7 +70,7 @@ describe('RecorderService (jouer par-dessus)', () => {
     vi.stubGlobal('MediaRecorder', FakeRecorder);
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [micTrack] }) },
+      value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [micTrack], getAudioTracks: () => [micTrack] }) },
     });
     URL.createObjectURL = vi.fn(() => 'blob:prise');
     URL.revokeObjectURL = vi.fn();
@@ -85,12 +85,26 @@ describe('RecorderService (jouer par-dessus)', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('demande le micro sans les traitements « téléphone » et passe à « ready »', async () => {
+  it('par défaut : mode Voix, micro avec annulation d\'écho, sans retour dans les haut-parleurs (pas de larsen)', async () => {
     await recorder.enable();
     expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     expect(recorder.state()).toBe('ready');
+    expect(recorder.model()).toBe('voice');
+    expect(recorder.monitoring()).toBe(false);
+    const shaper = context.nodes.find((n) => n.kind === 'shaper')!;
+    expect(shaper.curve).toBeNull();
+    expect(context.nodes.filter((n) => n.kind === 'gain').at(-1)!.gain.value).toBe(0);
+  });
+
+  it('passer à un son de guitare coupe les traitements « téléphone » du micro', async () => {
+    await recorder.enable();
+    recorder.setModel('crunch');
+    expect(micTrack.applyConstraints).toHaveBeenCalledWith({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
+    micTrack.applyConstraints.mockClear();
+    recorder.setModel('disto');
+    expect(micTrack.applyConstraints).not.toHaveBeenCalled();
   });
 
   it('branche micro → drive → saturation → tonalité → baffle → volume, et la musique dans le mélange', async () => {
@@ -121,6 +135,8 @@ describe('RecorderService (jouer par-dessus)', () => {
     recorder.setModel('disto');
     const shaper = context.nodes.find((n) => n.kind === 'shaper')!;
     expect(Array.from(shaper.curve!)).toEqual(Array.from(distortionCurve(AMP_MODELS.disto.settings.drive)));
+    recorder.setMonitoring(true);
+    expect(context.nodes.filter((n) => n.kind === 'gain').at(-1)!.gain.value).toBe(1);
     recorder.setMonitoring(false);
     expect(context.nodes.filter((n) => n.kind === 'gain').at(-1)!.gain.value).toBe(0);
   });

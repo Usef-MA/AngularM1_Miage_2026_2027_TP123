@@ -5,7 +5,7 @@
  *   « baffle » (on coupe l'extrême grave et l'extrême aigu, comme un HP de guitare) → volume
  */
 
-export type AmpModel = 'clean' | 'crunch' | 'disto';
+export type AmpModel = 'voice' | 'clean' | 'crunch' | 'disto';
 
 export interface AmpSettings {
   /** Quantité de saturation, de 0 à 1. */
@@ -14,8 +14,13 @@ export interface AmpSettings {
   tone: number;
 }
 
-/** Les trois sons classiques d'un ampli. */
+/**
+ * « Voix » (par défaut) : micro propre, sans ampli, avec l'annulation d'écho du
+ * navigateur — c'est ce qu'il faut pour poser sa voix sur une instru sans larsen.
+ * Puis les trois sons classiques d'un ampli guitare, à choisir soi-même.
+ */
 export const AMP_MODELS: Record<AmpModel, { label: string; settings: AmpSettings }> = {
+  voice: { label: 'Voix', settings: { drive: 0, tone: 1 } },
   clean: { label: 'Clean', settings: { drive: 0.05, tone: 0.6 } },
   crunch: { label: 'Crunch', settings: { drive: 0.45, tone: 0.55 } },
   disto: { label: 'Disto', settings: { drive: 0.85, tone: 0.45 } },
@@ -79,4 +84,20 @@ export function takeTitle(trackTitle: string, date = new Date()): string {
 
 export function takeFileName(type: string): string {
   return `prise.${EXTENSIONS[baseType(type)] ?? 'webm'}`;
+}
+
+/** Vrai pour les sons d'ampli guitare (saturation, baffle), faux pour la voix. */
+export function isGuitarModel(model: AmpModel): boolean {
+  return model !== 'voice';
+}
+
+/**
+ * Réglages du micro demandés au navigateur. Pour la voix, on garde l'annulation
+ * d'écho et la réduction de bruit (c'est elle qui empêche l'instru sortie des
+ * haut-parleurs de revenir dans le micro). Pour une guitare branchée sur une
+ * carte son, on les coupe : elles abîment le son.
+ */
+export function micConstraints(model: AmpModel): MediaTrackConstraints {
+  const voice = !isGuitarModel(model);
+  return { echoCancellation: voice, noiseSuppression: voice, autoGainControl: voice };
 }
