@@ -894,6 +894,33 @@ En relisant le sujet avant le rendu, un point du prototype n'était plus visible
 
 Tests : +11 (342) — 9 sur `downloadName` et `saveBlobUrl`, 2 sur le bouton du lecteur (nom et extension du fichier, bouton désactivé sans piste).
 
+## Après une démo à moi-même : larsen, studio et halqa
+
+Avant le rendu, j'ai repris l'appli comme si je la montrais à quelqu'un, et plusieurs choses n'allaient pas.
+
+**1. Le studio « criait ».** En posant ma voix sans casque, j'avais un larsen : un écho qui monte jusqu'à saturer. La cause : le micro était renvoyé directement dans les haut-parleurs (retour activé par défaut), il passait par l'ampli guitare (distorsion), et l'annulation d'écho du navigateur était coupée (c'est utile pour une guitare branchée, pas pour une voix). Correction : un mode **Voix** par défaut (micro propre, annulation d'écho gardée), le retour casque **coupé par défaut**, et l'ampli guitare devient une option qu'on choisit soi-même. Les réglages du micro sont calculés par une fonction pure (`micConstraints`), testée.
+
+**2. Le Record ne ressemblait pas à un studio.** Mon idée de départ, c'était de faire comme un rappeur sur FL Studio : je prends une instru, j'enregistre ma voix par-dessus, et après je travaille ma voix (effets sur toute la prise ou seulement sur un passage). L'ancienne version enregistrait le mélange instru + guitare d'un coup, sans retouche possible. J'ai donc fait une vraie **session studio** (`/studio/record/:id`) :
+
+- décompte de 4 temps au tempo de l'instru, puis l'instru part et **seul le micro est enregistré** ;
+- la prise s'affiche en **deuxième piste sous l'instru**, avec sa forme d'onde, et une tête de lecture commune (clic = se déplacer) ;
+- la voix est **calée automatiquement** : on mesure le décalage entre le lancement du micro et celui de l'instru, plus la latence de sortie du son. Un curseur permet d'ajuster à la main (± 500 ms) ;
+- **effets** : réverb « Riad », écho calé sur le tempo (une croche), voix radio, ampli guitare (coupé par défaut), avec des préréglages en un clic ; volume de chaque piste et panoramique ;
+- en **glissant** sur la piste voix, on sélectionne un passage, et on choisit d'appliquer les effets à toute la voix ou seulement à la sélection. Techniquement, la voix passe par deux branches (sèche et avec effets) dont on change le dosage aux bons moments (`setTargetAtTime`, fondu de 20 ms pour éviter un clic) ;
+- **mix final** : le même graphe WebAudio est rejoué dans un `OfflineAudioContext` (plus rapide que le temps réel), puis encodé en WAV (encodeur écrit à la main, 44 octets d'en-tête puis les échantillons 16 bits). Le format est choisi pour passer sous la limite de 25 Mo de l'API (stéréo, sinon mono, sinon 22 kHz). Le mix part dans **Mes prises** (lié à l'instru par `basedOn`, donc sans nouvelle route) ou se télécharge.
+
+Pour tester sans micro, j'ai utilisé le faux micro de Chrome (`--use-fake-device-for-media-stream`) : prise, sélection, effets et envoi ont marché de bout en bout (la prise de test a été supprimée ensuite).
+
+**3. On ne comprenait pas la Halqa.** En la montrant, la question était « c'est quoi l'intérêt ? ». La page Tes gens explique maintenant le principe : un texte court (la halqa, c'est le cercle autour des musiciens sur la place Jemaa el-Fna ; ici, ce sont les seuls à pouvoir écouter tes pistes privées), trois étapes (inviter, partager, voir l'activité), et un **cercle** avec moi au centre et mes amis autour (une couleur d'émail par personne). Sous chaque ami, ce qu'il m'a partagé et sa dernière activité (« 1 piste partagée avec toi · actif le 22 nov. »), calculés à partir des routes existantes.
+
+**4. Petites retouches.** Sur l'Accueil, le titre était écrit deux fois (sur la pochette et dessous) : je l'ai retiré de la pochette, et la rangée a un fondu sur le bord droit pour montrer qu'elle défile. Outils et Table ont une phrase qui dit à quoi ils servent (accordeur avant une prise, métronome pour s'entraîner en rythme, Table = boîte à rythmes marocaine).
+
+| | Tests ajoutés |
+|---|---|
+| Larsen (mode Voix, `micConstraints`) | +3 |
+| Halqa (`circleSeats`, `personColor`, `friendStats`, `statsLine`, page) | +5 |
+| Studio v2 (`studio-mix.ts` : sélection, plan des effets, calage, format d'export, encodage WAV ; page de session) | +13 |
+
 ## Bilan
 
 ### Ce que demande le sujet, et où le trouver
@@ -901,13 +928,13 @@ Tests : +11 (342) — 9 sur `downloadName` et `saveBlobUrl`, 2 sur le bouton du 
 | Demande du sujet | Où dans l'application | Mission |
 |---|---|---|
 | Gestion des utilisateurs | Connexion, Inscription, Profil (menu de l'avatar) | prototype, M-Design |
-| Upload de fichiers + données de formulaire | Bibliothèque › Mes pistes (« Importer une piste » : titre + fichier, barre de progression) ; Studio › Record (prise enregistrée envoyée avec `basedOn`) | prototype, M7 |
+| Upload de fichiers + données de formulaire | Bibliothèque › Mes pistes (« Importer une piste » : titre + fichier, barre de progression) ; Studio › Record (le mix de la session est envoyé avec `basedOn`) | prototype, M7, Studio v2 |
 | Download de fichiers | Bouton « Télécharger » du lecteur | Rendu |
 | Fichier public, recherché et trouvé par tout le monde | Interrupteur « Publique » dans Mes pistes ; Recherche › « Pistes publiques » | M4, étape 7 |
 | « Fichiers récemment ajoutés » | Accueil › « Récemment ajouté » ; Recherche avec le champ vide | étapes 7 et 8 |
 | Fichier privé partagé avec des amis | Mes pistes › bouton « Partager » ; chez l'ami : Bibliothèque › Partagées avec moi | M9, étape 4 |
 | Stopper un partage | Même menu « Partager » (décocher l'ami) ; retirer un ami arrête aussi ses partages | M9 |
-| Inviter / ajouter / supprimer des amis | Halqa › Tes gens (chercher, inviter, accepter, refuser, retirer) ; aussi depuis la Recherche › « Gens » | M9, étape 5 |
+| Inviter / ajouter / supprimer des amis | Halqa › Tes gens (le principe expliqué en haut ; chercher, inviter, accepter, refuser, retirer) ; aussi depuis la Recherche › « Gens » | M9, étape 5 |
 | Voir l'activité des amis | Halqa › Activité (groupée par jour) ; Accueil › « De ta halqa » | M9, étapes 5 et 8 |
 | « Search files » | Recherche unique (barre du haut, ⌘K) : ma bibliothèque, pistes publiques, gens | étape 7 |
 | Discussion avec l'IA : fonctionnalités, interfaces, implémentation, découpage | Sections 1 à 4 de ce rapport ; cahiers de design dans `docs/design/` | — |
@@ -922,7 +949,7 @@ En plus du sujet (partie « orientée musique ») : lecteur studio WebAudio (ég
 |---|---|---|
 | Pages | Connexion, Inscription, Mes pistes, Profil | 4 pièces : **Accueil**, **Bibliothèque** (Mes pistes, Aimées, Partagées avec moi, Mes prises), **Studio** (Record, Outils, Table), **Halqa** (Tes gens, Activité), plus Recherche, Profil, écran « En lecture » |
 | Routes API | 8 | **27** (dont `/api/health`), documentées dans `API_CONTRACT.md` |
-| Tests Angular | 21 | **342** (57 fichiers), tous verts |
+| Tests Angular | 21 | **363** (60 fichiers), tous verts |
 | Tests backend | 2 | **71**, tous verts |
 
 Commandes : `npm test` dans `frontend-starter/` et dans `backend/`.
@@ -936,9 +963,10 @@ Commandes : `npm test` dans `frontend-starter/` et dans `backend/`.
 | ![Mes pistes](screenshots/tp4/04-mes-pistes.png) Mes pistes (upload, public, partage) | ![Lecteur](screenshots/tp4/12-lecteur-telecharger.png) Lecteur avec « Télécharger » |
 | ![Partagées](screenshots/tp4/05-partagees.png) Partagées avec moi | ![Aimées](screenshots/tp4/11-aimees-sombre.png) Aimées, en sombre |
 | ![Tes gens](screenshots/tp4/06-halqa-gens.png) Halqa › Tes gens | ![Activité](screenshots/tp4/07-halqa-activite.png) Halqa › Activité |
-| ![Record](screenshots/tp4/08-studio-record.png) Studio › Record | ![Table](screenshots/tp4/09-studio-table.png) Studio › Table |
+| ![Record](screenshots/tp4/08-studio-record.png) Studio › Record : choisir une instru | ![Session](screenshots/tp4/13-studio-session.png) Session studio : voix sous l'instru, passage sélectionné, réverb « Riad » |
+| ![Table](screenshots/tp4/09-studio-table.png) Studio › Table | ![Halqa sur téléphone](screenshots/tp4/14-halqa-telephone.png) Halqa sur téléphone |
 
-**Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **télécharger** ses fichiers, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine, « Dar Sout » : pochettes zellige uniques, tons sable tadelakt, logo Bab Agnaou, écran « En lecture » en dunes ou qalam selon le tempo, salutation en darija.
+**Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **poser sa voix** sur une instru dans un petit studio (effets sur toute la voix ou un passage, mix enregistré ou téléchargé), **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **télécharger** ses fichiers, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine, « Dar Sout » : pochettes zellige uniques, tons sable tadelakt, logo Bab Agnaou, écran « En lecture » en dunes ou qalam selon le tempo, salutation en darija.
 
 **Ce que je retiens de l'usage de l'assistant**
 - Faire **valider les choix de design sur une page d'aperçu** avant de toucher au code a évité de partir dans la mauvaise direction (les logos ont été refusés, le zellige et le tadelakt validés).
@@ -946,8 +974,8 @@ Commandes : `npm test` dans `frontend-starter/` et dans `backend/`.
 - Garder les calculs dans des **fonctions pures** (pochettes, boucle, ampli, lanterne, accordeur, métronome) les rend faciles à tester sans navigateur.
 
 **Pistes d'amélioration** :
-- compenser la latence du micro dans les prises ;
+- dans le studio : plusieurs prises (doubler sa voix), couper / déplacer un passage, et un auto-tune ;
 - notifier les nouvelles demandes d'amis en temps réel (WebSocket) ;
 - rendre la recherche publique du serveur insensible aux accents (aujourd'hui seule la recherche dans ma bibliothèque l'est) ;
-- un panneau d'effets (reverb, delay, distorsion) dans le lecteur principal, et un fond WebGL qui réagit à la musique.
+- un fond WebGL qui réagit à la musique sur l'écran « En lecture ».
 
