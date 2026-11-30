@@ -1,7 +1,17 @@
 # Dar Sout (دار الصوت) — ex « Guitar Practice Cloud », package étudiant
 
-Ce dépôt contient uniquement les ressources nécessaires aux trois TP :
-`backend/` et `frontend-starter/`, ainsi que les sujets et documents utiles.
+Application de musique : écouter, travailler, enregistrer et partager des pistes audio
+(Angular 22 + Express 5 + MongoDB Atlas). Ce dépôt contient les TP1 à TP3 puis le
+**mini-projet du TP4**, décrit dans [REPORT.md](REPORT.md) (fonctionnalités, choix
+techniques, missions, tests, captures d'écran et tableau « demande du sujet → où la trouver »).
+
+## Pour le rendu du TP4
+
+- Rapport : [REPORT.md](REPORT.md), section « Bilan » pour la vue d'ensemble ;
+- captures d'écran : [`screenshots/tp4/`](screenshots/tp4/) ;
+- tests : `npm test` dans `backend/` (71) et dans `frontend-starter/` (342) ;
+- après la connexion, l'app s'ouvre sur l'**Accueil** ; les pièces sont Bibliothèque,
+  Studio et Halqa (amis), la recherche est en haut (⌘K / Ctrl+K).
 
 ## Prérequis
 
@@ -43,9 +53,23 @@ npm start
 Ouvrir `http://localhost:4200`. Le compte de démonstration est
 `demo@example.com` / `Demo1234!`.
 
+### Données de démonstration (facultatif)
+
+Pour voir des amis, des partages, une activité et des commentaires dès la connexion :
+
+```bash
+cd backend
+npm run seed:demo   # amis Sanaa, Amine, Karim (mot de passe : variable DEMO_FRIENDS_PASSWORD du .env)
+```
+
+Ce script peut être relancé : il retire d'abord ce qu'il avait créé. La bibliothèque
+« Musique libre » (12 morceaux Creative Commons / domaine public, voir
+[CREDITS.md](CREDITS.md)) s'importe avec `backend/scripts/seed-free-music.mjs`
+(mode d'emploi en tête du fichier, API lancée).
+
 ## Documents de travail
 
-- [SUJET_ETUDIANT_TP1.md](SUJET_ETUDIANT_TP1.md), [SUJET_ETUDIANT_TP2.md](SUJET_ETUDIANT_TP2.md) et [SUJET_ETUDIANT_TP3.md](SUJET_ETUDIANT_TP3.md) : missions des trois séances ;
+- [SUJET_ETUDIANT_TP1.md](SUJET_ETUDIANT_TP1.md), [SUJET_ETUDIANT_TP2.md](SUJET_ETUDIANT_TP2.md) et [SUJET_ETUDIANT_TP3.md](SUJET_ETUDIANT_TP3.md) : missions des trois séances, et [SUJET_ETUDIANT_TP4.md](SUJET_ETUDIANT_TP4.md) pour le mini-projet ;
 - [API_CONTRACT.md](API_CONTRACT.md) : endpoints, authentification et formats échangés ;
 - [RAPPORT_IA_MODELE.md](RAPPORT_IA_MODELE.md) : modèle de compte rendu.
 - [CONSEILS_POUR_UTIISER_ASSISTANT_AI.md](CONSEILS_POUR_UTIISER_ASSISTANT_AI.md) : utiliser correctement un assistant IA, quel que soit l’outil choisi.

@@ -882,17 +882,63 @@ Le cahier de design v3 (`docs/design/dar-sout-v3.html`) part d'un constat : l'ap
 | 6. Studio | Outils et Table deviennent des onglets du **Studio**, à côté de **Record** (version simple en attendant le cahier du vrai studio I1) : la page rassemble les instrus (mes pistes, les pistes publiques et celles partagées avec moi, sans les prises, tempo connu d'abord, fonction pure `pickInstrus`) ; « Poser ma voix » lance l'instru dans le lecteur unique et ouvre son panneau « Enregistrer » de la Mission 7 (`PlaybackService.record` + signal `recordPending` lu par le lecteur). La prise envoyée est annoncée « dans ta Bibliothèque, onglet Mes prises ». Si une des trois sources est en panne, les autres restent affichées. La page provisoire des étapes 3 à 5 est supprimée | +8 (316) |
 | 7. Recherche unique | Une seule page `/recherche` (barre du haut, ⌘K, onglet « Chercher » sur téléphone) remplace les recherches de Découvrir et de la page Amis. **Champ vide** : « Récemment ajouté », toutes les pistes publiques des plus récentes aux plus anciennes avec leur nombre et « Afficher plus » (exigence « fichiers récemment ajoutés », visible dès l'ouverture). **Avec un texte** : trois groupes, « Dans ta bibliothèque » (mes pistes et celles partagées avec moi, cherchées dans le navigateur sans accents ni majuscules : « fes » trouve « Nuit à Fès »), « Pistes publiques » (`GET /api/tracks/public?q=`, sans répéter mes pistes) et « Gens » (`GET /api/users/search`, avec « Inviter » ou « Accepter » sur place). Le texte est dans l'adresse (`/recherche?q=fes`), une nouvelle recherche annule la précédente (`switchMap`). Fonctions pures `normalizeText`, `matchesQuery`, `searchMine`, `relationLabel`. Limite connue : la recherche publique du serveur (route inchangée) tient encore compte des accents | +10 (326) |
 | 8. Accueil H1 « Reprendre et découvrir » | La page qui s'ouvre après la connexion (à la place de Mes pistes) : salutation selon l'heure, grande carte **Reprendre** (dernière piste et position, enregistrées par `PlaybackService` toutes les 5 s et à chaque pause, une clé par compte ; le bouton relance la piste et rejoint la position dès qu'elle est chargée, ou repart du début si la position dépasse la vraie fin), rangée **Récemment ajouté** (exigence du TP ; « Tout voir » ouvre la Recherche au champ vide, toutes les pistes publiques des plus récentes aux plus anciennes), puis deux colonnes **De ta halqa** (3 activités, lien vers Activité) et **Instrus pour poser ta voix** (bouton micro = Studio Record). Les crédits des musiques libres (Creative Commons) y passent. Fonctions pures `parseResume`, `shouldSave`, `resumePosition`, `resumeLine`. La page Découvrir est supprimée (ses 10 tests aussi : la recherche et les pistes récentes sont testées dans Recherche et Accueil) | +15, −10 (331) |
+| 9. Rapport | Bilan mis à jour : tableau « demande du sujet → où la trouver », chiffres, captures d'écran du TP4 dans `screenshots/tp4/` | — |
+
+## Rendu — téléchargement des fichiers
+
+En relisant le sujet avant le rendu, un point du prototype n'était plus visible : le **download** de fichiers. L'API envoyait bien le fichier (`GET /api/tracks/:id/audio`), mais l'interface ne permettait que de l'écouter. Le lecteur a maintenant un bouton **Télécharger** (flèche vers le bas, à côté de l'écran « En lecture »).
+
+- Pas de nouvel appel au serveur : la piste est déjà dans le navigateur sous forme d'URL de blob (chargée avec le jeton JWT, ce qu'un simple lien `<a href="/api/...">` ne pourrait pas faire). Un lien `<a download>` temporaire est créé, cliqué puis retiré.
+- Fonction pure `downloadName(titre, type)` (`shared/utils/download.ts`) : le nom du fichier est le titre de la piste sans les caractères interdits par Windows ou macOS (`/ \ : * ? " < > |`), sans point au début (fichier caché), limité à 100 caractères, « piste » s'il ne reste rien, suivi de l'extension du type audio (`audio/mpeg` → `.mp3`, `audio/webm;codecs=opus` → `.webm`…).
+- Le bouton est désactivé tant qu'aucune piste n'est chargée, et pendant la préparation (pas de double téléchargement).
+
+Tests : +11 (342) — 9 sur `downloadName` et `saveBlobUrl`, 2 sur le bouton du lecteur (nom et extension du fichier, bouton désactivé sans piste).
 
 ## Bilan
 
+### Ce que demande le sujet, et où le trouver
+
+| Demande du sujet | Où dans l'application | Mission |
+|---|---|---|
+| Gestion des utilisateurs | Connexion, Inscription, Profil (menu de l'avatar) | prototype, M-Design |
+| Upload de fichiers + données de formulaire | Bibliothèque › Mes pistes (« Importer une piste » : titre + fichier, barre de progression) ; Studio › Record (prise enregistrée envoyée avec `basedOn`) | prototype, M7 |
+| Download de fichiers | Bouton « Télécharger » du lecteur | Rendu |
+| Fichier public, recherché et trouvé par tout le monde | Interrupteur « Publique » dans Mes pistes ; Recherche › « Pistes publiques » | M4, étape 7 |
+| « Fichiers récemment ajoutés » | Accueil › « Récemment ajouté » ; Recherche avec le champ vide | étapes 7 et 8 |
+| Fichier privé partagé avec des amis | Mes pistes › bouton « Partager » ; chez l'ami : Bibliothèque › Partagées avec moi | M9, étape 4 |
+| Stopper un partage | Même menu « Partager » (décocher l'ami) ; retirer un ami arrête aussi ses partages | M9 |
+| Inviter / ajouter / supprimer des amis | Halqa › Tes gens (chercher, inviter, accepter, refuser, retirer) ; aussi depuis la Recherche › « Gens » | M9, étape 5 |
+| Voir l'activité des amis | Halqa › Activité (groupée par jour) ; Accueil › « De ta halqa » | M9, étapes 5 et 8 |
+| « Search files » | Recherche unique (barre du haut, ⌘K) : ma bibliothèque, pistes publiques, gens | étape 7 |
+| Discussion avec l'IA : fonctionnalités, interfaces, implémentation, découpage | Sections 1 à 4 de ce rapport ; cahiers de design dans `docs/design/` | — |
+| Tests unitaires pour chaque nouveauté | Une ligne « Tests » par mission dans ce rapport ; tableau ci-dessous | toutes |
+| Rapport `REPORT.md` | ce fichier | — |
+
+En plus du sujet (partie « orientée musique ») : lecteur studio WebAudio (égaliseur, balance, forme d'onde, vu-mètres, spectre), boucle A-B et ralenti, prise par-dessus une piste avec ampli virtuel, commentaires horodatés, « J'aime », accordeur, métronome, Table de DJ marocaine, écran « En lecture » selon le tempo, thème clair / sombre.
+
+### Chiffres
+
 | | Début du TP4 (fin du TP3) | Fin du mini-projet |
 |---|---|---|
-| Pages | Connexion, Inscription, Mes pistes, Profil | + Découvrir, Amis, Outils, Table, écran « En lecture » |
-| Routes API | 8 | 22 |
-| Tests Angular | 21 | **266** |
-| Tests backend | 2 | **52** |
+| Pages | Connexion, Inscription, Mes pistes, Profil | 4 pièces : **Accueil**, **Bibliothèque** (Mes pistes, Aimées, Partagées avec moi, Mes prises), **Studio** (Record, Outils, Table), **Halqa** (Tes gens, Activité), plus Recherche, Profil, écran « En lecture » |
+| Routes API | 8 | **27** (dont `/api/health`), documentées dans `API_CONTRACT.md` |
+| Tests Angular | 21 | **342** (57 fichiers), tous verts |
+| Tests backend | 2 | **71**, tous verts |
 
-**Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine : pochettes zellige uniques, tons sable tadelakt, lanterne, salutation en darija.
+Commandes : `npm test` dans `frontend-starter/` et dans `backend/`.
+
+### Captures d'écran (`screenshots/tp4/`)
+
+| | |
+|---|---|
+| ![Accueil](screenshots/tp4/01-accueil.png) Accueil | ![Accueil sombre](screenshots/tp4/10-accueil-sombre.png) Accueil en sombre |
+| ![Récemment ajouté](screenshots/tp4/02-recherche-recents.png) Recherche, champ vide : récemment ajouté | ![Recherche](screenshots/tp4/03-recherche-fes.png) Recherche « fes » |
+| ![Mes pistes](screenshots/tp4/04-mes-pistes.png) Mes pistes (upload, public, partage) | ![Lecteur](screenshots/tp4/12-lecteur-telecharger.png) Lecteur avec « Télécharger » |
+| ![Partagées](screenshots/tp4/05-partagees.png) Partagées avec moi | ![Aimées](screenshots/tp4/11-aimees-sombre.png) Aimées, en sombre |
+| ![Tes gens](screenshots/tp4/06-halqa-gens.png) Halqa › Tes gens | ![Activité](screenshots/tp4/07-halqa-activite.png) Halqa › Activité |
+| ![Record](screenshots/tp4/08-studio-record.png) Studio › Record | ![Table](screenshots/tp4/09-studio-table.png) Studio › Table |
+
+**Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **jouer par-dessus** avec un ampli virtuel et enregistrer sa prise, **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **télécharger** ses fichiers, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine, « Dar Sout » : pochettes zellige uniques, tons sable tadelakt, logo Bab Agnaou, écran « En lecture » en dunes ou qalam selon le tempo, salutation en darija.
 
 **Ce que je retiens de l'usage de l'assistant**
 - Faire **valider les choix de design sur une page d'aperçu** avant de toucher au code a évité de partir dans la mauvaise direction (les logos ont été refusés, le zellige et le tadelakt validés).
@@ -901,5 +947,7 @@ Le cahier de design v3 (`docs/design/dar-sout-v3.html`) part d'un constat : l'ap
 
 **Pistes d'amélioration** :
 - compenser la latence du micro dans les prises ;
-- notifier les nouvelles demandes d'amis en temps réel (WebSocket).
+- notifier les nouvelles demandes d'amis en temps réel (WebSocket) ;
+- rendre la recherche publique du serveur insensible aux accents (aujourd'hui seule la recherche dans ma bibliothèque l'est) ;
+- un panneau d'effets (reverb, delay, distorsion) dans le lecteur principal, et un fond WebGL qui réagit à la musique.
 
