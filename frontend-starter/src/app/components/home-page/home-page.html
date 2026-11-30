@@ -1,11 +1,28 @@
-<header class="head">
-  <!-- Salutation selon l'heure : darija le matin et le soir, amazigh l'après-midi. -->
-  <p class="hi">
-    {{ greeting.latin }}@if (name()) {, {{ name() }}}
-    <span class="script" [attr.lang]="greeting.lang" [attr.dir]="greeting.dir">{{ greeting.script }}</span>
-  </p>
-  <h1>Accueil</h1>
-</header>
+<!-- En-tête : le ciel de la médina à l'heure qu'il est, la salutation, et l'instru du moment. -->
+<app-medina-sky class="hero" [hour]="hour">
+  <header class="hero-in">
+    <div class="hello">
+      <h1>Accueil</h1>
+      <!-- Salutation selon l'heure : darija le matin et le soir, amazigh l'après-midi. -->
+      <p class="hi">{{ greeting.latin }}@if (name()) {, {{ name() }}}</p>
+      <p class="script" [attr.lang]="greeting.lang" [attr.dir]="greeting.dir">{{ greeting.script }}</p>
+    </div>
+    @if (instrus()[0]; as pick) {
+      <aside class="tonight" aria-label="Instru du moment">
+        <span class="tonight-art" #pickArt><app-cover [seed]="pick.track.title" [scrim]="false" /></span>
+        <div class="tonight-text">
+          <small>{{ moment }}, pose ta voix sur</small>
+          <strong>{{ pick.track.title }}</strong>
+          <span>{{ instruLine(pick) }}</span>
+          <a class="tonight-go" (click)="morph(pickArt)" [routerLink]="['/studio/record', pick.track.id]" [queryParams]="{ title: pick.track.title, bpm: pick.track.bpm || null }">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
+            Poser ma voix
+          </a>
+        </div>
+      </aside>
+    }
+  </header>
+</app-medina-sky>
 
 @if (last(); as state) {
   <!-- Reprendre : la dernière piste, là où on s'est arrêté. -->

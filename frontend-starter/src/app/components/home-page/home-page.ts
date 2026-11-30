@@ -13,7 +13,9 @@ import { firstName, greetingFor } from '../../shared/utils/greeting';
 import { instruLine, pickInstrus } from '../../shared/utils/instrus';
 import { resumeLine } from '../../shared/utils/resume';
 import { morphFrom } from '../../shared/utils/transition';
+import { momentWord, skyHour } from '../../shared/utils/sky';
 import { CoverComponent } from '../cover/cover';
+import { MedinaSkyComponent } from '../medina-sky/medina-sky';
 import { FeedListComponent } from '../feed-list/feed-list';
 import { PlayIconComponent } from '../play-icon/play-icon';
 import { GridItem, TrackGridComponent } from '../track-grid/track-grid';
@@ -35,7 +37,7 @@ export const SIDE_COUNT = 3;
  * 5. Crédits des musiques libres (licences Creative Commons).
  */
 @Component({
-  imports: [RouterLink, CoverComponent, FeedListComponent, PlayIconComponent, TrackGridComponent],
+  imports: [RouterLink, CoverComponent, FeedListComponent, PlayIconComponent, TrackGridComponent, MedinaSkyComponent],
   templateUrl: './home-page.html',
   styleUrl: './home-page.css',
 })
@@ -48,7 +50,10 @@ export class HomePageComponent {
   /** La pochette cliquée « vole » jusqu'à la session studio. */
   readonly morph = morphFrom;
 
-  readonly greeting = greetingFor(new Date().getHours());
+  /** Heure du ciel (l'heure réelle, ou ?heure=6 pour montrer l'aube en démo). */
+  readonly hour = skyHour(location.search, new Date());
+  readonly greeting = greetingFor(this.hour);
+  readonly moment = momentWord(this.hour);
   readonly name = computed(() => firstName(this.auth.currentUser()?.name));
 
   readonly last = this.playback.lastPlayed;
