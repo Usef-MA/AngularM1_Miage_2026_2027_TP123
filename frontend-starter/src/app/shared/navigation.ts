@@ -85,11 +85,6 @@ export function roomByKey(key: string): Room | undefined {
   return ROOMS.find((room) => room.key === key);
 }
 
-/** Pièce de l'adresse courante (« /bibliotheque/aimees?x » → bibliothèque), ou undefined. */
-export function roomOfUrl(url: string): Room | undefined {
-  const first = url.split(/[?#]/)[0].split('/').filter(Boolean)[0] ?? '';
-  return roomByKey(first);
-}
 
 /** ⌘K sur Mac, Ctrl+K ailleurs : ouvre la recherche. */
 export function isSearchShortcut(event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>): boolean {

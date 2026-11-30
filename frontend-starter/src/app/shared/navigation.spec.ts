@@ -1,5 +1,5 @@
 import {
-  initialOf, isSearchShortcut, LEGACY_REDIRECTS, MOBILE_TABS, roomByKey, roomOfUrl, ROOMS, shortcutLabel,
+  initialOf, isSearchShortcut, LEGACY_REDIRECTS, MOBILE_TABS, roomByKey, ROOMS, shortcutLabel,
 } from './navigation';
 
 const key = (k: string, mods: Partial<KeyboardEvent> = {}) =>
@@ -25,13 +25,6 @@ describe('navigation (A1 « Les pièces de la maison »)', () => {
     expect(Object.keys(LEGACY_REDIRECTS).sort()).toEqual(['discover', 'friends', 'profile', 'table', 'tools', 'tracks']);
     expect(LEGACY_REDIRECTS['tracks']).toBe('bibliotheque/pistes');
     expect(LEGACY_REDIRECTS['discover']).toBe('recherche');
-  });
-
-  it('roomOfUrl : la pièce de l’adresse, sans tenir compte des paramètres', () => {
-    expect(roomOfUrl('/bibliotheque/aimees?page=2')?.key).toBe('bibliotheque');
-    expect(roomOfUrl('/studio')?.key).toBe('studio');
-    expect(roomOfUrl('/recherche?q=fes')).toBeUndefined();
-    expect(roomOfUrl('/')).toBeUndefined();
   });
 
   it('isSearchShortcut : ⌘K ou Ctrl+K, pas K seul ni avec d’autres touches', () => {

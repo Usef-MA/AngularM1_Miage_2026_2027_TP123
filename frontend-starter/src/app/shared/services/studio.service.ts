@@ -178,10 +178,8 @@ export class StudioService {
    * s'enregistre. La prise remplace l'ancienne.
    */
   async record(settings: MixSettings): Promise<void> {
-    console.log('[Studio] Enregistrement demandé', this.state());
     if (!this.instru || this.state() !== 'ready') return;
     if (!(await this.enableMic())) return;
-    console.log('[Studio] Micro prêt');
     const type = pickRecordingType((t) => MediaRecorder.isTypeSupported(t));
     if (!type) {
       this.error.set("Ce navigateur ne sait pas enregistrer l'audio.");
@@ -190,7 +188,6 @@ export class StudioService {
     this.stop();
     const ctx = this.context();
     await ctx.resume();
-    console.log('[Studio] Décompte', ctx.state);
     const beat = countInBeat(settings.bpm);
     const start = ctx.currentTime + 0.1 + beat * 4;
     // Décompte à la darbouka : doum – tek – tek – doum.

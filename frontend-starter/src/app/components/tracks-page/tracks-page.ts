@@ -216,7 +216,7 @@ export class TracksPageComponent {
   }
 
   /**
-   * Mini-projet Mission 5 : rend la piste publique (visible dans « Découvrir »)
+   * Mini-projet Mission 5 : rend la piste publique (trouvable par tous dans la Recherche)
    * ou la repasse en privé. La ligne n'est modifiée qu'après la réponse du
    * serveur : l'icône affichée correspond toujours à l'état réel.
    */
@@ -276,7 +276,7 @@ export class TracksPageComponent {
           );
           this.notify(
             updated.isPublic
-              ? `« ${track.title} » est publique : tout le monde peut la trouver dans Découvrir.`
+              ? `« ${track.title} » est publique : tout le monde peut la trouver dans la Recherche.`
               : `« ${track.title} » est de nouveau privée.`,
           );
         },
