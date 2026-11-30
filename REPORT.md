@@ -44,7 +44,7 @@ L'application est déjà orientée guitare (« backing tracks »). J'ai donc cho
 ```
 ┌ Menu : Mes pistes | Découvrir | Profil | Déconnexion ─────────────┐
 │ ┌ Importer ┐  ┌ Mes pistes ────────────────────────────────────┐ │
-│ │ titre    │  │ 1  ♪  YOUSSEF-1   MP3  3.4 Mo     ▶  🗑  🔒/🌍  │ │
+│ │ titre    │  │ 1  ♪  Essaouira   MP3  3.4 Mo     ▶  🗑  🔒/🌍  │ │
 │ │ fichier  │  └────────────────────────────────────────────────┘ │
 │ └──────────┘                                                     │
 │ ┌ Lecteur studio ──────────────────────────────────────────────┐ │
