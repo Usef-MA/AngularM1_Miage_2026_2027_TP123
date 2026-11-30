@@ -7,19 +7,20 @@ techniques, missions, tests, captures d'écran et tableau « demande du sujet �
 
 ## Pour le rendu du TP4
 
-- Rapport : [REPORT.md](REPORT.md), section « Bilan » pour la vue d'ensemble ;
+- rapport : [REPORT.md](REPORT.md), qui commence par un tableau « demande du sujet → où la voir » ;
 - captures d'écran : [`screenshots/tp4/`](screenshots/tp4/) ;
-- tests : `npm test` dans `backend/` (71) et dans `frontend-starter/` (373) ;
+- tests : `npm test` dans `backend/` (74) et dans `frontend-starter/` (383) ;
 - après la connexion, l'app s'ouvre sur l'**Accueil** ; les pièces sont Bibliothèque,
-  Studio et Halqa (amis), la recherche est en haut (⌘K / Ctrl+K).
+  Studio et Halqa (amis), la recherche est en haut (⌘K / Ctrl+K) ;
+- le ciel de l'Accueil et de la connexion suit l'heure réelle ; pour le voir à une autre
+  heure, ajouter `?heure=6`, `?heure=12`, `?heure=18` ou `?heure=22` à l'adresse ;
+- pour la session studio, un casque est conseillé (sinon le micro capte les haut-parleurs).
 
 ## Prérequis
 
 - Node.js 22 ou plus récent ;
 - un compte MongoDB Atlas par binôme ;
 - Git et un navigateur récent.
-- Un IDE de qualité
-- Recommandé : un abonnement à un 
 
 Consulter [ATLAS_SETUP.md](ATLAS_SETUP.md) pour créer la base de données.
 
