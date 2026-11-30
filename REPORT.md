@@ -317,6 +317,7 @@ Elles sont dans `screenshots/tp4/` (et `tp1` à `tp3` pour les TP précédents).
 
 **Sur l'usage de l'assistant.**
 
+- Le code a été écrit à deux. L'assistant allait vite sur les parties longues à taper, et moi j'ai développé une partie du code, relu ce qu'il proposait, corrigé ce qui n'allait pas et testé chaque étape dans le navigateur avant de la valider. Rien n'a été commité sans que je l'aie essayé.
 - Lui demander une page d'aperçu avant de coder un changement de design m'a évité de partir dans de mauvaises directions. Je pouvais dire non à un logo ou à un thème sans avoir perdu une journée.
 - Il va vite, donc il faut relire et essayer. Il a par exemple proposé des choses qui passaient les tests mais ne marchaient pas en vrai (l'ouverture animée du ciel ne se déclenchait pas à cause des transitions de pages), et c'est en regardant l'écran qu'on l'a vu.
 - Les tests et les fonctions pures ont rendu le travail avec lui plus sûr : quand il modifiait quelque chose, je savais tout de suite si ça cassait ailleurs.
