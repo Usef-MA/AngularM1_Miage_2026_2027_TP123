@@ -3,7 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../../shared/services/auth.service';
 import { KhatamComponent } from '../khatam/khatam';
 import { MedinaSkyComponent } from '../medina-sky/medina-sky';
-import { skyHour } from '../../shared/utils/sky';
+import { skyFor, skyHour } from '../../shared/utils/sky';
 import { AudioPlayerComponent } from '../audio-player/audio-player';
 import { LockupComponent } from '../lockup/lockup';
 import { RoomIconComponent } from '../room-icon/room-icon';
@@ -26,6 +26,8 @@ import { isSearchShortcut, MOBILE_TABS, ROOMS, shortcutLabel } from '../../share
 export class AppComponent {
   /** Heure du ciel de la page de connexion (?heure=6 pour la démo). */
   readonly hour = skyHour(location.search, new Date());
+  /** Ses couleurs, transmises à la carte de connexion pour qu'elle prenne la teinte du ciel. */
+  readonly sky = skyFor(this.hour);
   // inject() récupère un service déjà enregistré par Angular, sans passer
   // par un constructeur. AuthService expose le signal `token()` : le
   // template s'en sert pour savoir si un utilisateur est connecté.
