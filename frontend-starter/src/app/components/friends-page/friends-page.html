@@ -1,7 +1,37 @@
 <header class="page-head">
   <h1>Tes gens</h1>
-  <p class="muted">Ta halqa : les gens avec qui tu partages tes pistes et tes prises.</p>
 </header>
+
+<!-- Rendu : expliquer la halqa en un coup d'œil (texte + cercle). -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-text">
+    <p class="eyebrow">C'est quoi, la halqa ?</p>
+    <h2 id="hero-title">Ton cercle de musiciens</h2>
+    <p class="muted">Sur la place Jemaa el-Fna, la <em>halqa</em> c'est le cercle qui se forme autour des musiciens. Ici, c'est pareil : les gens de ta halqa sont les seuls à pouvoir écouter tes pistes <strong>privées</strong>.</p>
+    <ol class="steps">
+      <li><span class="num">1</span><span><strong>Invite</strong> quelqu'un ci-dessous.</span></li>
+      <li><span class="num">2</span><span><strong>Partage</strong> une piste privée avec lui depuis <a routerLink="/bibliotheque/pistes">Mes pistes</a>.</span></li>
+      <li><span class="num">3</span><span>Il l'écoute, la <strong>commente</strong> ou pose sa voix dessus : tu le vois dans <a routerLink="/halqa/activite">Activité</a>.</span></li>
+    </ol>
+  </div>
+  <div class="ring" role="img" [attr.aria-label]="'Ta halqa : ' + lists().friends.length + ' personne(s) autour de toi'">
+    <span class="ring-line" aria-hidden="true"></span>
+    <span class="seat me" aria-hidden="true" style="left: 50%; top: 50%">
+      <span class="avatar big">{{ initial(me()) }}</span>
+      <small>Toi</small>
+    </span>
+    @for (p of circle().people; track p.id) {
+      <span class="seat" aria-hidden="true" [style.left.%]="p.seat.x" [style.top.%]="p.seat.y" [style.--delay]="$index * 60 + 'ms'">
+        <span class="avatar" [style.background]="p.color">{{ initial(p.name) }}</span>
+        <small>{{ p.name }}</small>
+      </span>
+    }
+    <button type="button" class="seat add" [style.left.%]="circle().invite.x" [style.top.%]="circle().invite.y" (click)="focusSearch()" aria-label="Inviter quelqu'un dans ta halqa">
+      <span class="avatar plus" aria-hidden="true">+</span>
+      <small>Inviter</small>
+    </button>
+  </div>
+</section>
 
 @if (error()) {
   <p class="error" role="alert">{{ error() }}</p>
@@ -19,7 +49,7 @@
     <ul class="people">
       @for (user of results(); track user.id) {
         <li class="person">
-          <span class="avatar" aria-hidden="true">{{ initial(user.name) }}</span>
+          <span class="avatar" aria-hidden="true" [style.background]="color(user.name)">{{ initial(user.name) }}</span>
           <span class="who">{{ user.name }}</span>
           @switch (user.status) {
             @case ('friend') { <span class="tag">Ami</span> }
@@ -46,8 +76,8 @@
     <ul class="people">
       @for (person of lists().incoming; track person.id) {
         <li class="person">
-          <span class="avatar" aria-hidden="true">{{ initial(person.name) }}</span>
-          <span class="who">{{ person.name }} <span class="muted">veut être ton ami</span></span>
+          <span class="avatar" aria-hidden="true" [style.background]="color(person.name)">{{ initial(person.name) }}</span>
+          <span class="who">{{ person.name }} <span class="muted">veut entrer dans ta halqa</span></span>
           <button type="button" (click)="accept(person)" [disabled]="busyId() === person.id">Accepter</button>
           <button type="button" class="secondary" (click)="remove(person, 'decline')" [disabled]="busyId() === person.id">Refuser</button>
         </li>
@@ -61,9 +91,13 @@
     <h2 id="friends-title">Ta halqa <span class="count">{{ lists().friends.length }}</span></h2>
     <ul class="people">
       @for (person of lists().friends; track person.id) {
-        <li class="person">
-          <span class="avatar" aria-hidden="true">{{ initial(person.name) }}</span>
-          <span class="who">{{ person.name }}</span>
+        <li class="person friend">
+          <span class="avatar" aria-hidden="true" [style.background]="color(person.name)">{{ initial(person.name) }}</span>
+          <span class="who">
+            <span class="name">{{ person.name }}</span>
+            <small class="muted stats">{{ line(person.id) }}</small>
+          </span>
+          <a class="share" routerLink="/bibliotheque/pistes">Partager une piste</a>
           <button type="button" class="plain danger" (click)="remove(person, 'unfriend')" [disabled]="busyId() === person.id">Retirer</button>
         </li>
       } @empty {
@@ -71,7 +105,7 @@
       }
       @for (person of lists().outgoing; track person.id) {
         <li class="person pending">
-          <span class="avatar" aria-hidden="true">{{ initial(person.name) }}</span>
+          <span class="avatar" aria-hidden="true" [style.background]="color(person.name)">{{ initial(person.name) }}</span>
           <span class="who">{{ person.name }} <span class="muted">· invitation envoyée</span></span>
           <button type="button" class="plain" (click)="remove(person, 'cancel')" [disabled]="busyId() === person.id">Annuler</button>
         </li>

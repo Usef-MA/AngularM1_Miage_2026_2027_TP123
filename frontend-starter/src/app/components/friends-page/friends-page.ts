@@ -1,11 +1,15 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
-import { FriendsList, UserResult } from '../../shared/models/social.model';
+import { FeedItem, FriendsList, UserResult } from '../../shared/models/social.model';
+import { PublicTrack } from '../../shared/models/track.model';
 import { SocialService } from '../../shared/services/social.service';
+import { AuthService } from '../../shared/services/auth.service';
+import { circleSeats, friendStats, personColor, statsLine } from '../../shared/utils/halqa';
 
 /**
  * Halqa > Tes gens (Mission 9, exigence du TP « inviter, ajouter, supprimer
@@ -15,7 +19,7 @@ import { SocialService } from '../../shared/services/social.service';
  * et les pistes partagées avec moi sont rangées dans la Bibliothèque.
  */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './friends-page.html',
   styleUrl: './friends-page.css',
 })
@@ -30,6 +34,22 @@ export class FriendsPageComponent {
   readonly searching = signal(false);
 
   readonly lists = signal<FriendsList>({ friends: [], incoming: [], outgoing: [] });
+  /** Rendu : de quoi expliquer la halqa (ce que chacun t'a partagé, sa dernière activité). */
+  private readonly shared = signal<PublicTrack[]>([]);
+  private readonly feed = signal<FeedItem[]>([]);
+  private readonly auth = inject(AuthService);
+  readonly me = computed(() => this.auth.currentUser()?.name ?? 'Toi');
+  readonly stats = computed(() => friendStats(this.lists().friends, this.shared(), this.feed()));
+  /** Le cercle : au plus 8 personnes autour de toi, plus une place libre « + » pour inviter. */
+  readonly circle = computed(() => {
+    const people = this.lists().friends.slice(0, 8);
+    const seats = circleSeats(people.length + 1);
+    return {
+      people: people.map((p, i) => ({ ...p, seat: seats[i], color: personColor(p.name) })),
+      invite: seats[people.length],
+    };
+  });
+  readonly color = personColor;
   readonly busyId = signal<string | undefined>(undefined);
   readonly error = signal('');
 
@@ -47,6 +67,24 @@ export class FriendsPageComponent {
       next: (lists) => this.lists.set(lists),
       error: (e: HttpErrorResponse) => this.fail('[FriendsPage] Amis indisponibles', e, 'Impossible de charger vos amis.'),
     });
+    // Compléments facultatifs : si l'un échoue, la page reste utilisable.
+    this.social.sharedWithMe(1, 100).subscribe({
+      next: (page) => this.shared.set(page.items),
+      error: (e) => console.warn('[FriendsPage] Pistes partagées indisponibles', e),
+    });
+    this.social.feed(100).subscribe({
+      next: (items) => this.feed.set(items),
+      error: (e) => console.warn('[FriendsPage] Activité indisponible', e),
+    });
+  }
+
+  line(id: string): string {
+    return statsLine(this.stats().get(id));
+  }
+
+  /** Place le champ de recherche en vue (bouton « + » du cercle). */
+  focusSearch(): void {
+    document.getElementById('friend-search')?.focus();
   }
 
   find(q: string): void {
