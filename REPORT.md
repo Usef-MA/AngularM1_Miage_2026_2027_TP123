@@ -921,6 +921,26 @@ Pour tester sans micro, j'ai utilisé le faux micro de Chrome (`--use-fake-devic
 | Halqa (`circleSeats`, `personColor`, `friendStats`, `statsLine`, page) | +5 |
 | Studio v2 (`studio-mix.ts` : sélection, plan des effets, calage, format d'export, encodage WAV ; page de session) | +13 |
 
+## Dernière passe « directeur artistique »
+
+Une fois que tout marchait, je me suis demandé ce dont le jury se souviendrait après cinq minutes de démo. Réponse honnête : pas grand-chose de « marocain » pendant l'enregistrement, qui est pourtant le moment le plus montré. Donc cinq retouches, toutes petites mais visibles.
+
+**1. Le décompte à la darbouka.** Avant, c'était quatre bips de métronome. Maintenant c'est « doum – tek – tek – doum », joué avec les instruments synthétisés de la Table (`playInstrument`, donc toujours aucun fichier son). À l'écran, une étoile khatam tourne à chaque temps autour du chiffre, avec le mot du coup en dessous, et le dernier temps affiche « Yallah ».
+
+**2. Une piste percus dans la session.** C'était la réponse à « la Table, on s'en sert quand ? ». Entre l'instru et la voix, il y a maintenant une troisième piste où on choisit un rythme de la Table (Gnaoua, Chaâbi, Maqsum, Malfuf). Il est joué **au tempo de l'instru**, avec un volume et un calage pour tomber sur le premier temps. Les percus s'entendent pendant la prise (dans le casque, pas dans l'enregistrement) et sont mixées dans le WAV final. Le calcul des coups est une fonction pure (`percHits` : rythme, tempo, début, fin, décalage → liste des coups), et le même code sert à l'écoute et à l'export. Pour pouvoir couper les coups déjà programmés quand on met pause, ils passent tous par un nœud qu'on débranche.
+
+**3. Des transitions entre les pages.** J'ai activé `withViewTransitions()` du routeur Angular. Le contenu fait un fondu en montant légèrement, alors que la barre latérale et le lecteur ne bougent pas (ils sont hors du `view-transition-name: page`). Quand on clique sur « Poser ma voix », la pochette de l'instru « vole » jusqu'à celle de la session : les deux portent le même nom de transition, donné au clic (`morphFrom`). Si l'utilisateur a demandé à réduire les animations, la transition est sautée.
+
+**4. L'affiche de la prise.** Dans la session, « Créer l'affiche (.png) » dessine dans un canvas une affiche de concert (1080 × 1350) : le zellige de la pochette qui se fond dans la nuit, « Dar Sout · دار الصوت », le titre, « par Youssef », l'onde de la voix aux couleurs de la pochette, puis le tempo, les percus et l'effet. Rien n'est envoyé au serveur, l'image est téléchargée directement. Les parties testables sont à part : le découpage du titre en lignes (avec « … » si c'est trop long), la ligne du bas et le regroupement de l'onde en barres plus épaisses.
+
+**5. Un peu de darija et des listes vides moins tristes.** « Marhba bik ! » sur la connexion (et le tutoiement partout, l'ancien texte vouvoyait encore), « Mazal walou… » (« toujours rien ») sur les listes vides avec une petite lanterne qui se balance, « Walou… » quand la recherche ne trouve rien, « Mabrouk ! » quand une prise est enregistrée. J'ai essayé de ne pas en mettre partout, juste là où ça fait sourire.
+
+| | Tests ajoutés |
+|---|---|
+| Décompte et percus (`COUNT_IN`, `percHits`, `barPercent`, page de session) | +4 |
+| Transitions (`morphFrom`, réduction des animations) | +2 |
+| Affiche (`wrapLines`, `posterFooter`, `coarseWave`) | +4 |
+
 ## Bilan
 
 ### Ce que demande le sujet, et où le trouver
@@ -949,7 +969,7 @@ En plus du sujet (partie « orientée musique ») : lecteur studio WebAudio (ég
 |---|---|---|
 | Pages | Connexion, Inscription, Mes pistes, Profil | 4 pièces : **Accueil**, **Bibliothèque** (Mes pistes, Aimées, Partagées avec moi, Mes prises), **Studio** (Record, Outils, Table), **Halqa** (Tes gens, Activité), plus Recherche, Profil, écran « En lecture » |
 | Routes API | 8 | **27** (dont `/api/health`), documentées dans `API_CONTRACT.md` |
-| Tests Angular | 21 | **363** (60 fichiers), tous verts |
+| Tests Angular | 21 | **373** (62 fichiers), tous verts |
 | Tests backend | 2 | **71**, tous verts |
 
 Commandes : `npm test` dans `frontend-starter/` et dans `backend/`.
@@ -963,10 +983,11 @@ Commandes : `npm test` dans `frontend-starter/` et dans `backend/`.
 | ![Mes pistes](screenshots/tp4/04-mes-pistes.png) Mes pistes (upload, public, partage) | ![Lecteur](screenshots/tp4/12-lecteur-telecharger.png) Lecteur avec « Télécharger » |
 | ![Partagées](screenshots/tp4/05-partagees.png) Partagées avec moi | ![Aimées](screenshots/tp4/11-aimees-sombre.png) Aimées, en sombre |
 | ![Tes gens](screenshots/tp4/06-halqa-gens.png) Halqa › Tes gens | ![Activité](screenshots/tp4/07-halqa-activite.png) Halqa › Activité |
-| ![Record](screenshots/tp4/08-studio-record.png) Studio › Record : choisir une instru | ![Session](screenshots/tp4/13-studio-session.png) Session studio : voix sous l'instru, passage sélectionné, réverb « Riad » |
+| ![Record](screenshots/tp4/08-studio-record.png) Studio › Record : choisir une instru | ![Session](screenshots/tp4/13-studio-session.png) Session studio : instru, percus Chaâbi, voix avec réverb « Riad » |
 | ![Table](screenshots/tp4/09-studio-table.png) Studio › Table | ![Halqa sur téléphone](screenshots/tp4/14-halqa-telephone.png) Halqa sur téléphone |
+| ![Décompte](screenshots/tp4/16-decompte-darbouka.png) Décompte à la darbouka | ![Affiche](screenshots/tp4/15-affiche-prise.png) Affiche d'une prise (PNG) |
 
-**Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **poser sa voix** sur une instru dans un petit studio (effets sur toute la voix ou un passage, mix enregistré ou téléchargé), **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **télécharger** ses fichiers, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine, « Dar Sout » : pochettes zellige uniques, tons sable tadelakt, logo Bab Agnaou, écran « En lecture » en dunes ou qalam selon le tempo, salutation en darija.
+**Ce que l'application permet maintenant** : écouter avec un vrai lecteur studio (égaliseur, balance, forme d'onde, vu-mètres, spectre), **travailler** un morceau (boucle A-B, ralenti sans changer la tonalité, entraîneur de vitesse), **poser sa voix** sur une instru dans un petit studio (décompte à la darbouka, percus marocaines au tempo, effets sur toute la voix ou un passage, mix enregistré ou téléchargé, affiche à partager), **partager** (public, ou privé avec des amis, avec arrêt du partage), **commenter** à un moment précis d'une piste, suivre l'**activité** de ses amis, **télécharger** ses fichiers, **s'accorder** et jouer au **métronome**. Le tout avec une identité marocaine, « Dar Sout » : pochettes zellige uniques, tons sable tadelakt, logo Bab Agnaou, écran « En lecture » en dunes ou qalam selon le tempo, salutation en darija.
 
 **Ce que je retiens de l'usage de l'assistant**
 - Faire **valider les choix de design sur une page d'aperçu** avant de toucher au code a évité de partir dans la mauvaise direction (les logos ont été refusés, le zellige et le tadelakt validés).

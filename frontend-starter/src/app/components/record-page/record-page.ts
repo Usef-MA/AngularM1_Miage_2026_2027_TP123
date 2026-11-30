@@ -7,6 +7,7 @@ import { PlaybackService } from '../../shared/services/playback.service';
 import { SocialService } from '../../shared/services/social.service';
 import { TrackService } from '../../shared/services/track.service';
 import { instruLine, pickInstrus } from '../../shared/utils/instrus';
+import { morphFrom } from '../../shared/utils/transition';
 import { CoverComponent } from '../cover/cover';
 import { LoaderComponent } from '../loader/loader';
 
@@ -26,6 +27,8 @@ export class RecordPageComponent {
   private readonly social = inject(SocialService);
   private readonly auth = inject(AuthService);
   readonly playback = inject(PlaybackService);
+  /** La pochette cliquée « vole » jusqu'à la session studio. */
+  readonly morph = morphFrom;
 
   private readonly tracks = signal<(Track & { ownerName?: string })[]>([]);
   readonly loading = signal(true);

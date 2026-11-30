@@ -1,4 +1,4 @@
-/** Extension de fichier selon le type audio renvoyé par le serveur. */
+/** Extension de fichier selon le type renvoyé (audio, ou PNG pour l'affiche d'une prise). */
 const EXTENSIONS: Record<string, string> = {
   'audio/mpeg': 'mp3',
   'audio/mp3': 'mp3',
@@ -12,6 +12,7 @@ const EXTENSIONS: Record<string, string> = {
   'audio/x-m4a': 'm4a',
   'audio/aac': 'aac',
   'audio/flac': 'flac',
+  'image/png': 'png',
 };
 
 /**

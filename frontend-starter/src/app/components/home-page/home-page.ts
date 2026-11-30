@@ -12,6 +12,7 @@ import { TrackService } from '../../shared/services/track.service';
 import { firstName, greetingFor } from '../../shared/utils/greeting';
 import { instruLine, pickInstrus } from '../../shared/utils/instrus';
 import { resumeLine } from '../../shared/utils/resume';
+import { morphFrom } from '../../shared/utils/transition';
 import { CoverComponent } from '../cover/cover';
 import { FeedListComponent } from '../feed-list/feed-list';
 import { PlayIconComponent } from '../play-icon/play-icon';
@@ -44,6 +45,8 @@ export class HomePageComponent {
   private readonly auth = inject(AuthService);
   private readonly engine = inject(AudioEngineService);
   readonly playback = inject(PlaybackService);
+  /** La pochette cliquée « vole » jusqu'à la session studio. */
+  readonly morph = morphFrom;
 
   readonly greeting = greetingFor(new Date().getHours());
   readonly name = computed(() => firstName(this.auth.currentUser()?.name));

@@ -102,4 +102,23 @@ describe('StudioSessionComponent (Studio v2)', () => {
     req.flush({ id: 'p1', title: 'Prise — Nuit à Fès' });
     expect(fixture.componentInstance.message()).toContain('Mes prises');
   });
+
+  it('piste percus : un rythme de la Table calé sur le tempo, et le décompte à la darbouka', () => {
+    const fixture = open();
+    const c = fixture.componentInstance;
+    const el: HTMLElement = fixture.nativeElement;
+    expect(c.settings().percs.rhythm).toBeNull();
+    (Array.from(el.querySelectorAll('.perc-pick .chip')).find((b) => b.textContent?.includes('Chaâbi')) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(c.settings().percs).toEqual(expect.objectContaining({ rhythm: 'chaabi' }));
+    expect(el.querySelector('.track.percs.on')).not.toBeNull();
+    // Un 2ᵉ clic sur le même rythme coupe les percus.
+    (el.querySelector('.perc-pick .chip.active') as HTMLButtonElement).click();
+    expect(c.percRhythm()).toBeNull();
+
+    studio.countdown.set(4);
+    expect(c.countWord()).toBe('Doum');
+    studio.countdown.set(1);
+    expect(c.countWord()).toBe('Yallah');
+  });
 });

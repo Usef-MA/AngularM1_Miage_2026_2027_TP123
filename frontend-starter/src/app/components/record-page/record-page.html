@@ -18,12 +18,12 @@
   <ul class="instrus">
     @for (instru of instrus(); track instru.track.id) {
       <li [class.current]="playback.isCurrent(instru.track.id)">
-        <span class="art"><app-cover [seed]="instru.track.title" [scrim]="false" /></span>
+        <span class="art" #art><app-cover [seed]="instru.track.title" [scrim]="false" /></span>
         <span class="text">
           <span class="title">{{ instru.track.title }}</span>
           <span class="muted">{{ line(instru) }}</span>
         </span>
-        <a class="go" [routerLink]="['/studio/record', instru.track.id]" [queryParams]="{ title: instru.track.title, bpm: instru.track.bpm || null }" [attr.aria-label]="'Ouvrir le studio sur ' + instru.track.title">
+        <a class="go" (click)="morph(art)" [routerLink]="['/studio/record', instru.track.id]" [queryParams]="{ title: instru.track.title, bpm: instru.track.bpm || null }" [attr.aria-label]="'Ouvrir le studio sur ' + instru.track.title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
           Poser ma voix
         </a>

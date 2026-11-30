@@ -6,6 +6,7 @@ import { SocialService } from '../../shared/services/social.service';
 import { LikeService } from '../../shared/services/like.service';
 import { takesWithOrigin } from '../../shared/utils/library';
 import { GridItem, TrackGridComponent } from '../track-grid/track-grid';
+import { LanternComponent } from '../lantern/lantern';
 import { LoaderComponent } from '../loader/loader';
 
 /** Nombre maximal de pages de 20 pistes relues (largement assez pour ce TP). */
@@ -18,7 +19,7 @@ const MAX_PAGES = 10;
  * l'origine est cherché dans mes pistes, les partagées et les aimées.
  */
 @Component({
-  imports: [TrackGridComponent, LoaderComponent],
+  imports: [TrackGridComponent, LoaderComponent, LanternComponent],
   template: `
     <header class="lib-head">
       <h1>Mes prises</h1>
@@ -32,8 +33,10 @@ const MAX_PAGES = 10;
       <app-track-grid [items]="items()" label="Mes prises" />
     } @else {
       <div class="lib-empty">
+        <app-lantern />
+        <span class="darija">Yallah, ta première ?</span>
         <strong>Pas encore de prise</strong>
-        Lance une piste, ouvre le panneau « Enregistrer » du lecteur et joue par-dessus : ta prise se range ici.
+        <span>Va dans Studio › Record, choisis une instru et appuie sur ● Enregistrer : ta prise se range ici.</span>
       </div>
     }
   `,

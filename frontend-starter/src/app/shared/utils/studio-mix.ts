@@ -1,3 +1,6 @@
+import { InstrumentId } from './moroccan-synth';
+import { Rhythm, stepDuration } from './rhythms';
+
 /*
  * Studio v2 (rendu) : poser sa voix sur une instru, comme dans un petit logiciel
  * de studio. Fonctions pures : effets, sélection, plan des effets dans le temps,
@@ -173,4 +176,48 @@ export function countInBeat(bpm: number | null | undefined): number {
 
 function round(value: number): number {
   return Math.round(value * 1000) / 1000;
+}
+
+// ---------------------------------------------------------------- Décompte et percus
+
+/** Le décompte se joue à la darbouka : « doum – tek – tek – doum », puis l'instru part. */
+export const COUNT_IN: { id: InstrumentId; word: string }[] = [
+  { id: 'doum', word: 'Doum' },
+  { id: 'tek', word: 'Tek' },
+  { id: 'tek', word: 'Tek' },
+  { id: 'doum', word: 'Yallah' },
+];
+
+/** La 3ᵉ piste de la session : un rythme de la Table joué par-dessus l'instru. */
+export interface PercSettings {
+  /** Identifiant d'un rythme de la Table (RHYTHMS), ou null = pas de percus. */
+  rhythm: string | null;
+  volume: number;
+  /** Décalage de la grille en secondes (pour tomber sur le premier temps de l'instru). */
+  offset: number;
+}
+
+export const NO_PERCS: PercSettings = { rhythm: null, volume: 0.7, offset: 0 };
+
+/**
+ * Tous les coups de percus entre `from` et `to` secondes (temps du mix),
+ * au tempo de l'instru. Un coup tombe à offset + n × durée d'un pas.
+ */
+export function percHits(rhythm: Rhythm, bpm: number, from: number, to: number, offset = 0): { time: number; id: InstrumentId }[] {
+  const step = stepDuration(bpm, rhythm.steps);
+  const lines = Object.entries(rhythm.pattern) as [InstrumentId, string][];
+  const hits: { time: number; id: InstrumentId }[] = [];
+  const first = Math.max(0, Math.ceil((from - offset) / step - 1e-9));
+  for (let n = first; offset + n * step < to; n++) {
+    const time = offset + n * step;
+    if (time < 0) continue;
+    const i = n % rhythm.steps;
+    for (const [id, line] of lines) if (line[i] === 'x') hits.push({ time: round(time), id });
+  }
+  return hits;
+}
+
+/** Largeur d'une mesure de 4 temps sur la timeline, en % (pour la grille de la piste percus). */
+export function barPercent(bpm: number | null, duration: number): number {
+  return bpm && duration > 0 ? (100 * 4 * 60) / bpm / duration : 0;
 }

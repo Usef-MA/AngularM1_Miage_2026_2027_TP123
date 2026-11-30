@@ -3,8 +3,10 @@ import { firstValueFrom } from 'rxjs';
 import { TrackService } from './track.service';
 import { computeWaveform } from '../utils/audio-analysis';
 import { distortionCurve, makeupGain, micConstraints, pickRecordingType } from '../utils/amp';
-import { riadImpulse } from '../utils/moroccan-synth';
+import { playInstrument, riadImpulse } from '../utils/moroccan-synth';
+import { RHYTHMS } from '../utils/rhythms';
 import {
+  COUNT_IN,
   countInBeat,
   echoTime,
   encodeWav,
@@ -12,6 +14,8 @@ import {
   FxStep,
   fxSchedule,
   mixLength,
+  PercSettings,
+  percHits,
   Selection,
   voiceStart,
   VoiceFx,
@@ -30,6 +34,8 @@ export interface MixSettings {
   scope: 'all' | 'selection';
   selection: Selection | null;
   bpm: number | null;
+  /** 3ᵉ piste : un rythme de la Table par-dessus l'instru. */
+  percs: PercSettings;
 }
 
 export type StudioState = 'loading' | 'ready' | 'countdown' | 'recording' | 'error';
@@ -46,6 +52,7 @@ const BARS = 220;
  * Après : deux pistes (instru, voix) qu'on mélange avec les effets choisis.
  *
  *   instru ─→ volume ────────────────────────────────────────────┐
+ *   percus (rythme de la Table, au tempo) ─→ volume ──────────────┤
  *   voix ─→ volume ─→ panoramique ─┬→ sec (dosage 1 - effets) ────┤
  *                                  └→ ampli → radio → effets ─┬→ direct ─┤→ sortie
  *                                                             ├→ écho ───┤
@@ -91,6 +98,8 @@ export class StudioService {
   private micMeter?: AnalyserNode;
   private recorder?: MediaRecorder;
   private running: AudioScheduledSourceNode[] = [];
+  /** Bus des percus en cours : on le débranche pour faire taire les coups déjà programmés. */
+  private buses: AudioNode[] = [];
   private startedAt = 0;
   private startedFrom = 0;
   private frame = 0;
@@ -184,7 +193,12 @@ export class StudioService {
     console.log('[Studio] Décompte', ctx.state);
     const beat = countInBeat(settings.bpm);
     const start = ctx.currentTime + 0.1 + beat * 4;
-    for (let i = 0; i < 4; i++) this.click(ctx.currentTime + 0.1 + beat * i, i === 0);
+    // Décompte à la darbouka : doum – tek – tek – doum.
+    const countBus = ctx.createGain();
+    countBus.gain.value = 0.8;
+    countBus.connect(ctx.destination);
+    COUNT_IN.forEach((b, i) => playInstrument(ctx, countBus, b.id, ctx.currentTime + 0.1 + beat * i));
+    this.buses = [countBus];
     this.state.set('countdown');
     for (let n = 4; n > 0; n--) {
       this.countdown.set(n);
@@ -218,6 +232,8 @@ export class StudioService {
     gain.gain.value = settings.instruVolume;
     source.connect(gain).connect(ctx.destination);
     source.start(start);
+    // Les percus jouent aussi pendant la prise (dans le casque), sans être enregistrées.
+    this.schedulePercs(ctx, ctx.destination, settings, start, 0, this.instru.duration);
     source.onended = () => this.state() === 'recording' && this.stopRecording();
     this.running = [source];
     const recordedAt = ctx.currentTime;
@@ -233,6 +249,7 @@ export class StudioService {
 
   stopRecording(): void {
     if (this.state() === 'countdown') {
+      this.stopSources();
       this.state.set('ready');
       this.countdown.set(0);
       return;
@@ -321,6 +338,8 @@ export class StudioService {
 
   private stopSources(): void {
     cancelAnimationFrame(this.frame);
+    for (const bus of this.buses) bus.disconnect();
+    this.buses = [];
     for (const s of this.running) {
       s.onended = null;
       try {
@@ -370,6 +389,7 @@ export class StudioService {
     instru.connect(instruGain).connect(out);
     instru.start(t0, from);
     sources.push(instru);
+    this.schedulePercs(ctx, out, s, t0, from, this.instru!.duration);
 
     if (!this.voice) return sources;
     const voice = ctx.createBufferSource();
@@ -455,17 +475,18 @@ export class StudioService {
     return buffer;
   }
 
-  /** Clic du décompte (plus aigu sur le premier temps). */
-  private click(time: number, accent: boolean): void {
-    const ctx = this.context();
-    const osc = ctx.createOscillator();
-    osc.frequency.value = accent ? 1500 : 1000;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.4, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(time);
-    osc.stop(time + 0.1);
+  /**
+   * Programme les coups du rythme choisi entre `from` et `to` (temps du mix),
+   * à partir de l'heure `t0` du contexte, dans un bus qu'on peut débrancher.
+   */
+  private schedulePercs(ctx: BaseAudioContext, out: AudioNode, s: MixSettings, t0: number, from: number, to: number): void {
+    const rhythm = RHYTHMS.find((r) => r.id === s.percs.rhythm);
+    if (!rhythm || !s.bpm || s.percs.volume <= 0) return;
+    const bus = ctx.createGain();
+    bus.gain.value = s.percs.volume;
+    bus.connect(out);
+    for (const hit of percHits(rhythm, s.bpm, from, to, s.percs.offset)) playInstrument(ctx, bus, hit.id, t0 + hit.time - from);
+    if (ctx === this.ctx) this.buses.push(bus);
   }
 
   private context(): AudioContext {

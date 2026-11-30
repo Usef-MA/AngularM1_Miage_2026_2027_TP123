@@ -90,6 +90,8 @@
 .avatar { margin-top: auto; }
 
 .content {
+  /* Seul le contenu change d'une page à l'autre : la barre latérale et le lecteur restent immobiles. */
+  view-transition-name: page;
   position: relative;
   isolation: isolate;
   overflow-x: clip;

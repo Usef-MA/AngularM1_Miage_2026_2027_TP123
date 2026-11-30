@@ -4,11 +4,12 @@ import { PublicTrack } from '../../shared/models/track.model';
 import { SocialService } from '../../shared/services/social.service';
 import { appendUnique } from '../../shared/utils/library';
 import { GridItem, TrackGridComponent } from '../track-grid/track-grid';
+import { LanternComponent } from '../lantern/lantern';
 import { LoaderComponent } from '../loader/loader';
 
 /** Bibliothèque > Partagées avec moi : pistes privées que tes amis t'ont partagées (exigence du TP). */
 @Component({
-  imports: [TrackGridComponent, LoaderComponent],
+  imports: [TrackGridComponent, LoaderComponent, LanternComponent],
   providers: [DatePipe],
   template: `
     <header class="lib-head">
@@ -26,8 +27,10 @@ import { LoaderComponent } from '../loader/loader';
       }
     } @else {
       <div class="lib-empty">
+        <app-lantern />
+        <span class="darija">Mazal walou…</span>
         <strong>Rien de partagé pour l’instant</strong>
-        Quand un ami partage une piste privée avec toi, elle apparaît ici.
+        <span>Quand quelqu’un de ta halqa partage une piste privée avec toi, elle apparaît ici.</span>
       </div>
     }
   `,

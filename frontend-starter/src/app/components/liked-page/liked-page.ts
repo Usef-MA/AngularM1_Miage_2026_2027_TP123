@@ -3,11 +3,12 @@ import { LikedTrack } from '../../shared/models/track.model';
 import { LikeService } from '../../shared/services/like.service';
 import { appendUnique, stillLiked } from '../../shared/utils/library';
 import { GridItem, TrackGridComponent } from '../track-grid/track-grid';
+import { LanternComponent } from '../lantern/lantern';
 import { LoaderComponent } from '../loader/loader';
 
 /** Bibliothèque > Aimées : les pistes étoilées, enregistrées dans le compte (GET /api/likes). */
 @Component({
-  imports: [TrackGridComponent, LoaderComponent],
+  imports: [TrackGridComponent, LoaderComponent, LanternComponent],
   template: `
     <header class="lib-head">
       <h1>Aimées</h1>
@@ -24,8 +25,10 @@ import { LoaderComponent } from '../loader/loader';
       }
     } @else {
       <div class="lib-empty">
+        <app-lantern />
+        <span class="darija">Mazal walou…</span>
         <strong>Aucune piste aimée pour l’instant</strong>
-        Touche l’étoile du lecteur ou d’une pochette : la piste se range ici, dans ton compte.
+        <span>Touche l’étoile du lecteur ou d’une pochette : la piste se range ici, dans ton compte.</span>
       </div>
     }
   `,

@@ -1,14 +1,19 @@
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '../../shared/services/auth.service';
 import { AudioEngineService } from '../../shared/services/audio-engine.service';
 import { MixSettings, StudioService } from '../../shared/services/studio.service';
 import { TrackService } from '../../shared/services/track.service';
 import { takeTitle } from '../../shared/utils/amp';
+import { firstName } from '../../shared/utils/greeting';
 import { downloadName, saveBlobUrl } from '../../shared/utils/download';
-import { FX_PRESETS, FxPresetId, hasFx, matchPreset, Selection, selectionFromDrag, VoiceFx } from '../../shared/utils/studio-mix';
+import { drawPoster, POSTER_HEIGHT, POSTER_WIDTH } from '../../shared/utils/poster';
+import { RHYTHMS } from '../../shared/utils/rhythms';
+import { barPercent, COUNT_IN, FX_PRESETS, FxPresetId, hasFx, matchPreset, NO_PERCS, Selection, selectionFromDrag, VoiceFx } from '../../shared/utils/studio-mix';
 import { formatTime } from '../audio-player/format-time';
 import { CoverComponent } from '../cover/cover';
+import { KhatamComponent } from '../khatam/khatam';
 
 /**
  * Studio > Record > session (rendu, « comme FL Studio en petit ») :
@@ -20,7 +25,7 @@ import { CoverComponent } from '../cover/cover';
  *
  */
 @Component({
-  imports: [RouterLink, CoverComponent],
+  imports: [RouterLink, CoverComponent, KhatamComponent],
   templateUrl: './studio-session.html',
   styleUrl: './studio-session.css',
 })
@@ -28,6 +33,7 @@ export class StudioSessionComponent implements OnInit, OnDestroy {
   readonly studio = inject(StudioService);
   private readonly engine = inject(AudioEngineService);
   private readonly tracks = inject(TrackService);
+  private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute).snapshot;
   /** Lus dans l'URL : /studio/record/:id?title=…&bpm=… */
@@ -42,6 +48,21 @@ export class StudioSessionComponent implements OnInit, OnDestroy {
   readonly fx = signal<VoiceFx>({ ...FX_PRESETS.sec.fx });
   readonly scope = signal<'all' | 'selection'>('all');
   readonly selection = signal<Selection | null>(null);
+  /** Piste percus : un rythme de la Table (null = aucune), son volume et son calage en ms. */
+  readonly percRhythm = signal<string | null>(NO_PERCS.rhythm);
+  readonly percVolume = signal(NO_PERCS.volume);
+  readonly percOffsetMs = signal(0);
+  readonly rhythms = RHYTHMS.map((r) => ({ id: r.id, label: r.label }));
+  readonly percLabel = computed(() => RHYTHMS.find((r) => r.id === this.percRhythm())?.label ?? '');
+  /** Grille de la piste percus : un trait par temps, un plus marqué par mesure. */
+  readonly bar = computed(() => barPercent(this.tempo(), this.studio.instruDuration()));
+  /** Le calage des percus décale aussi la grille dessinée (en % de la timeline). */
+  readonly percShift = computed(() => {
+    const tempo = this.tempo();
+    return tempo ? (this.percOffsetMs() / 1000) * (tempo / 240) * this.bar() : 0;
+  });
+  /** Mot affiché pendant le décompte (Doum, Tek, Tek, Yallah). */
+  readonly countWord = computed(() => COUNT_IN[4 - this.studio.countdown()]?.word ?? '');
 
   readonly presets = (Object.keys(FX_PRESETS) as FxPresetId[]).map((id) => ({ id, label: FX_PRESETS[id].label }));
   readonly preset = computed(() => matchPreset(this.fx()));
@@ -60,6 +81,7 @@ export class StudioSessionComponent implements OnInit, OnDestroy {
     scope: this.selection() ? this.scope() : 'all',
     selection: this.selection(),
     bpm: this.tempo(),
+    percs: { rhythm: this.percRhythm(), volume: this.percVolume(), offset: this.percOffsetMs() / 1000 },
   }));
 
   /** Positions en % de la timeline (qui représente toute l'instru). */
@@ -117,6 +139,12 @@ export class StudioSessionComponent implements OnInit, OnDestroy {
 
   setFx<K extends keyof VoiceFx>(key: K, value: VoiceFx[K]): void {
     this.fx.update((fx) => ({ ...fx, [key]: value }));
+  }
+
+  /** Choisit le rythme de la piste percus (null = les couper). */
+  usePercs(id: string | null): void {
+    this.percRhythm.set(id);
+    this.apply();
   }
 
   setScope(scope: 'all' | 'selection'): void {
@@ -180,7 +208,7 @@ export class StudioSessionComponent implements OnInit, OnDestroy {
             this.progress.set(Math.round((100 * event.loaded) / event.total));
           } else if (event.type === HttpEventType.Response && event.body) {
             this.saving.set(false);
-            this.message.set(`« ${event.body.title} » est dans ta Bibliothèque, onglet Mes prises (privée, tu peux la partager à ta halqa).`);
+            this.message.set(`Mabrouk ! « ${event.body.title} » est dans ta Bibliothèque, onglet Mes prises (privée, tu peux la partager à ta halqa).`);
           }
         },
         error: (error: HttpErrorResponse) => {
@@ -211,6 +239,35 @@ export class StudioSessionComponent implements OnInit, OnDestroy {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** L'affiche de la prise (PNG) : pochette en zellige, titre, onde de la voix, réglages. */
+  async poster(): Promise<void> {
+    if (!this.studio.hasVoice) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = POSTER_WIDTH;
+    canvas.height = POSTER_HEIGHT;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    await document.fonts?.ready; // la police de l'appli, sinon le texte part en police par défaut
+    const preset = this.preset();
+    drawPoster(ctx, {
+      title: this.title(),
+      artist: firstName(this.auth.currentUser()?.name),
+      wave: this.studio.voiceWave(),
+      details: [
+        this.tempo() ? `${this.tempo()} BPM` : '',
+        this.percLabel() ? `Percus ${this.percLabel()}` : '',
+        preset && preset !== 'sec' ? FX_PRESETS[preset].label : this.hasFx() ? 'Effets perso' : '',
+      ],
+      date: new Date(),
+    });
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      saveBlobUrl(url, downloadName('Affiche ' + this.title(), 'image/png'));
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    }, 'image/png');
   }
 
   num(event: Event): number {

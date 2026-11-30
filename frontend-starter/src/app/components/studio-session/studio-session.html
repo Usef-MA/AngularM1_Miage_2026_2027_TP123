@@ -60,7 +60,15 @@
   <!-- Timeline : piste instru + piste voix, tête de lecture commune. -->
   <section class="timeline" aria-label="Pistes">
     @if (studio.state() === 'countdown') {
-      <div class="countdown" role="status" aria-live="assertive">{{ studio.countdown() }}</div>
+      <div class="countdown" role="status" aria-live="assertive">
+        @for (n of [studio.countdown()]; track n) {
+          <span class="beat">
+            <app-khatam class="star" />
+            <span class="n">{{ n }}</span>
+          </span>
+          <span class="word">{{ countWord() }}</span>
+        }
+      </div>
     }
 
     <div class="lane">
@@ -79,6 +87,43 @@
         <div class="wave">
           @for (bar of studio.instruWave(); track $index) {
             <span [style.height.%]="8 + bar * 92"></span>
+          }
+        </div>
+        <span class="head-line" [style.left.%]="playhead()" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="lane-head">
+        <strong>Percus</strong>
+        <label class="mini">
+          <span class="visually-hidden">Volume des percus</span>
+          <input type="range" class="filled" min="0" max="1.2" step="0.01" [value]="percVolume()" [style.--p]="(percVolume() / 1.2) * 100 + '%'" (input)="percVolume.set(num($event))" (change)="apply()" [disabled]="!percRhythm()" />
+          <span class="num muted">{{ percent(percVolume()) }}</span>
+        </label>
+      </div>
+      <div
+        class="track percs"
+        [class.on]="!!percRhythm()"
+        [style.--bar.%]="bar()"
+        [style.--shift.%]="percShift()"
+      >
+        <div class="perc-pick" role="group" aria-label="Rythme des percus">
+          @if (tempo()) {
+            @for (r of rhythms; track r.id) {
+              <button type="button" class="chip small" [class.active]="percRhythm() === r.id" [attr.aria-pressed]="percRhythm() === r.id" (click)="usePercs(percRhythm() === r.id ? null : r.id)" [disabled]="recording()">{{ r.label }}</button>
+            }
+            @if (!percRhythm()) {
+              <span class="muted pick-hint">Ajoute un rythme de la Table, calé sur le tempo de l'instru.</span>
+            } @else {
+              <label class="shift">
+                <span class="muted">Calage</span>
+                <input type="range" min="0" max="500" step="5" [value]="percOffsetMs()" (input)="percOffsetMs.set(num($event))" (change)="apply()" aria-label="Calage des percus sur l'instru" />
+                <span class="num muted">{{ percOffsetMs() }} ms</span>
+              </label>
+            }
+          } @else {
+            <span class="muted pick-hint">Tempo de l'instru inconnu : impossible de caler des percus.</span>
           }
         </div>
         <span class="head-line" [style.left.%]="playhead()" aria-hidden="true"></span>
@@ -191,6 +236,7 @@
         {{ saving() ? (progress() ? progress() + ' %' : 'Mixage…') : 'Enregistrer dans Mes prises' }}
       </button>
       <button type="button" class="secondary" (click)="download()" [disabled]="saving() || recording()">Télécharger le mix (.wav)</button>
+      <button type="button" class="secondary" (click)="poster()" [disabled]="recording()">Créer l'affiche (.png)</button>
       @if (message()) {
         <p class="success" role="status">{{ message() }} <a routerLink="/bibliotheque/prises">Voir Mes prises</a></p>
       }
@@ -201,6 +247,6 @@
   }
 
   <aside class="more muted">
-    Besoin de caler ton tempo ? <a routerLink="/studio/outils">Métronome et accordeur</a> · Envie de percus marocaines par-dessus ? <a routerLink="/studio/table">La Table</a>
+    Besoin de caler ton tempo ? <a routerLink="/studio/outils">Métronome et accordeur</a> · Envie de jouer les percus à la main ? <a routerLink="/studio/table">La Table</a>
   </aside>
 }

@@ -1,5 +1,9 @@
+import { RHYTHMS } from './rhythms';
 import {
+  barPercent,
+  COUNT_IN,
   countInBeat,
+  percHits,
   echoTime,
   encodeWav,
   exportFormat,
@@ -78,5 +82,29 @@ describe('studio-mix (Studio v2)', () => {
     expect(echoTime(20)).toBe(1);
     expect(countInBeat(120)).toBe(0.5);
     expect(countInBeat(undefined)).toBe(0.6);
+  });
+
+  it('le décompte se joue à la darbouka et finit sur « Yallah »', () => {
+    expect(COUNT_IN.map((b) => b.id)).toEqual(['doum', 'tek', 'tek', 'doum']);
+    expect(COUNT_IN[3].word).toBe('Yallah');
+  });
+
+  it('percHits place les coups du rythme au tempo de l\'instru, à partir de n\'importe où', () => {
+    const maqsum = RHYTHMS.find((r) => r.id === 'maqsum')!;
+    // 120 BPM, 16 pas par mesure : un pas = 0,125 s ; une mesure = 2 s.
+    const bar = percHits(maqsum, 120, 0, 2);
+    expect(bar.filter((h) => h.id === 'doum').map((h) => h.time)).toEqual([0, 1]);
+    expect(bar.filter((h) => h.id === 'qraqeb')).toHaveLength(8);
+    // Reprise au milieu : rien avant `from`, et la grille continue (doum de la 2ᵉ mesure à 2 s).
+    const later = percHits(maqsum, 120, 1.5, 2.6);
+    expect(later.every((h) => h.time >= 1.5 && h.time < 2.6)).toBe(true);
+    expect(later.some((h) => h.id === 'doum' && h.time === 2)).toBe(true);
+    // Décalage de la grille : tout glisse d'autant.
+    expect(percHits(maqsum, 120, 0, 2, 0.25).filter((h) => h.id === 'doum').map((h) => h.time)).toEqual([0.25, 1.25]);
+  });
+
+  it('barPercent : largeur d\'une mesure sur la timeline', () => {
+    expect(barPercent(120, 100)).toBe(2);
+    expect(barPercent(null, 100)).toBe(0);
   });
 });

@@ -9,7 +9,7 @@ techniques, missions, tests, captures d'écran et tableau « demande du sujet �
 
 - Rapport : [REPORT.md](REPORT.md), section « Bilan » pour la vue d'ensemble ;
 - captures d'écran : [`screenshots/tp4/`](screenshots/tp4/) ;
-- tests : `npm test` dans `backend/` (71) et dans `frontend-starter/` (363) ;
+- tests : `npm test` dans `backend/` (71) et dans `frontend-starter/` (373) ;
 - après la connexion, l'app s'ouvre sur l'**Accueil** ; les pièces sont Bibliothèque,
   Studio et Halqa (amis), la recherche est en haut (⌘K / Ctrl+K).
 
